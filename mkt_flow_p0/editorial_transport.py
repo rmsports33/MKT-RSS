@@ -24,7 +24,14 @@ from mkt_flow_p0.editorial_approval_store import (
 )
 from editorial_publish_transition import verificar_readback_wp_completo
 
-SITE = "https://conexotech.com.br"
+from mkt_flow_p0.wp_destination import (
+    CANONICAL_SITE as SITE,
+    DestinationBlocked,
+    resolve as resolve_wp_destination,
+    assert_writable,
+    OPERATION_PUBLISH,
+    OPERATION_DRAFT,
+)
 
 
 def _effective_seo_key():
@@ -119,6 +126,13 @@ def publish_package(package, *, core_root, wp_url, wp_user, wp_password,
             raise ValueError("site/credenciais inválidos")
         if intent not in {"stage", "draft", "publish", "schedule"} or type(actor_id) is not int or actor_id <= 0:
             raise ValueError("intenção/ator inválidos")
+        # Fail-closed destination resolution BEFORE any REST call.
+        # No implicit fallback to production; validation context has no WP.
+        _op = OPERATION_PUBLISH if intent in {"publish", "schedule"} else OPERATION_DRAFT
+        _dest = resolve_wp_destination(_op)
+        assert_writable(_dest, _op)
+        if not isinstance(wp_url, str) or wp_url.rstrip("/") != _dest.url:
+            raise ValueError("site diverge do destino autorizado")
 
         # Garantir que todo conteúdo gerado venha do motor MKT-RSS.
         # Proibido importar artigos de fora para escrita no WordPress.
