@@ -6,7 +6,7 @@ Registro atualizado após auditoria cruzada dos quatro PRs e execução técnica
 
 | PR | SHA atual verificado | Estado |
 |---|---|---|
-| Gate V1 #91 — `rmsports33/-site-conexotech` | `1510a80093be244c51af906839897a9b9270f8e6` (código validado em `3796bcf`) | aberto, draft, não merged |
+| Gate V1 #91 — `rmsports33/-site-conexotech` | `62cef649cc1794ffc6bedff997c2f481375b7f78` (código validado em `3796bcf`) | aberto, draft, não merged |
 | MKT-RSS #142 — `rmsports33/MKT-RSS` | `2761f4ecf6416cd62c5f281087971723efbe1714` (head funcional; o commit que contém este registro atualiza apenas documentação) | aberto, draft, não merged |
 | Bot Redator #6 — `rmsports33/bot-redator-artigo` | `f514e5db653156793bb1fc6c44790c4399d15d45` (SHA validado em Linux: `418be35`) | aberto, draft, não merged |
 | Conexo OS #86 — `rmsports33/conexo-os` | `c22f1dd8b2e9dc8d5065261928a8f61ecf51ed3c` | aberto, draft, não merged |
@@ -86,7 +86,7 @@ Nenhum sandbox pago, Actions ou CircleCI foi criado ou usado. As execuções aci
 | Identidade humana do revisor separada da conta de serviço | Concluído |
 | Teste integrado ponta a ponta com WordPress efêmero | Parcial — recibo assinado e escrita/readback provados; fluxo completo com ASVE/nucléo externo não executado |
 | Readback autenticado real | Pendente |
-| Envelope HMAC de escrita válido para versão atual | Concluído em WordPress efêmero — STATUS 200 com assinatura, `expected_sha256` e readback válidos (PR #91, `1510a80`); autenticação HTTP por Application Password e núcleo externo permanecem não provados |
+| Envelope HMAC de escrita válido para versão atual | Concluído em WordPress efêmero — STATUS 200 com assinatura, `expected_sha256`, readback e autenticação HTTP por Application Password válidos (PR #91, `62cef64`); núcleo externo de assinatura permanece não provado |
 | Escrita condicional contra bypass REST e falha parcial | Pendente |
 | Provisionamento do Gate (opções, UUID, chaves) | NOT APPLICABLE — rotas de remediação permanecem desativadas e não há autorização de ativação |
 | Parecer humano do artigo #9925 e piloto A/B cego | Pendente |
