@@ -1,6 +1,6 @@
 # Plano de validação Linux do Bot Redator — 28/11/2026
 
-PR de referência: `bot-redator-artigo` #6. SHA: `418be3556d15c001e5882e8c345626b0d78ea138`.
+PR de referência: `bot-redator-artigo` #6. HEAD atual: `3b90b9b487dea3f4bfc8c27adf39035e68060171`. Commit pai validado: `418be3556d15c001e5882e8c345626b0d78ea138`.
 
 ## Situação atual
 
@@ -27,7 +27,7 @@ Portanto **nenhum teste Linux foi executado** e nada pode ser declarado validado
 git clone --single-branch --branch docs/editorial-quality-contract-20261126 \
   https://github.com/rmsports33/bot-redator-artigo.git
 cd bot-redator-artigo
-git checkout 418be3556d15c001e5882e8c345626b0d78ea138
+git checkout 3b90b9b487dea3f4bfc8c27adf39035e68060171
 python3 --version
 python3 -m pip install -r requirements.txt
 python3 -m pytest -q tests/test_editorial_prompt_contract.py \
@@ -57,12 +57,12 @@ Não foi possível iniciar o daemon. Habilitar o serviço WSL ou instalar uma di
 Após instalação do WSL 2 com Ubuntu e reinício do Docker Desktop, a validação foi executada em contêiner `python:3.11-slim`:
 
 - Linux `6.18.58.1-microsoft-standard-WSL2`, Python 3.11.18;
-- SHA `418be3556d15c001e5882e8c345626b0d78ea138`;
+- HEAD `3b90b9b487dea3f4bfc8c27adf39035e68060171` e pai `418be3556d15c001e5882e8c345626b0d78ea138`;
 - testes focados: **16 aprovados**;
 - suíte completa: **143 aprovados**;
 - nenhuma credencial real usada.
 
-Evidência versionada no PR #6: `bot-redator-artigo/docs/LINUX_VALIDATION_EVIDENCE_20261128.md`, commit `f514e5d`.
+Evidência versionada no PR #6: `bot-redator-artigo/docs/LINUX_VALIDATION_EVIDENCE_20261128.md`, HEAD `3b90b9b` (revisão da evidência original em `f514e5d`).
 
 ## Estado da etapa
 
