@@ -8,7 +8,7 @@ Registro atualizado após auditoria cruzada dos quatro PRs e execução técnica
 |---|---|---|
 | Gate V1 #91 — `rmsports33/-site-conexotech` | `62cef649cc1794ffc6bedff997c2f481375b7f78` (código validado em `3796bcf`) | aberto, draft, não merged |
 | MKT-RSS #142 — `rmsports33/MKT-RSS` | `2761f4ecf6416cd62c5f281087971723efbe1714` (head funcional; o commit que contém este registro atualiza apenas documentação) | aberto, draft, não merged |
-| Bot Redator #6 — `rmsports33/bot-redator-artigo` | `f514e5db653156793bb1fc6c44790c4399d15d45` (SHA validado em Linux: `418be35`) | aberto, draft, não merged |
+| Bot Redator #6 — `rmsports33/bot-redator-artigo` | `3b90b9b487dea3f4bfc8c27adf39035e68060171` (validado em Linux nos commits `418be35`, `f514e5d` e no HEAD `3b90b9b`) | aberto, draft, não merged |
 | Conexo OS #86 — `rmsports33/conexo-os` | `c22f1dd8b2e9dc8d5065261928a8f61ecf51ed3c` | aberto, draft, não merged |
 
 O SHA `31a511e0ab4d5e00c2db3912a0f6a5edada33485` continua como referência histórica dos sete documentos inicialmente verificados. O SHA `9c08142b6b971d53c000f67c049def2d16fb4cbd` foi o head anterior à correção da especificação; `b8282af` contém a especificação reconciliada. Esta versão do registro acompanha o head do branch, portanto o SHA exato do head deve ser lido diretamente no PR antes de qualquer execução.
@@ -38,7 +38,7 @@ A ressalva anterior dos dois testes de drift está resolvida. O PASS é local e 
 - **MKT-RSS #142, SHA funcional `4e94f09`:** 39 testes focados aprovados (20 subtests) em `test_wp_quality_executor.py`, `test_editorial_quality_score.py` e `test_editorial_golden_set.py`. A nota 0–100 passou a ser anexada ao parecer como diagnóstico, com `fingerprint` e `content_sha256` do texto lido; não substitui o Revisor Único nem autoriza publicação.
 - **MKT-RSS, suíte completa no SHA `acecf02`:** 1540 aprovados, 1 ignorado, 72 subtests; 8 falhas por `PermissionError [WinError 32]` ao limpar diretórios temporários no Windows. Não é falha funcional comprovada, mas impede declarar suíte verde neste ambiente. Não foi repetida após `4e94f09`.
 - **Conexo OS #86, SHA `c22f1dd`:** 154 aprovados, 1 ignorado, 69 subtests. Nenhuma credencial real usada.
-- **Bot Redator #6, SHA `418be35`:** validado em Linux no container `python:3.11-slim`: 16 testes focados e 143 completos aprovados. Evidência no PR #6, commit `f514e5d`.
+- **Bot Redator #6:** validado em Linux no container `python:3.11-slim`: 16 testes focados e 143 completos aprovados nos commits `418be35` e `f514e5d`, com evidência revisada no HEAD `3b90b9b`. Também houve execução comparativa no Windows com 143 aprovados.
 
 ### Contrato editorial e catálogo
 
@@ -62,7 +62,7 @@ A especificação `docs/PRODUCTION_INTEGRATION_SPEC_20261128.md` foi reconciliad
 ## Evidências ainda não executadas nos SHAs atuais
 
 - MKT-RSS #142: a suíte completa foi executada em `acecf02`, não no head que contém este registro; 8 falhas de limpeza de arquivo temporário no Windows permanecem sem correção. Não repetir sem necessidade.
-- Bot Redator #6: suíte completa executada em Linux, no SHA `418be35`; 143 aprovados, 0 falhas. Nenhuma credencial real usada.
+- Bot Redator #6: suíte completa executada em Linux nos commits `418be35` e `f514e5d` e no HEAD `3b90b9b`; 143 aprovados, 0 falhas em cada execução. Nenhuma credencial real usada.
 - Gate V1 #91: oito testes aprovados em checkout limpo no SHA `491061f`; o status espelho de Actions falha por cobrança e não foi usado como executor.
 - Integração ponta a ponta com WordPress efêmero, envelope HMAC e recibo ASVE consumido pelo Gate: **não executada**. Não há plugin ativo descartável nem chave de teste provisionada; criar isso exigiria produção ou nova infraestrutura.
 
@@ -81,7 +81,7 @@ Nenhum sandbox pago, Actions ou CircleCI foi criado ou usado. As execuções aci
 | Scoring 0–100 como diagnóstico no executor WordPress | Concluído |
 | Consumo do scoring e da ASVE pelo Gate | Pendente |
 | Testes completos do MKT-RSS no SHA atual | Parcial — 8 falhas de ambiente no Windows |
-| Testes do Bot Redator no SHA atual e em Linux | Concluído — 16 focados e 143 completos aprovados em `418be35`, container Linux/Python 3.11; evidência no PR #6, commit `f514e5d` |
+| Testes do Bot Redator no SHA atual e em Linux | Concluído — 16 focados e 143 completos aprovados no HEAD `3b90b9b` e no pai `418be35`, container Linux/Python 3.11 |
 | Testes de runtime do Conexo OS #86 | Concluído |
 | Identidade humana do revisor separada da conta de serviço | Concluído |
 | Teste integrado ponta a ponta com WordPress efêmero | Parcial — recibo assinado e escrita/readback provados; fluxo completo com ASVE/nucléo externo não executado |
@@ -98,7 +98,7 @@ Nenhum sandbox pago, Actions ou CircleCI foi criado ou usado. As execuções aci
 Itens com evidência verificável:
 
 1. **PRs #91, #142, #6 e #86 homologados por decisão explícita** — concluído.
-2. **Bot Redator validado em Linux** — concluído no SHA `418be35`.
+2. **Bot Redator validado em Linux** — concluído no HEAD `3b90b9b` e no commit pai `418be35`.
 3. **Provisionamento do Gate** — `NOT APPLICABLE`: as rotas de remediação permanecem desativadas e não há autorização de ativação.
 4. **Recibo assinado do Gate V1** — concluído em WordPress efêmero no SHA `3796bcf`, com STATUS 200, assinatura, hash de versão e readback.
 
