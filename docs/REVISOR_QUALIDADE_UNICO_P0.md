@@ -51,7 +51,7 @@ No site de produção, o conector WordPress listou `Conexo Editorial Gate` como 
 
 A revisão do código antes de integrar este PR constatou que **ausência de alerta automático não equivale à confirmação factual**: o detector pós-IA é numérico e superficial. Agora alegações somente podem receber `VERIFICADO` se houver uma evidência humana identificada e vinculada ao fingerprint da versão, mesmo quando o detector retorna `SEM_ALERTAS`. Quando o detector encontra contradição numérica, o estado continua `REPROVADO`. Isso ainda NÃO autentica sozinho a identidade do revisor: o Gate WordPress deve executar a verificação real de permissões.
 
-A regra de links foi reconciliada com o DNA ConexoTech: **até três links internos genuínos**, e nenhum mínimo artificial. Zero links pode ser aceitável quando não houver conexão editorial real, mas depende do atestado humano de pertinência/ausência e da mesma versão. Mais de três links bloqueiam a prontidão.
+A regra de links foi reconciliada com o contrato canônico v1.1: **links internos apenas quando acrescentam contexto, sem quota mínima ou máxima**. Zero links pode ser aceitável quando não houver conexão editorial real, mas depende do atestado humano de pertinência/ausência e da mesma versão. Quantidade nunca bloqueia a prontidão por si.
 
 O cliente de revisão WordPress agora exige origem exata `https://conexotech.com.br`, **não segue redirects** que poderiam expor a Application Password, recusa posts fora de `draft` e reprova versões alteradas antes de persistir ou enviar parecer.
 

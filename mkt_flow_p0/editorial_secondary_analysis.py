@@ -21,6 +21,7 @@ PRIORITIES = {"P0", "P1", "P2"}
 DIMENSIONS = {
     "contexto_global", "conexoes_relevantes", "contrapontos_e_limitacoes",
     "valor_original_para_o_leitor", "continuidade_editorial",
+    "seo_tecnico", "aeo_resposta_direta", "geo_entidades_e_fontes",
 }
 DECISIONS = {
     "P0": {"incorporated"},
@@ -120,7 +121,7 @@ def _records(dossier: dict, pages: list[dict]):
 
 
 def build_analysis_request(article_markdown: str, evidence_dossier: dict,
-                           internal_pages: list[dict]) -> dict:
+                           internal_pages: list[dict], diagnostico=None) -> dict:
     """Prepare a separate ASVE pass; no primary-review result is accepted."""
     article_hash = content_sha256(article_markdown)
     sources, claims, pages, source_ids, claim_ids, page_ids = _records(
@@ -135,12 +136,17 @@ def build_analysis_request(article_markdown: str, evidence_dossier: dict,
         },
         "published_internal_pages": pages,
     }
+    if diagnostico is not None:
+        payload["editorial_diagnostics"] = diagnostico
     instruction = (
         "Você executa a Análise Secundária de Valor Editorial (ASVE) do ConexoTech. "
         "Analise independentemente o artigo, sem receber ou presumir o parecer da revisão principal. "
         "Não reescreva, edite, sugira parágrafos substitutos nem produza uma nova versão. "
         "Procure apenas apontamentos materiais em: contexto global, conexões relevantes, "
-        "contrapontos e limitações, valor original para o leitor e continuidade editorial. "
+        "contrapontos e limitações, valor original para o leitor, continuidade editorial, "
+        "seo_tecnico, aeo_resposta_direta e geo_entidades_e_fontes. "
+        "O campo editorial_diagnostics, quando presente, é diagnóstico determinístico do Revisor Único: "
+        "use-o como insumo, sem transformá-lo em aprovação, recomendação de publicação ou revisão principal. "
         "Não faça observações cosméticas. Devolva de zero a cinco apontamentos; zero é válido. "
         "Classifique P0 (falha material que bloqueia), P1 (melhoria material que exige decisão) "
         "ou P2 (pauta futura que não bloqueia). Cada P0/P1 deve ligar-se a claim_id ou source_id "
@@ -168,6 +174,7 @@ def build_analysis_request(article_markdown: str, evidence_dossier: dict,
         "allowed_claim_ids": sorted(claim_ids),
         "allowed_internal_page_ids": sorted(page_ids),
         "prompt": prompt,
+        "editorial_diagnostics": diagnostico,
         "publication_authorized": False,
     }
 
@@ -249,11 +256,11 @@ def validate_analysis_result(result, request: dict) -> dict:
 
 
 def run_secondary_analysis(article_markdown: str, evidence_dossier: dict,
-                           internal_pages: list[dict], analyzer) -> dict:
+                           internal_pages: list[dict], analyzer, diagnostico=None) -> dict:
     """Call an injected analyzer. The caller must use an independent model pass."""
     if not callable(analyzer):
         raise ValueError("ASVE_ANALYZER_NOT_CALLABLE")
-    request = build_analysis_request(article_markdown, evidence_dossier, internal_pages)
+    request = build_analysis_request(article_markdown, evidence_dossier, internal_pages, diagnostico)
     raw = analyzer(request["prompt"])
     return validate_analysis_result(raw, request)
 
