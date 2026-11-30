@@ -1,0 +1,17 @@
+{
+  "schema": "conexo-ab-geracao-control/1",
+  "run_id": "EVIDENCIA_LOCAL_20261129",
+  "modelo": "llama-3.3-70b-versatile",
+  "temperatura": 0.0,
+  "max_tokens": 3000,
+  "timeout_s": 60,
+  "voice_variant": "control",
+  "prompt_sha256": "b6b8f6279b3ac32076224ced3e0a4f70c2e492b91a40da3642d013a1c03ec273",
+  "parametros_sha256": "1b3313f8d70afffde8f2941f2adf0a554fec4e4a2976a459d1e8b13d13db12df",
+  "rascunho_sha256": "4ce07792431b4033374a49030ddae6636642fc61050fc30d86ee576c26c6d016",
+  "provedor_real": false,
+  "artigo_publicavel": false,
+  "observacao": "executor simulado: comprova uso de modelo/temperatura/max_tokens/prompt/voice_variant; NAO comprova execucao de provedor real nem qualidade de artigo",
+  "chamada_provedor_real": false,
+  "artigo_gerado": false
+}
