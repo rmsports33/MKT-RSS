@@ -1,0 +1,86 @@
+--- a/wp-content/themes/conexotech/functions.php
++++ b/wp-content/themes/conexotech/functions.php
+@@ -595,48 +595,44 @@
+ 	$rating      = array(
+ 		'@type'       => 'Rating',
+ 		'ratingValue' => (float) $nota_raw,
+ 		'bestRating'  => 10,
+ 		'worstRating' => 0,
+ 	);
+-	$product = array(
+-		'@type' => 'Product',
+-		'name'  => get_the_title( $id ),
+-	);
+-	if ( has_post_thumbnail( $id ) ) {
+-		$img = wp_get_attachment_image_src( get_post_thumbnail_id( $id ), 'conexo-wide' );
+-		if ( $img ) {
+-			$product['image'] = $img[0];
+-		}
+-	}
+-	/* O Google exige que todo Product tenha offers, review ou
+-	 * aggregateRating — por isso aninhamos o review no produto. */
+-	if ( $has_rating ) {
+-		$product['review'] = array(
+-			'@type'         => 'Review',
+-			'author'        => array(
+-				'@type' => 'Person',
+-				'name'  => $author_name,
+-			),
+-			'datePublished' => get_the_date( 'c', $id ),
+-			'reviewRating'  => $rating,
+-		);
+-	}
+-	$data = array(
+-		'@context'      => 'https://schema.org',
+-		'@type'         => 'Review',
+-		'itemReviewed'  => $product,
+-		'author'        => array(
+-			'@type' => 'Person',
+-			'name'  => $author_name,
+-		),
+-		'datePublished' => get_the_date( 'c', $id ),
+-		'reviewBody'    => has_excerpt( $id ) ? get_the_excerpt( $id ) : '',
+-	);
+-	if ( $has_rating ) {
+-		$data['reviewRating'] = $rating;
+-	}
+-	if ( isset( $product['image'] ) ) {
+-		$data['image'] = $product['image'];
+-	}
++	/* Um único grafo: Person, Product e Review com @id compartilhado.
++	 * evita Person/Review/Rating duplicados nos resultados de busca. */
++	$person_id  = get_author_posts_url( $post->post_author ) . '#person';
++	$product_id = get_permalink( $id ) . '#product';
++	$review_id  = get_permalink( $id ) . '#review';
++	$product    = array(
++		'@type' => 'Product',
++		'@id'   => $product_id,
++		'name'  => get_the_title( $id ),
++	);
++	if ( has_post_thumbnail( $id ) ) {
++		$img = wp_get_attachment_image_src( get_post_thumbnail_id( $id ), 'conexo-wide' );
++		if ( $img ) {
++			$product['image'] = $img[0];
++		}
++	}
++	$review = array(
++		'@type'         => 'Review',
++		'@id'           => $review_id,
++		'itemReviewed'  => array( '@id' => $product_id ),
++		'author'        => array( '@id' => $person_id ),
++		'datePublished' => get_the_date( 'c', $id ),
++		'reviewBody'    => has_excerpt( $id ) ? get_the_excerpt( $id ) : '',
++	);
++	if ( $has_rating ) {
++		$review['reviewRating'] = $rating;
++	}
++	$data = array(
++		'@context' => 'https://schema.org',
++		'@graph'   => array(
++			array( '@type' => 'Person', '@id' => $person_id, 'name' => $author_name ),
++			$product,
++			$review,
++		),
++	);
+ 	echo '<script type="application/ld+json">' . wp_json_encode( $data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . '</script>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+ }
