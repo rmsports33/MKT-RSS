@@ -1,0 +1,19 @@
+--- a/wp-content/themes/conexotech/front-page.php
++++ b/wp-content/themes/conexotech/front-page.php
+@@ -398,7 +398,7 @@
+ 							<h3><?php the_title(); ?></h3>
+ 							<p><?php echo wp_kses_post( get_the_excerpt() ); ?></p>
+-							<div class="review-meta"><span class="ntime"><?php echo esc_html( mb_strtoupper( human_time_diff( get_the_time( 'U' ), current_time( 'timestamp' ) ) . __( ' atrás', 'conexotech' ) ) ); ?></span><span>•</span><span><?php echo esc_html__( 'Por ', 'conexotech' ) . esc_html( get_the_author() ); ?></span></div>
++							<div class="review-meta"><span class="ntime"><?php echo esc_html( mb_strtoupper( get_the_date( 'd/m/Y', get_the_ID() ) . __( ' — atualizado em ', 'conexotech' ) . get_the_modified_date( 'd/m/Y', get_the_ID() ) ) ); ?></span><span>•</span><span><?php echo esc_html__( 'Por ', 'conexotech' ) . esc_html( get_the_author() ); ?></span></div>
+ 						</a>
+ 						<ul class="news-list">
+@@ -405,7 +405,7 @@
+ 					else :
+ 						?>
+-						<li><a href="<?php the_permalink(); ?>">
+-							<span class="ntime"><?php echo esc_html( mb_strtoupper( human_time_diff( get_the_time( 'U' ), current_time( 'timestamp' ) ) . __( ' atrás', 'conexotech' ) ) ); ?><?php if ( conexo_term_nome( null, 'category' ) ) : echo ' — ' . esc_html( mb_strtoupper( conexo_term_nome( null, 'category' ) ) ); endif; ?></span>
++						<li><a href="<?php the_permalink(); ?>">
++							<span class="ntime"><?php echo esc_html( mb_strtoupper( get_the_date( 'd/m/Y', get_the_ID() ) . __( ' — atualizado em ', 'conexotech' ) . get_the_modified_date( 'd/m/Y', get_the_ID() ) ) ); ?><?php if ( conexo_term_nome( null, 'category' ) ) : echo ' — ' . esc_html( mb_strtoupper( conexo_term_nome( null, 'category' ) ) ); endif; ?></span>
+ 							<h4><?php the_title(); ?></h4>
+ 							<p><?php echo wp_kses_post( get_the_excerpt() ); ?></p>
+ 						</a></li>
