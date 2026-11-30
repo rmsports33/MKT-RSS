@@ -182,6 +182,93 @@ def avaliar_artigo(post, *, media=None, fontes=None, evidencias=None,
     }
 
 
+def diagnosticar_seo_geo_aeo(parecer, artigo, dossier=None, paginas_publicadas=None,
+                             *, run_id=None):
+    """Diagnóstico determinístico SEO/GEO/AEO dentro do Revisor Único.
+
+    Não cria segundo revisor, não altera veredito, não aprova e não publica.
+    Apenas anexa evidência rastreável ao mesmo parecer e à ASVE.
+    """
+    dossier = dossier if isinstance(dossier, dict) else {}
+    paginas = paginas_publicadas if isinstance(paginas_publicadas, list) else []
+    texto = _txt(artigo)
+    article_hash = hashlib.sha256(texto.encode("utf-8")).hexdigest()
+    html = _str(artigo)
+    areas = {"seo_tecnico": [], "aeo_resposta_direta": [], "geo_entidades_e_fontes": []}
+
+    def add(area, code, status, evidence):
+        areas[area].append({"code": code, "status": status, "evidence": str(evidence)[:500]})
+
+    # SEO técnico — componentes já existentes no motor, sem crawler/rede.
+    h1 = len(re.findall(r"<h1(?:\s[^>]*)?>", html, re.I))
+    h2 = len(re.findall(r"<h2(?:\s[^>]*)?>", html, re.I))
+    add("seo_tecnico", "h1_unico", "PASS" if h1 == 1 else "REVIEW_REQUIRED", f"h1={h1}")
+    add("seo_tecnico", "h2_presente", "PASS" if h2 >= 1 else "REVIEW_REQUIRED", f"h2={h2}")
+    titulo = re.search(r"<h1(?:\s[^>]*)?>(.*?)</h1>", html, re.I | re.S)
+    titulo_txt = _txt(titulo.group(1)) if titulo else ""
+    add("seo_tecnico", "titulo_descritivo",
+        "PASS" if 20 <= len(titulo_txt) <= 90 else "REVIEW_REQUIRED",
+        f"titulo_chars={len(titulo_txt)}")
+    metadados = any(marker in html.lower() for marker in
+                    ('<title', 'name="description"', 'rel="canonical"', 'schema.org'))
+    add("seo_tecnico", "metadados_no_documento",
+        "PASS" if metadados else "INFO",
+        "metadados de página detectados" if metadados else "metadados ficam no WordPress/Rank Math")
+    imagens = re.findall(r"<img(?:\s[^>]*)?>", html, re.I)
+    sem_alt = [img for img in imagens if not re.search(r"\balt\s*=\s*[\"'][^\"']+[\"']", img, re.I)]
+    add("seo_tecnico", "imagens_com_alt",
+        "PASS" if imagens and not sem_alt else ("REVIEW_REQUIRED" if sem_alt else "INFO"),
+        f"imagens={len(imagens)} sem_alt={len(sem_alt)}")
+    internos = [u for u in re.findall(r"https?://[^\s)\]\"'>]+", html)
+                if "conexotech.com.br" in urlparse(u).netloc]
+    publicados = {str(p.get("url", "")).rstrip("/") for p in paginas if isinstance(p, dict)}
+    nao_publicados = [u for u in internos if u.rstrip("/") not in publicados]
+    add("seo_tecnico", "links_internos_publicados",
+        "PASS" if not nao_publicados else "REVIEW_REQUIRED",
+        f"internos={len(internos)} nao_publicados={len(nao_publicados)}; sem quota")
+
+    # AEO — resposta direta, P/Q e consistência, sem gerar texto.
+    inicio = texto[:260]
+    direta = bool(re.search(r"\b(é|são|significa|consiste|permite|indica)\b", inicio, re.I))
+    add("aeo_resposta_direta", "resposta_direta_no_inicio",
+        "PASS" if direta else "REVIEW_REQUIRED", inicio[:160])
+    perguntas = re.findall(r"<h2(?:\s[^>]*)?>(.*?\?)\s*</h2>", html, re.I | re.S)
+    add("aeo_resposta_direta", " perguntas_e_respostas".strip(),
+        "PASS" if perguntas else "INFO", f"h2_pergunta={len(perguntas)}")
+    status_claims = [str(c.get("verification_status", "")) for c in dossier.get("claims", [])
+                     if isinstance(c, dict)]
+    incerto = [s for s in status_claims if s.upper() in {"PROJETADA", "ESTIMADA", "PRELIMINAR"}]
+    add("aeo_resposta_direta", "declaracoes_condicionadas",
+        "REVIEW_REQUIRED" if incerto else "PASS",
+        f"claims_condicionadas={len(incerto)}; total_claims={len(status_claims)}")
+
+    # GEO — entidades, fontes, citações e sustentação.
+    fontes = [f for f in dossier.get("sources", []) if isinstance(f, dict)]
+    completas = [f for f in fontes if f.get("url") and f.get("publisher") and f.get("published_at")]
+    add("geo_entidades_e_fontes", "fontes_com_proveniencia",
+        "PASS" if fontes and len(completas) == len(fontes) else "REVIEW_REQUIRED",
+        f"fontes={len(fontes)} completas={len(completas)}")
+    claims = [c for c in dossier.get("claims", []) if isinstance(c, dict)]
+    ligadas = [c for c in claims if c.get("source_ids")]
+    add("geo_entidades_e_fontes", "claims_com_fontes",
+        "PASS" if claims and len(ligadas) == len(claims) else "REVIEW_REQUIRED",
+        f"claims={len(claims)} ligadas={len(ligadas)}")
+    dominios = {urlparse(str(f.get("url", ""))).netloc for f in fontes}
+    citadas = [d for d in dominios if d and d in html]
+    add("geo_entidades_e_fontes", "citacoes_no_texto",
+        "PASS" if citadas else "REVIEW_REQUIRED",
+        f"dominios={len(dominios)} citados={len(citadas)}")
+
+    return {
+        "schema": "conexo-editorial-seo-geo-aeo-diagnostic/1",
+        "run_id": run_id,
+        "article_sha256": article_hash,
+        "areas": areas,
+        "publication_authorized": False,
+        "factual_approval": False,
+    }
+
+
 def verificar_versao(parecer, post_atual):
     """Impedir uso de parecer obsoleto mesmo se WordPress modified nao mudar."""
     return bool(isinstance(parecer, dict) and
@@ -236,7 +323,7 @@ def incorporar_analise_secundaria(parecer, artigo_markdown, recibo_asve, decisoe
 def executar_revisao_com_asve(parecer_principal, artigo, dossie_evidencias,
                               paginas_publicadas, *, analyzer=None, decisoes=None,
                               origin_article_id=None, persist_future_topics=False,
-                              topic_db_path=None, recibo_existente=None):
+                              topic_db_path=None, recibo_existente=None, diagnostico=None):
     """Orchestrate the existing primary review plus one independent ASVE pass.
 
     When analyzer is omitted, the opt-in adapter uses the current MKT-RSS
@@ -248,16 +335,18 @@ def executar_revisao_com_asve(parecer_principal, artigo, dossie_evidencias,
         build_analysis_request, run_secondary_analysis, validate_analysis_result,
     )
     if recibo_existente is not None:
-        request = build_analysis_request(artigo, dossie_evidencias, paginas_publicadas)
+        request = build_analysis_request(artigo, dossie_evidencias, paginas_publicadas, diagnostico)
         recibo = validate_analysis_result(recibo_existente, request)
     else:
         callback = analyzer or analisar_com_provedor_editorial_existente
         recibo = run_secondary_analysis(
-            artigo, dossie_evidencias, paginas_publicadas, callback
+            artigo, dossie_evidencias, paginas_publicadas, callback, diagnostico
         )
     combinado = incorporar_analise_secundaria(
         parecer_principal, artigo, recibo, decisoes
     )
+    if diagnostico is not None:
+        combinado["seo_geo_aeo_diagnostic"] = diagnostico
     registered = []
     if persist_future_topics:
         if not isinstance(origin_article_id, str) or not origin_article_id.strip():

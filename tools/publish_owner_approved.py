@@ -72,7 +72,7 @@ def owner_trace(packet):
               'factual_review':['alegacoes'], 'style_review':['revisao_substantiva'],
               'seo_review':['seo'], 'image_review':['capa','licenca_imagem'],
               'internal_links':['links_internos'], 'render_review':['visual_390','visual_1440'],
-              'editorial_approval':['versao','revisao_substantiva']}
+              'editorial_approval':['versao','revisao_substantiva','titulo','categoria']}
     digest = hashlib.sha256(payload['content'].encode('utf-8')).hexdigest()
     events = []
     for stage in REQUIRED:

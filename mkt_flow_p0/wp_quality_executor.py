@@ -243,6 +243,17 @@ def review_once(client, post_id, evidence, db_path, *, submit_quality=False,
         except ValueError:
             # Genero desconhecido ou contrato incompativel nao pode alterar o parecer.
             pass
+    # Diagnóstico SEO/GEO/AEO no mesmo Revisor Único, sem nova autoridade.
+    diagnostico = None
+    if isinstance(raw_primeiro, dict) and isinstance(raw_primeiro.get("raw"), str):
+        from mkt_flow_p0.revisor_qualidade_unico import diagnosticar_seo_geo_aeo
+        diagnostico = diagnosticar_seo_geo_aeo(
+            report, raw_primeiro["raw"],
+            evidence.get("asve_dossier") or {},
+            client.published_pages(limit=500) if run_asve else [],
+            run_id=evidence.get("run_id") or report["fingerprint"],
+        )
+        report["seo_geo_aeo_diagnostic"] = diagnostico
     asve_result = None
     gate_traceability_sidecar = None
     primary_review_for_trace = deepcopy(report)
@@ -255,18 +266,23 @@ def review_once(client, post_id, evidence, db_path, *, submit_quality=False,
             raise WPReadError("ASVE requires raw article content for exact version binding")
         from mkt_flow_p0.revisor_qualidade_unico import executar_revisao_com_asve
         pages = client.published_pages(limit=500)
+        dossier_com_diagnostico = dict(dossier)
+        if diagnostico is not None:
+            dossier_com_diagnostico["seo_geo_aeo_diagnostic"] = diagnostico
         asve_result = executar_revisao_com_asve(
-            report, raw_content["raw"], dossier, pages, analyzer=asve_analyzer,
-            decisoes=asve_decisions, recibo_existente=asve_receipt
+            report, raw_content["raw"], dossier_com_diagnostico, pages,
+            analyzer=asve_analyzer, decisoes=asve_decisions,
+            recibo_existente=asve_receipt, diagnostico=diagnostico
         )
         report = asve_result["review"]
         report["asve_receipt"] = asve_result["secondary_analysis"]
+        report["seo_geo_aeo_diagnostic"] = diagnostico
         # Marca o fluxo como exigente de ASVE. O Gate bloqueia pareceres que
         # declaram exigência e chegam sem sidecar íntegro.
         report["asve_required"] = True
         from mkt_flow_p0.editorial_gate_traceability import build_gate_traceability_sidecar
         gate_traceability_sidecar = build_gate_traceability_sidecar(
-            raw_content["raw"], dossier, primary_review_for_trace,
+            raw_content["raw"], dossier_com_diagnostico, primary_review_for_trace,
             asve_result["secondary_analysis"], pages, asve_decisions,
             run_id=evidence.get("run_id") or report["fingerprint"]
         )
