@@ -1,0 +1,243 @@
+{
+  "escopo": "A2 preflight local sem provedor, sem rede, sem geração de artigos",
+  "resultados": {
+    "PASS": [
+      {
+        "check": "C1.1",
+        "detail": "briefings encontrados: 12"
+      },
+      {
+        "check": "C1.8",
+        "detail": "IDs: ['PAUTA-01', 'PAUTA-02', 'PAUTA-03', 'PAUTA-04', 'PAUTA-05', 'PAUTA-06', 'PAUTA-07', 'PAUTA-08', 'PAUTA-09', 'PAUTA-10', 'PAUTA-11', 'PAUTA-12']"
+      },
+      {
+        "check": "C1.9",
+        "detail": "distribuição: {'informativa': 4, 'resposta_direta': 4, 'entidades_fontes': 4}"
+      },
+      {
+        "check": "C2.1",
+        "detail": "mapeamento proposto {'informativa': 'noticia', 'resposta_direta': 'guia', 'entidades_fontes': 'analise'}; gêneros aceitos pelo motor: ['analise', 'comparativo', 'guia', 'nota_breve', 'noticia', 'review']"
+      },
+      {
+        "check": "C2.3",
+        "detail": "briefings convertíveis em memória sem editar os congelados: 12/12"
+      },
+      {
+        "check": "C3.1",
+        "detail": "hash DNA calculado cc9236105a6c47e0bb0416ff9615ad869e5d99fb3871665597757025b29ef675"
+      },
+      {
+        "check": "C3.2",
+        "detail": "rewriter.SYSTEM_PROMPT é DNA_EDITORIAL_PROMPT"
+      },
+      {
+        "check": "C3.3",
+        "detail": "prova válida de aplicação do DNA aceita"
+      },
+      {
+        "check": "C3.4",
+        "detail": "hash divergente de DNA é rejeitado"
+      },
+      {
+        "check": "C4.1",
+        "detail": "writing_instruction: mda difere de control apenas pela lente MDA"
+      },
+      {
+        "check": "C4.3",
+        "detail": "ambos os caminhos de prompt carregam o mesmo SYSTEM_PROMPT com DNA"
+      },
+      {
+        "check": "C5.1",
+        "detail": "diagnóstico SEO/GEO/AEO determinístico em duas execuções iguais"
+      },
+      {
+        "check": "C5.2",
+        "detail": "sem chamadas de rede no módulo do diagnóstico: []"
+      },
+      {
+        "check": "C5.3",
+        "detail": "pedido da ASVE inclui diagnóstico no INPUT_JSON somente quando fornecido (ponto de injeção do braço B)"
+      },
+      {
+        "check": "C6.1",
+        "detail": "registro de execução: 24 linhas"
+      },
+      {
+        "check": "C6.2",
+        "detail": "cada pauta tem exatamente um A e um B"
+      },
+      {
+        "check": "C6.3",
+        "detail": "24 códigos cegos únicos"
+      },
+      {
+        "check": "C6.4",
+        "detail": "coluna diagnostico_disponivel coerente com o grupo"
+      },
+      {
+        "check": "C6.5",
+        "detail": "hash do contrato em todas as linhas: {'6b55c87c15b004169a77a73d3064fb02072c1cc370e7c9be68bee20e9abde9f7'}"
+      },
+      {
+        "check": "C6.6",
+        "detail": "avaliações: 72 linhas, 3 por código"
+      },
+      {
+        "check": "C6.7",
+        "detail": "nenhuma nota foi preenchida"
+      },
+      {
+        "check": "C7.1",
+        "detail": "soma dos pesos = 1.0"
+      },
+      {
+        "check": "C7.2",
+        "detail": "sete critérios presentes na planilha"
+      },
+      {
+        "check": "C7.3",
+        "detail": "consolidador não impõe teto; escala 0–4 é compatível com os pesos"
+      },
+      {
+        "check": "C7.4",
+        "detail": "pesos do protocolo preservados"
+      },
+      {
+        "check": "C7.5",
+        "detail": "critérios de decisão preservados"
+      },
+      {
+        "check": "C8.1",
+        "detail": "hashes dos instrumentos registrados noJSON de preflight"
+      }
+    ],
+    "REVIEW": [
+      {
+        "check": "C1.7",
+        "detail": "PAUTA-01: linha interna diz verificação ao vivo PENDENTE, mas 15/15 já foram verificadas em relatório separado (briefing não pode ser editado)"
+      },
+      {
+        "check": "C1.7",
+        "detail": "PAUTA-02: linha interna diz verificação ao vivo PENDENTE, mas 15/15 já foram verificadas em relatório separado (briefing não pode ser editado)"
+      },
+      {
+        "check": "C1.7",
+        "detail": "PAUTA-03: linha interna diz verificação ao vivo PENDENTE, mas 15/15 já foram verificadas em relatório separado (briefing não pode ser editado)"
+      },
+      {
+        "check": "C1.7",
+        "detail": "PAUTA-04: linha interna diz verificação ao vivo PENDENTE, mas 15/15 já foram verificadas em relatório separado (briefing não pode ser editado)"
+      },
+      {
+        "check": "C1.7",
+        "detail": "PAUTA-05: linha interna diz verificação ao vivo PENDENTE, mas 15/15 já foram verificadas em relatório separado (briefing não pode ser editado)"
+      },
+      {
+        "check": "C1.7",
+        "detail": "PAUTA-06: linha interna diz verificação ao vivo PENDENTE, mas 15/15 já foram verificadas em relatório separado (briefing não pode ser editado)"
+      },
+      {
+        "check": "C1.7",
+        "detail": "PAUTA-07: linha interna diz verificação ao vivo PENDENTE, mas 15/15 já foram verificadas em relatório separado (briefing não pode ser editado)"
+      },
+      {
+        "check": "C1.7",
+        "detail": "PAUTA-08: linha interna diz verificação ao vivo PENDENTE, mas 15/15 já foram verificadas em relatório separado (briefing não pode ser editado)"
+      },
+      {
+        "check": "C1.7",
+        "detail": "PAUTA-09: linha interna diz verificação ao vivo PENDENTE, mas 15/15 já foram verificadas em relatório separado (briefing não pode ser editado)"
+      },
+      {
+        "check": "C1.7",
+        "detail": "PAUTA-10: linha interna diz verificação ao vivo PENDENTE, mas 15/15 já foram verificadas em relatório separado (briefing não pode ser editado)"
+      },
+      {
+        "check": "C1.7",
+        "detail": "PAUTA-11: linha interna diz verificação ao vivo PENDENTE, mas 15/15 já foram verificadas em relatório separado (briefing não pode ser editado)"
+      },
+      {
+        "check": "C1.7",
+        "detail": "PAUTA-12: linha interna diz verificação ao vivo PENDENTE, mas 15/15 já foram verificadas em relatório separado (briefing não pode ser editado)"
+      },
+      {
+        "check": "C4.2",
+        "detail": "gerador usa mda por padrão; se D3 exigir ausência de MDA nos dois braços, ambos devem fixar voice_variant=control"
+      },
+      {
+        "check": "C6.8",
+        "detail": "pacote não fixa modelo, temperatura, max_tokens nem semente; equivalência de parâmetros ainda não pode ser verificada, apenas registrada no futuro"
+      },
+      {
+        "check": "C6.9",
+        "detail": "registro de execução não tem coluna de condições de revisão nem run_id; D5 (revisão equivalente sem diagnóstico no A) precisa de campo próprio antes da geração"
+      },
+      {
+        "check": "C8.2",
+        "detail": "testes locais: 36 aprovados, 5 subtests, 3 falhas Windows por bits de permissão POSIX (nao comparaveis); nenhuma chamada de provedor"
+      }
+    ],
+    "BLOCKED": [
+      {
+        "check": "C5.4",
+        "detail": "orquestradorwp_quality_executor não tem flag para desativar o diagnóstico; calcula sempre que há conteúdo bruto. Uso B-only exige wrapper local privado ou alteração autorizada no repositório"
+      }
+    ]
+  },
+  "contagem": {
+    "PASS": 27,
+    "REVIEW": 16,
+    "BLOCKED": 1
+  },
+  "hashes": {
+    "00_PROTOCOLO_OPERACIONAL.md": "8f42a2b0966f17a0d2e848136c4da83b18e5f67955750c73c82f45c5d6ff585a",
+    "05_CHAVE_AB_SEPARADA.md": "b07ca5e9f59701a7b89c9dafdf852d6e3ed430d30949d26fe5b9c91d3776494a",
+    "01_PAUTAS_TEMPLATE.csv": "345fbd5f90e4a93735f8dfeebf45bd6463ab03d43ab4132aba1344fbc4ad4871",
+    "03_EXECUCAO_REGISTRO_TEMPLATE.csv": "b1c0efeb996e0713ea75f76319aa6c80268a64843bbe30fe92fd46e77f30bfed",
+    "04_AVALIACOES_TEMPLATE.csv": "4b1d2d034817eb82d1ad5831b7ca2165915968f063957beebf30548dbd5c3beb",
+    "scripts/consolidar.py": "accd96b36592d8dd0c602eb432046c02acf98c150650d1deca24cbddfde44e3c",
+    "briefings": {
+      "PAUTA-01.md": "956d38aee623e925aabdafb3e91f100b34b83615cd1e61ff1d9548ea588a2331",
+      "PAUTA-02.md": "a56b0dadcf4461f4d6e75097fdc127231be2a80b847b3c581726186c8372b4b2",
+      "PAUTA-03.md": "7902db3933ea04a118d18ac0c5297f81b21ad08da6ad12d370919f5658b542e8",
+      "PAUTA-04.md": "4d8b07e6b587eb3401f678d2460907166b50210ad1e821912b651369759823ed",
+      "PAUTA-05.md": "9211dc09d47e4b7b8d2c16be11f1fa91aebbf1255bd851856b074249a2a19852",
+      "PAUTA-06.md": "1d782cb005c94de77afbe0a4c0176dc1564e5d44f4562f775a5c2601f3ab5a18",
+      "PAUTA-07.md": "8e2c615f339bc70c0759ce74bf557eca319cf92d0d8f0361f58904a04271534b",
+      "PAUTA-08.md": "43a0c8d5a70e6978062fbbb0f6d3cb34af35e234de9b3747f1b0d6105751e184",
+      "PAUTA-09.md": "e5981e584f0a5d438e26523c2269c0052a23b9ca251b0cd1cc80bf541408beb5",
+      "PAUTA-10.md": "f5c187864ca6e4506f6a82c00bd5019f8039287a955ee68ad7a23ce3b62111d3",
+      "PAUTA-11.md": "02ca731090b8f43c66354319144118b3828089146bd8d712601a9ab11ff272d9",
+      "PAUTA-12.md": "b13d1090801b1e488045a1172940bec2f95663078b901af44c77b4b71a74a5ff"
+    }
+  },
+  "mapeamento_generos_proposto": {
+    "informativa": "noticia",
+    "resposta_direta": "guia",
+    "entidades_fontes": "analise"
+  },
+  "briefings_convertidos_em_memoria": [
+    "PAUTA-01",
+    "PAUTA-02",
+    "PAUTA-03",
+    "PAUTA-04",
+    "PAUTA-05",
+    "PAUTA-06",
+    "PAUTA-07",
+    "PAUTA-08",
+    "PAUTA-09",
+    "PAUTA-10",
+    "PAUTA-11",
+    "PAUTA-12"
+  ],
+  "testes_locais": {
+    "comando": "python -m pytest -q tests/test_mda_controlled_ab.py tests/test_mda_argumentation.py tests/test_integracao_seo_geo_aeo_revisor.py tests/test_revisor_qualidade_unico.py",
+    "provedor_chamado": false,
+    "artigos_gerados": false,
+    "aprovados": 36,
+    "subtests_aprovados": 5,
+    "falhas": 3,
+    "falhas_todas_windows_st_mode": true,
+    "detalhe": "as 3 falhas sao assert st_mode & 0o077 == 0 em Windows; permissões POSIX nao sao aplicáveis; nao comparáveis a Linux"
+  }
+}
