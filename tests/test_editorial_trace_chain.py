@@ -68,3 +68,15 @@ def test_missing_expected_stage_is_reported():
 
     assert "style_review" in result["stages_missing"]
     assert result["valid"] is False
+
+
+def test_missing_stage_never_counts_as_all_passed():
+    packet = complete_packet()
+    packet["events"] = [event for event in packet["events"]
+                        if event["stage"] != "style_review"]
+
+    result = verify_trace_chain(packet)
+
+    assert result["valid"] is False
+    assert result["all_stages_passed"] is False
+    assert "style_review" in result["stages_missing"]

@@ -119,7 +119,7 @@ def verify_trace_chain(packet, expected_stages=None):
     return {
         "valid": verifiable and chain_intact and not stages_missing,
         "chain_intact": chain_intact,
-        "all_stages_passed": stages_not_passed == [],
+        "all_stages_passed": stages_missing == [] and stages_not_passed == [],
         "stages_not_passed": stages_not_passed,
         "stages_present": stages_present,
         "stages_missing": stages_missing,
