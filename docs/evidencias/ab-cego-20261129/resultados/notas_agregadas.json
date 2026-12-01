@@ -1,0 +1,130 @@
+[
+  {
+    "codigo": "AB2-008",
+    "notas": {
+      "nemotron": 8.5,
+      "gptoss": 9.0
+    },
+    "mediana_geometrica": 8.74642784226795
+  },
+  {
+    "codigo": "AB2-014",
+    "notas": {
+      "nemotron": 10.0,
+      "gptoss": 8.0
+    },
+    "mediana_geometrica": 8.94427190999916
+  },
+  {
+    "codigo": "AB2-012",
+    "notas": {
+      "nemotron": 10.0,
+      "gptoss": 7.0
+    },
+    "mediana_geometrica": 8.366600265340756
+  },
+  {
+    "codigo": "AB2-002",
+    "notas": {
+      "nemotron": 10.0,
+      "gptoss": 9.0
+    },
+    "mediana_geometrica": 9.486832980505138
+  },
+  {
+    "codigo": "AB2-016",
+    "notas": {
+      "nemotron": 9.7,
+      "gptoss": 9.0
+    },
+    "mediana_geometrica": 9.343446901438462
+  },
+  {
+    "codigo": "AB2-006",
+    "notas": {
+      "nemotron": 10.0,
+      "gptoss": 9.0
+    },
+    "mediana_geometrica": 9.486832980505138
+  },
+  {
+    "codigo": "AB2-004",
+    "notas": {
+      "nemotron": 10.0,
+      "gptoss": 9.0
+    },
+    "mediana_geometrica": 9.486832980505138
+  },
+  {
+    "codigo": "AB2-001",
+    "notas": {
+      "nemotron": 10.0,
+      "gptoss": 10.0
+    },
+    "mediana_geometrica": 10.0
+  },
+  {
+    "codigo": "AB2-013",
+    "notas": {
+      "nemotron": 9.0,
+      "gptoss": null
+    },
+    "mediana_geometrica": 9.0
+  },
+  {
+    "codigo": "AB2-011",
+    "notas": {
+      "nemotron": 9.4,
+      "gptoss": 8.0
+    },
+    "mediana_geometrica": 8.67179335547152
+  },
+  {
+    "codigo": "AB2-009",
+    "notas": {
+      "nemotron": 9.4,
+      "gptoss": 8.0
+    },
+    "mediana_geometrica": 8.67179335547152
+  },
+  {
+    "codigo": "AB2-015",
+    "notas": {
+      "nemotron": 10.0,
+      "gptoss": 7.0
+    },
+    "mediana_geometrica": 8.366600265340756
+  },
+  {
+    "codigo": "AB2-007",
+    "notas": {
+      "nemotron": 5.0,
+      "gptoss": 6.0
+    },
+    "mediana_geometrica": 5.477225575051661
+  },
+  {
+    "codigo": "AB2-010",
+    "notas": {
+      "nemotron": 9.0,
+      "gptoss": 9.0
+    },
+    "mediana_geometrica": 9.0
+  },
+  {
+    "codigo": "AB2-005",
+    "notas": {
+      "nemotron": 7.0,
+      "gptoss": 7.0
+    },
+    "mediana_geometrica": 7.0
+  },
+  {
+    "codigo": "AB2-003",
+    "notas": {
+      "nemotron": 10.0,
+      "gptoss": 8.0
+    },
+    "mediana_geometrica": 8.94427190999916
+  }
+]

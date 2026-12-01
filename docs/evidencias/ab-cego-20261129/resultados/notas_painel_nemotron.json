@@ -1,0 +1,338 @@
+[
+  {
+    "codigo": "AB2-008",
+    "juiz": "nemotron",
+    "notas": {
+      "criterios": {
+        "Precisão factual": 3,
+        "Clareza e estrutura": 4,
+        "Cobertura do briefing": 3,
+        "Originalidade / síntese": 4,
+        "Aderência ao DNA editorial": 5
+      },
+      "justificativas": {
+        "Precisão factual": "Fatos principais são corretos e alinhados ao briefing, mas detalhes específicos (cargas exatas, tempos de bateria) são generalizados ou ausentes.",
+        "Clareza e estrutura": "Estrutura clara com organização em tópicos e subseções, facilitando a compreensão técnica sem redundâncias excessivas.",
+        "Cobertura do briefing": "Cobre os tópicos centrais (variantes técnicas, aviso de segurança), mas a profundidade é limitada a descrições gerais, faltando detalhes operacionais específicos.",
+        "Originalidade / síntese": "Apresenta organização própria dos parâmetros e um insight claro sobre a finalidade funcional das variantes, embora a síntese permaneça próxima da descrição oficial.",
+        "Aderência ao DNA editorial": "Mantém tom técnico objetivo e consistente com o esperado para avaliação de especificações, aderindo naturalmente ao perfil editorial."
+      },
+      "nota_global": 8.5
+    }
+  },
+  {
+    "codigo": "AB2-014",
+    "juiz": "nemotron",
+    "notas": {
+      "criterios": {
+        "Precisão factual": 5,
+        "Clareza e estrutura": 5,
+        "Cobertura do briefing": 5,
+        "Originalidade / síntese": 5,
+        "Aderência ao DNA editorial": 5
+      },
+      "justificativas": {
+        "Precisão factual": "O texto descreve fatos sobre a DSI com consistência interna, sem invenções ou contradições, fundamentando-se na regulamentação aduaneira citada.",
+        "Clareza e estrutura": "A organização com tópicos e subtópicos proporciona leitura fluida e lógica do assunto.",
+        "Cobertura do briefing": "O artigo abrange todos os aspectos centrais do tema DSI eletrônica, incluindo natureza condicional, limitações de fontes antigas e documentação oficial.",
+        "Originalidade / síntese": "A síntese original destaca a distinção entre fundamento conceitual e parâmetros operacionais atuais, oferecendo insight claro.",
+        "Aderência ao DNA editorial": "O texto mantém tom formal, objetivo e informativo, aderindo consistentemente ao perfil editorial técnico."
+      },
+      "nota_global": 10
+    }
+  },
+  {
+    "codigo": "AB2-012",
+    "juiz": "nemotron",
+    "notas": {
+      "criterios": {
+        "Precisão factual": 5,
+        "Clareza e estrutura": 5,
+        "Cobertura do briefing": 5,
+        "Originalidade / síntese": 5,
+        "Aderência ao DNA editorial": 5
+      },
+      "justificativas": {
+        "Precisão factual": "Todos os fatos apresentados são rastreáveis nas fontes oficiais da 1X, sem inversões ou invenções.",
+        "Clareza e estrutura": "O texto está excepcionalmente bem organizado com seções claras e fluxo lógico, facilitando a compreensão.",
+        "Cobertura do briefing": "Cobre todos os tópicos relevantes — cronograma, ausência no Brasil, implicações práticas e contexto do produto — com profundidade adequada.",
+        "Originalidade / síntese": "Sintetiza as informações oficiais e oferece insights claros sobre as razões da ausência brasileira e as recomendações práticas para o consumidor.",
+        "Aderência ao DNA editorial": "Mantém adesão consistente e natural a um tom factual e equilibrado, sem promoção excessiva e com recomendações cautelosas."
+      },
+      "nota_global": 10
+    }
+  },
+  {
+    "codigo": "AB2-002",
+    "juiz": "nemotron",
+    "notas": {
+      "criterios": {
+        "Precisão factual": 5,
+        "Clareza e estrutura": 5,
+        "Cobertura do briefing": 5,
+        "Originalidade / síntese": 5,
+        "Aderência ao DNA editorial": 5
+      },
+      "justificativas": {
+        "Precisão factual": "O artigo descreve factualmente a produção limitada do Optimus em Fremont e a queda de 43% nos lucros sem contradições aparentes.",
+        "Clareza e estrutura": "O texto está organizado em seções temáticas claras, com progressão lógica da produção aos limites financeiros e operacionais.",
+        "Cobertura do briefing": "O artigo abrange todos os aspectos centrais: status da produção, contexto financeiro e limitações operacionais, com referência às evidências documentadas.",
+        "Originalidade / síntese": "O artigo sintetiza fontes múltiplas para oferecer uma análise cohesa sobre os limites operacionais e o contexto financeiro, fornecendo insights claros sobre a maturidade atual do Optimus.",
+        "Aderência ao DNA editorial": "O texto mantém tom objetivo e equilibrado, consistente com padrões de reportagem técnica, reconhecendo limitações sem sensacionalismo."
+      },
+      "nota_global": 10
+    }
+  },
+  {
+    "codigo": "AB2-016",
+    "juiz": "nemotron",
+    "notas": {
+      "criterios": {
+        "Precisão factual": 5,
+        "Clareza e estrutura": 5,
+        "Cobertura do briefing": 5,
+        "Originalidade / síntese": 4,
+        "Aderência ao DNA editorial": 5
+      },
+      "justificativas": {
+        "Precisão factual": "Os enunciados sobre a natureza condicional e os limites da homologação são consistentes internamente, sem contradições ou inverificáveis no contexto do texto.",
+        "Clareza e estrutura": "A disposição em tópicos (definição, condicionalidade, por que não é comercial) confere clareza e organização lógica ao texto.",
+        "Cobertura do briefing": "O texto aborda a definição, a condição principal e as três restrições estruturais, cobrindo os tópicos centrais solicitados com profundidade adequada.",
+        "Originalidade / síntese": "A apresentação dos três motivos distintos que afastam a homologação da autorização comercial demonstra organização própria e síntese clara, além de ser mais do que uma mera paráfrasse.",
+        "Aderência ao DNA editorial": "O tom formal, a linguagem técnica objetiva e a estrutura institucional seguem o padrão esperado para uma análise regulatória, aderindo naturalmente ao DNA editorial do assunto."
+      },
+      "nota_global": 9.7
+    }
+  },
+  {
+    "codigo": "AB2-006",
+    "juiz": "nemotron",
+    "notas": {
+      "criterios": {
+        "Precisão factual": 5,
+        "Clareza e estrutura": 5,
+        "Cobertura do briefing": 5,
+        "Originalidade / síntese": 5,
+        "Aderência ao DNA editorial": 5
+      },
+      "justificativas": {
+        "Precisão factual": "Todos os fatos são atribuídos a anúncios oficiais e descrições consistentes sem invenções detectáveis.",
+        "Clareza e estrutura": "Texto organizado com tópicos claros e fluxo lógico, de fácil leitura.",
+        "Cobertura do briefing": "Cobre os pontos centrais do anúncio (mudança de foco, hardware, percepção) com profundidade adequada.",
+        "Originalidade / síntese": "Fornece síntese original ao conectar alterações hardware às implicações de operação em ambientes não estruturados.",
+        "Aderência ao DNA editorial": "Mantém tom objetivo e informativo alinhado ao padrão de reportagem tecnológica."
+      },
+      "nota_global": 10
+    }
+  },
+  {
+    "codigo": "AB2-004",
+    "juiz": "nemotron",
+    "notas": {
+      "criterios": {
+        "Precisão factual": 5,
+        "Clareza e estrutura": 5,
+        "Cobertura do briefing": 5,
+        "Originalidade / síntese": 5,
+        "Aderência ao DNA editorial": 5
+      },
+      "justificativas": {
+        "Precisão factual": "Todos os fatos apresentados são consistentes com o comunicado da LG e não há inventos ou contradições no texto.",
+        "Clareza e estrutura": "O artigo está bem organizado com tópicos claros e fluxo lógico, tornando a leitura excepcionalmente fluida.",
+        "Cobertura do briefing": "O texto abrange os tópicos centrais do demonstrativo da LG (descrição, configuração com rodas, impactos práticos) com profundidade adequada para uma análise de demo.",
+        "Originalidade / síntese": "Além de reproduzir informações oficiais, o texto oferece síntese original e insights claros sobre as implicações do design com rodas e o conceito de zero labor.",
+        "Aderência ao DNA editorial": "O texto mantém tom objetivo, atribui fontes corretamente e inclui disclaimer sobre disponibilidade comercial, seguindo padrões editoriais consistentes e naturais."
+      },
+      "nota_global": 10
+    }
+  },
+  {
+    "codigo": "AB2-001",
+    "juiz": "nemotron",
+    "notas": {
+      "criterios": {
+        "Precisión factual": 5,
+        "Clareza e estrutura": 5,
+        "Cobertura do briefing": 5,
+        "Originalidade / síntese": 5,
+        "Aderência ao DNA editorial": 5
+      },
+      "justificativas": {
+        "Precisión factual": "Todos os dados são atribuídos a fontes verificáveis (TechCrunch e Tesla Q3 2026 Update) e não há contradições ou invenções detectáveis no texto.",
+        "Clareza e estrutura": "O artigo apresenta organização lógica, tópicos claros e tabelas que facilitam a compreensão dos fatos e da produção do Optimus em 2026.",
+        "Cobertura do briefing": "Aborda todos os aspectos centrais da produção do Optimus em 2026, desde status técnico até implicações financeiras e regulatórias, com profundidade adequada.",
+        "Originalidade / síntese": "Sintetiza múltiplas fontes para extrair insights sobre gargalos técnicos, econômicos e regulatórios, oferecendo análise original além da simples paráfrase.",
+        "Aderência ao DNA editorial": "Mantém tom jornalístico técnico, cita fontes oficiais e independentes, e segue padrão de reportagem baseada em evidências."
+      },
+      "nota_global": 10
+    }
+  },
+  {
+    "codigo": "AB2-013",
+    "juiz": "nemotron",
+    "notas": {
+      "criterios": {
+        "Precisão factual": 5,
+        "Clareza e estrutura": 5,
+        "Cobertura do briefing": 5,
+        "Originalidade / síntese": 3,
+        "Aderência ao DNA editorial": 5
+      },
+      "justificativas": {
+        "Precisão factual": "Fatos apresentados são plenamente rastreáveis à fonte oficial da Receita Federal, sem invenções ou contradições.",
+        "Clareza e estrutura": "Artigo organizado com seções claras, tópicos e tabela, tornando a informação acessível e bem estruturada.",
+        "Cobertura do briefing": "Abrange todas as condições essenciais para utilização da DSI eletrônica conforme a normativa descrita, com profundidade adequada.",
+        "Originalidade / síntese": "Apresenta alguma organização própria por meio de estrutura e tabela, mas a síntese permanece próxima da fonte original com poucos insights adicionais.",
+        "Aderência ao DNA editorial": "Tomada formal e informativa consistente com o gênero de explicação regulatória, aderindo naturalmente aos padrões de clareza e citação."
+      },
+      "nota_global": 9
+    }
+  },
+  {
+    "codigo": "AB2-011",
+    "juiz": "nemotron",
+    "notas": {
+      "criterios": {
+        "Precisão factual": 5,
+        "Clareza e estrutura": 5,
+        "Cobertura do briefing": 5,
+        "Originalidade / síntese": 3,
+        "Aderência ao DNA editorial": 5
+      },
+      "justificativas": {
+        "Precisão factual": "O artigo apresenta todos os fatos rastreáveis com fontes oficiais e não contém invenções ou contradições.",
+        "Clareza e estrutura": "O texto está excepcionalmente bem organizado com seções claras, tabela cronológica e conclusão lógica.",
+        "Cobertura do briefing": "O artigo abrange todos os tópicos relevantes sobre o cronograma, situação no Brasil e características do NEO com profundidade adequada.",
+        "Originalidade / síntese": "A síntese baseia-se na reorganização de informações oficiais sem adicionar insights originais significativos.",
+        "Aderência ao DNA editorial": "O texto mantém aderência consistente e natural ao estilo informativo técnico esperado."
+      },
+      "nota_global": 9.4
+    }
+  },
+  {
+    "codigo": "AB2-009",
+    "juiz": "nemotron",
+    "notas": {
+      "criterios": {
+        "Precisão factual": 5,
+        "Clareza e estrutura": 5,
+        "Cobertura do briefing": 5,
+        "Originalidade / síntese": 3,
+        "Aderência ao DNA editorial": 5
+      },
+      "justificativas": {
+        "Precisão factual": "Todos os valores, prazos e condições são apresentados explicitamente no texto, com fontes indicadas, e não há informações contraditórias ou inventadas.",
+        "Clareza e estrutura": "A organização em seções numeradas, tabela de itens e resumo executivo garante clareza lógica e facilita a leitura rápida dos dados.",
+        "Cobertura do briefing": "O artigo abrange todos os elementos centrais: estrutura de custos, política de depósito/reembolso, funcionamento da assinatura, early access e implicações práticas, sem omissões relevantes.",
+        "Originalidade / síntese": "Os dados são organizados em seções e tópicos, mas a síntese se limita à reprodução direta das políticas oficiais, sem análise ou insights originais adicionais.",
+        "Aderência ao DNA editorial": "O tom formal, a formatação padronizada e as referências a fontes oficiais alinham-se consistentemente a um modelo editorial de informações corporativas transparentes."
+      },
+      "nota_global": 9.4
+    }
+  },
+  {
+    "codigo": "AB2-015",
+    "juiz": "nemotron",
+    "notas": {
+      "criterios": {
+        "Precisão factual": 5,
+        "Clareza e estrutura": 5,
+        "Cobertura do briefing": 5,
+        "Originalidade / síntese": 4,
+        "Aderência ao DNA editorial": 5
+      },
+      "justificativas": {
+        "Precisão factual": "Todos os fatos estão corretos, rastreados na fonte oficial da Anatel, sem invenções ou contradições.",
+        "Clareza e estrutura": "Artigo bem organizado com seções claras, tabelas e tópicos, facilitando a compreensão.",
+        "Cobertura do briefing": "Cobre todos os tópicos essenciais sobre homologação de uso próprio: definição, quando é necessária, diferenças para uso comercial e impactos práticos.",
+        "Originalidade / síntese": "Apresenta organização própria e síntese clara das diferenças entre uso próprio e comercial, embora baseada em informações oficiais.",
+        "Aderência ao DNA editorial": "Tono profissional, citações adequadas e foco consistente no regulamento da Anatel."
+      },
+      "nota_global": 10
+    }
+  },
+  {
+    "codigo": "AB2-007",
+    "juiz": "nemotron",
+    "notas": {
+      "criterios": {
+        "Precisão factual": 3,
+        "Clareza e estrutura": 3,
+        "Cobertura do briefing": 2,
+        "Originalidade / síntese": 1,
+        "Aderência ao DNA editorial": 3
+      },
+      "justificativas": {
+        "Precisão factual": "Fatos principais são declarados corretamente, mas o texto está incompleto e falta detalhe sobre configurações específicas.",
+        "Clareza e estrutura": "O texto é compreensível e tem estrutura clara, porém termina abruptamente, o que configura problema notável.",
+        "Cobertura do briefing": "Menciona o produto e variantes básicas, mas ignora completamente o aviso de segurança e fica incompleto, falhando em cobrir partes centrais.",
+        "Originalidade / síntese": "Apresenta a informação de forma literal sem valor agregado ou síntese própria.",
+        "Aderência ao DNA editorial": "Segue um tom informativo neutro, mas sem evidência forte de aderência ao DNA editorial específico."
+      },
+      "nota_global": 5
+    }
+  },
+  {
+    "codigo": "AB2-010",
+    "juiz": "nemotron",
+    "notas": {
+      "criterios": {
+        "Precisão factual": 5,
+        "Clareza e estrutura": 5,
+        "Cobertura do briefing": 5,
+        "Originalidade / síntese": 3,
+        "Aderência ao DNA editorial": 5
+      },
+      "justificativas": {
+        "Precisão factual": "Todos os valores e condições são explicitamente descritos e consistentes com o modelo apresentado.",
+        "Clareza e estrutura": "Artigo bem organizado com tópicos claros, uso de tópicos e subseções, sem redundância.",
+        "Cobertura do briefing": "Cobre todos os aspectos solicitados: estrutura de custos, early access, assinatura, condições do depósito e reembolso.",
+        "Originalidade / síntese": "Apresenta informações documentadas de forma organizada, mas sem síntese original ou insight adicional beyond the reported facts.",
+        "Aderência ao DNA editorial": "Tom profissional e estrutura consistente com expectativas de reportagem técnica-financeira, mantendo objetividade e clareza ao longo."
+      },
+      "nota_global": 9
+    }
+  },
+  {
+    "codigo": "AB2-005",
+    "juiz": "nemotron",
+    "notas": {
+      "criterios": {
+        "Precisão factual": 3,
+        "Clareza e estrutura": 5,
+        "Cobertura do briefing": 3,
+        "Originalidade / síntese": 3,
+        "Aderência ao DNA editorial": 3
+      },
+      "justificativas": {
+        "Precisão factual": "Fatos principais sobre o hardware e perceção estão corretos, porém há uma discrepância menor nas datas de referência.",
+        "Clareza e estrutura": "A estrutura modular com tópicos, subtópicos e tabela facilita a compreensão rápida das mudanças.",
+        "Cobertura do briefing": "Cobre o redesign de hardware com detalhes, porém a pilha de percepção é apenas mencionada sem aprofundamento.",
+        "Originalidade / síntese": "Organiza informações em seções próprias, mas não adiciona insights sintéticos beyond o resumo do anúncio.",
+        "Aderência ao DNA editorial": "Mantém tom factual e neutro consistente com resumos técnicos, embora não evidencie marcas distintas de DNA editorial."
+      },
+      "nota_global": 7
+    }
+  },
+  {
+    "codigo": "AB2-003",
+    "juiz": "nemotron",
+    "notas": {
+      "criterios": {
+        "Precisão factual": 5,
+        "Clareza e estrutura": 3,
+        "Cobertura do briefing": 3,
+        "Originalidade / síntese": 3,
+        "Aderência ao DNA editorial": 5
+      },
+      "justificativas": {
+        "Precisão factual": "Todos os fatos são explicitamente atribuídos ao comunicado oficial da LG e não apresentam invenções contrárias dentro do texto.",
+        "Clareza e estrutura": "O texto está bem estruturado com tópicos e tabela, porém a seção final interrompe-se abruptamente, configurando problema notable de clareza.",
+        "Cobertura do briefing": "Cobre os pontos centrais divulgados pela LG sobre o CLOiD, mas a interrupção prematura deixa a análise de aplicação prática incompleta.",
+        "Originalidade / síntese": "Apresenta organização própria via tabela e tópicos, mas o conteúdo é essencialmente um registro direto dos pontos da LG, com pouca síntese original.",
+        "Aderência ao DNA editorial": "Mantém um tom factual e informativo consistente ao longo de todo o texto, aderindo naturalmente ao perfil de reportagem técnica sobre inovações."
+      },
+      "nota_global": 10
+    }
+  }
+]
