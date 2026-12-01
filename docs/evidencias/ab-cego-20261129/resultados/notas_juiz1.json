@@ -1,0 +1,338 @@
+[
+  {
+    "codigo": "AB2-008",
+    "juiz": "juiz-1",
+    "notas": {
+      "criterios": {
+        "Precisão factual": 5,
+        "Clareza e estrutura": 4,
+        "Cobertura do briefing": 4,
+        "Originalidade / síntese": 3,
+        "Aderência ao DNA editorial": 4
+      },
+      "justificativas": {
+        "Precisão factual": "Fatos principais corretos e rastreáveis, sem invenções.",
+        "Clareza e estrutura": "Estrutura clara com cabeçalhos e listas, mas alguns detalhes menores ausentes.",
+        "Cobertura do briefing": "Cobre os tópicos essenciais, mas falta profundidade em alguns parâmetros.",
+        "Originalidade / síntese": "Resumo técnico sem grande síntese original.",
+        "Aderência ao DNA editorial": "Tono objetivo e consistente com o estilo editorial esperado."
+      },
+      "nota_global": 8
+    }
+  },
+  {
+    "codigo": "AB2-014",
+    "juiz": "juiz-1",
+    "notas": {
+      "criterios": {
+        "Precisão factual": 4,
+        "Clareza e estrutura": 5,
+        "Cobertura do briefing": 5,
+        "Originalidade / síntese": 4,
+        "Aderência ao DNA editorial": 5
+      },
+      "justificativas": {
+        "Precisão factual": "O texto apresenta informações consistentes e não contém contradições internas, embora não possa ser verificado externamente.",
+        "Clareza e estrutura": "A organização em seções, subtítulos e listas facilita a leitura e compreensão.",
+        "Cobertura do briefing": "Aborda todos os pontos solicitados: definição da DSI, natureza condicional, limitações e a fonte de 2016.",
+        "Originalidade / síntese": "Apresenta síntese razoável, mas não traz insights totalmente originais.",
+        "Aderência ao DNA editorial": "Mantém tom profissional e objetivo, alinhado ao estilo editorial esperado."
+      },
+      "nota_global": 5
+    }
+  },
+  {
+    "codigo": "AB2-012",
+    "juiz": "juiz-1",
+    "notas": {
+      "criterios": {
+        "Precisão factual": 5,
+        "Clareza e estrutura": 5,
+        "Cobertura do briefing": 5,
+        "Originalidade / síntese": 3,
+        "Aderência ao DNA editorial": 4
+      },
+      "justificativas": {
+        "Precisão factual": "O texto apresenta apenas informações verificáveis e não inventa dados.",
+        "Clareza e estrutura": "A organização em seções e bullets facilita a leitura e compreensão.",
+        "Cobertura do briefing": "Aborda todos os pontos essenciais do briefing, como disponibilidade, cronograma e implicações.",
+        "Originalidade / síntese": "O conteúdo é principalmente reiteração de fatos sem grande síntese ou insight adicional.",
+        "Aderência ao DNA editorial": "Mantém tom neutro e factual, alinhado ao estilo editorial esperado."
+      },
+      "nota_global": 5
+    }
+  },
+  {
+    "codigo": "AB2-002",
+    "juiz": "juiz-1",
+    "notas": {
+      "criterios": {
+        "Precisão factual": 4,
+        "Clareza e estrutura": 4,
+        "Cobertura do briefing": 4,
+        "Originalidade / síntese": 3,
+        "Aderência ao DNA editorial": 4
+      },
+      "justificativas": {
+        "Precisão factual": "Apresenta fatos consistentes e não há contradições evidentes dentro do texto.",
+        "Clareza e estrutura": "Organizado em seções claras, com linguagem direta e sem redundâncias.",
+        "Cobertura do briefing": "Aborda os pontos principais do briefing, como produção, contexto financeiro e limitações operacionais.",
+        "Originalidade / síntese": "Foca em descrição factual, com pouca reinterpretação ou insight adicional.",
+        "Aderência ao DNA editorial": "Mantém tom neutro e factual, alinhado ao estilo editorial esperado."
+      },
+      "nota_global": 8
+    }
+  },
+  {
+    "codigo": "AB2-016",
+    "juiz": "juiz-1",
+    "notas": {
+      "criterios": {
+        "Precisão factual": 5,
+        "Clareza e estrutura": 5,
+        "Cobertura do briefing": 4,
+        "Originalidade / síntese": 3,
+        "Aderência ao DNA editorial": 4
+      },
+      "justificativas": {
+        "Precisão factual": "O texto apresenta informações corretas sobre a homologação para uso próprio e suas limitações sem contradições evidentes.",
+        "Clareza e estrutura": "A estrutura em seções e listas facilita a compreensão, tornando o artigo claro e bem organizado.",
+        "Cobertura do briefing": "Aborda os pontos essenciais do tema, embora não detalhe todos os aspectos possíveis do briefing.",
+        "Originalidade / síntese": "O conteúdo é informativo, mas segue um padrão de exposição comum, com pouca reinterpretação ou insight original.",
+        "Aderência ao DNA editorial": "Mantém um tom formal e objetivo que parece alinhado ao estilo editorial esperado para esse tipo de artigo."
+      },
+      "nota_global": 4
+    }
+  },
+  {
+    "codigo": "AB2-006",
+    "juiz": "juiz-1",
+    "notas": {
+      "criterios": {
+        "Precisão factual": 4,
+        "Clareza e estrutura": 5,
+        "Cobertura do briefing": 4,
+        "Originalidade / síntese": 3,
+        "Aderência ao DNA editorial": 4
+      },
+      "justificativas": {
+        "Precisão factual": "Apresenta fatos verificáveis sem invenções, embora alguns detalhes técnicos sejam omitidos.",
+        "Clareza e estrutura": "Organizado em seções claras, com títulos e listas que facilitam a leitura.",
+        "Cobertura do briefing": "Cobre os pontos principais do briefing, mas falta profundidade em alguns aspectos.",
+        "Originalidade / síntese": "Descreve informações sem oferecer insights ou síntese original.",
+        "Aderência ao DNA editorial": "Mantém tom neutro e factual, alinhado ao estilo editorial esperado."
+      },
+      "nota_global": 8
+    }
+  },
+  {
+    "codigo": "AB2-004",
+    "juiz": "juiz-1",
+    "notas": {
+      "criterios": {
+        "Precisão factual": 4,
+        "Clareza e estrutura": 5,
+        "Cobertura do briefing": 4,
+        "Originalidade / síntese": 3,
+        "Aderência ao DNA editorial": 4
+      },
+      "justificativas": {
+        "Precisão factual": "Apresenta informações consistentes e sem contradições aparentes, mas não há verificação externa.",
+        "Clareza e estrutura": "Organizado em seções claras, com títulos e listas que facilitam a leitura.",
+        "Cobertura do briefing": "Aborda os principais pontos do briefing, embora alguns detalhes possam faltar.",
+        "Originalidade / síntese": "Reúne dados oficiais e oferece alguma síntese, mas pouco diferencial.",
+        "Aderência ao DNA editorial": "Mantém tom neutro e técnico, alinhado ao estilo editorial esperado."
+      },
+      "nota_global": 4
+    }
+  },
+  {
+    "codigo": "AB2-001",
+    "juiz": "juiz-1",
+    "notas": {
+      "criterios": {
+        "Precisão factual": 5,
+        "Clareza e estrutura": 5,
+        "Cobertura do briefing": 5,
+        "Originalidade / síntese": 3,
+        "Aderência ao DNA editorial": 4
+      },
+      "justificativas": {
+        "Precisão factual": "Todas as informações são rastreáveis e não há invenções.",
+        "Clareza e estrutura": "Estrutura clara, uso de cabeçalhos e tabelas facilita a leitura.",
+        "Cobertura do briefing": "Aborda todos os tópicos solicitados com detalhes adequados.",
+        "Originalidade / síntese": "Organiza dados, mas não oferece insights originais.",
+        "Aderência ao DNA editorial": "Mantém tom neutro e consistente com o estilo editorial esperado."
+      },
+      "nota_global": 9
+    }
+  },
+  {
+    "codigo": "AB2-013",
+    "juiz": "juiz-1",
+    "notas": {
+      "criterios": {
+        "Precisão factual": 4,
+        "Clareza e estrutura": 4,
+        "Cobertura do briefing": 4,
+        "Originalidade / síntese": 3,
+        "Aderência ao DNA editorial": 4
+      },
+      "justificativas": {
+        "Precisão factual": "Os fatos apresentados correspondem à documentação oficial da Receita Federal, embora não haja verificação completa de todos os detalhes.",
+        "Clareza e estrutura": "O texto está organizado em seções claras, com cabeçalhos e listas que facilitam a leitura.",
+        "Cobertura do briefing": "Aborda a pergunta central e o objetivo, e descreve a definição e condições de uso da DSI, mas poderia aprofundar mais alguns requisitos.",
+        "Originalidade / síntese": "Apresenta uma síntese dos requisitos oficiais, mas não oferece insights ou reorganizações significativas.",
+        "Aderência ao DNA editorial": "Mantém um tom informativo e objetivo, alinhado ao estilo editorial típico de guias técnicos."
+      },
+      "nota_global": 8
+    }
+  },
+  {
+    "codigo": "AB2-011",
+    "juiz": "juiz-1",
+    "notas": {
+      "criterios": {
+        "Precisão factual": 5,
+        "Clareza e estrutura": 5,
+        "Cobertura do briefing": 5,
+        "Originalidade / síntese": 4,
+        "Aderência ao DNA editorial": 4
+      },
+      "justificativas": {
+        "Precisão factual": "O artigo apresenta informações consistentes com a fonte citada e não contém fatos contraditórios.",
+        "Clareza e estrutura": "Organizado em seções claras, tabelas e listas que facilitam a leitura.",
+        "Cobertura do briefing": "Aborda todos os tópicos essenciais solicitados, incluindo descrição, cronograma e situação no Brasil.",
+        "Originalidade / síntese": "Reúne dados de uma fonte oficial e oferece síntese, mas não apresenta insights totalmente originais.",
+        "Aderência ao DNA editorial": "Mantém tom neutro e factual, alinhado ao estilo editorial esperado."
+      },
+      "nota_global": 4.7
+    }
+  },
+  {
+    "codigo": "AB2-009",
+    "juiz": "juiz-1",
+    "notas": {
+      "criterios": {
+        "Precisão factual": 5,
+        "Clareza e estrutura": 5,
+        "Cobertura do briefing": 5,
+        "Originalidade / síntese": 3,
+        "Aderência ao DNA editorial": 4
+      },
+      "justificativas": {
+        "Precisão factual": "O artigo apresenta dados extraídos diretamente das páginas oficiais da 1X, sem invenções ou contradições.",
+        "Clareza e estrutura": "A estrutura em seções, tabelas e listas facilita a compreensão e navegação do conteúdo.",
+        "Cobertura do briefing": "Aborda todos os tópicos solicitados: preço, assinatura, depósito, reembolso e early access.",
+        "Originalidade / síntese": "Reúne informações de forma organizada, mas não oferece insights ou análises originais.",
+        "Aderência ao DNA editorial": "Mantém tom neutro e factual, alinhado ao estilo editorial esperado."
+      },
+      "nota_global": 5
+    }
+  },
+  {
+    "codigo": "AB2-015",
+    "juiz": "juiz-1",
+    "notas": {
+      "criterios": {
+        "Precisão factual": 5,
+        "Clareza e estrutura": 5,
+        "Cobertura do briefing": 4,
+        "Originalidade / síntese": 3,
+        "Aderência ao DNA editorial": 4
+      },
+      "justificativas": {
+        "Precisão factual": "Cita fonte oficial e não apresenta fatos contraditórios",
+        "Clareza e estrutura": "Organizado em seções claras com tabelas e cabeçalhos",
+        "Cobertura do briefing": "Aborda os pontos essenciais do tema",
+        "Originalidade / síntese": "Apresenta informações de forma direta, sem grande síntese original",
+        "Aderência ao DNA editorial": "Mantém tom informativo e objetivo consistente com o estilo editorial"
+      },
+      "nota_global": 9
+    }
+  },
+  {
+    "codigo": "AB2-007",
+    "juiz": "juiz-1",
+    "notas": {
+      "criterios": {
+        "Precisão factual": 4,
+        "Clareza e estrutura": 4,
+        "Cobertura do briefing": 2,
+        "Originalidade / síntese": 3,
+        "Aderência ao DNA editorial": 3
+      },
+      "justificativas": {
+        "Precisão factual": "Os fatos apresentados sobre o Unitree R1 são corretos e rastreáveis, embora não haja detalhes completos.",
+        "Clareza e estrutura": "O texto está bem organizado e compreensível, apesar de estar incompleto.",
+        "Cobertura do briefing": "O artigo deixa de abordar vários tópicos essenciais do briefing, como especificações técnicas detalhadas e cenários de uso avançados.",
+        "Originalidade / síntese": "A redação segue uma estrutura padrão, sem oferecer insights ou síntese original substancial.",
+        "Aderência ao DNA editorial": "O estilo mantém a neutralidade e a clareza típicas do DNA editorial, mas não se destaca em aderência consistente."
+      },
+      "nota_global": 7
+    }
+  },
+  {
+    "codigo": "AB2-010",
+    "juiz": "juiz-1",
+    "notas": {
+      "criterios": {
+        "Precisão factual": 5,
+        "Clareza e estrutura": 5,
+        "Cobertura do briefing": 4,
+        "Originalidade / síntese": 3,
+        "Aderência ao DNA editorial": 4
+      },
+      "justificativas": {
+        "Precisão factual": "Consistente e detalhado, sem contradições internas.",
+        "Clareza e estrutura": "Organizado com cabeçalhos claros e listas, facilitando a leitura.",
+        "Cobertura do briefing": "Aborda os principais pontos de custo, mas falta profundidade em políticas de cancelamento.",
+        "Originalidade / síntese": "Apresenta informações sem muita síntese ou insight original.",
+        "Aderência ao DNA editorial": "Mantém tom neutro e factual, alinhado ao estilo editorial esperado."
+      },
+      "nota_global": 4
+    }
+  },
+  {
+    "codigo": "AB2-005",
+    "juiz": "juiz-1",
+    "notas": {
+      "criterios": {
+        "Precisão factual": 4,
+        "Clareza e estrutura": 5,
+        "Cobertura do briefing": 4,
+        "Originalidade / síntese": 3,
+        "Aderência ao DNA editorial": 4
+      },
+      "justificativas": {
+        "Precisão factual": "O artigo apresenta informações detalhadas e coerentes sobre o Figure 03 sem contradições aparentes.",
+        "Clareza e estrutura": "A estrutura em seções, listas e tabela facilita a compreensão e navegação.",
+        "Cobertura do briefing": "Aborda os principais pontos do briefing, incluindo redesign de hardware e percepção, mas omite detalhes de demonstração.",
+        "Originalidade / síntese": "O texto resume informações sem oferecer novas análises ou insights originais.",
+        "Aderência ao DNA editorial": "Mantém tom objetivo e alinhado ao estilo editorial esperado, sem desvios."
+      },
+      "nota_global": 8
+    }
+  },
+  {
+    "codigo": "AB2-003",
+    "juiz": "juiz-1",
+    "notas": {
+      "criterios": {
+        "Precisão factual": 5,
+        "Clareza e estrutura": 5,
+        "Cobertura do briefing": 5,
+        "Originalidade / síntese": 3,
+        "Aderência ao DNA editorial": 4
+      },
+      "justificativas": {
+        "Precisão factual": "O artigo apresenta informações detalhadas e consistentes sobre o LG CLOiD, sem contradições internas.",
+        "Clareza e estrutura": "A estrutura em seções, tabelas e listas facilita a compreensão do conteúdo.",
+        "Cobertura do briefing": "Aborda todos os aspectos principais do briefing, incluindo objetivo, design, capacidades e tecnologia.",
+        "Originalidade / síntese": "O texto relata fatos sem oferecer análise aprofundada ou insights originais.",
+        "Aderência ao DNA editorial": "Mantém tom neutro e informativo, alinhado ao estilo editorial esperado."
+      },
+      "nota_global": 5
+    }
+  }
+]

@@ -1,0 +1,66 @@
+{
+  "AB2-001": {
+    "briefing_id": "PAUTA-01",
+    "produtor": "produtor-a"
+  },
+  "AB2-002": {
+    "briefing_id": "PAUTA-01",
+    "produtor": "produtor-b"
+  },
+  "AB2-003": {
+    "briefing_id": "PAUTA-02",
+    "produtor": "produtor-a"
+  },
+  "AB2-004": {
+    "briefing_id": "PAUTA-02",
+    "produtor": "produtor-b"
+  },
+  "AB2-005": {
+    "briefing_id": "PAUTA-03",
+    "produtor": "produtor-a"
+  },
+  "AB2-006": {
+    "briefing_id": "PAUTA-03",
+    "produtor": "produtor-b"
+  },
+  "AB2-007": {
+    "briefing_id": "PAUTA-04",
+    "produtor": "produtor-a"
+  },
+  "AB2-008": {
+    "briefing_id": "PAUTA-04",
+    "produtor": "produtor-b"
+  },
+  "AB2-009": {
+    "briefing_id": "PAUTA-05",
+    "produtor": "produtor-a"
+  },
+  "AB2-010": {
+    "briefing_id": "PAUTA-05",
+    "produtor": "produtor-b"
+  },
+  "AB2-011": {
+    "briefing_id": "PAUTA-06",
+    "produtor": "produtor-a"
+  },
+  "AB2-012": {
+    "briefing_id": "PAUTA-06",
+    "produtor": "produtor-b"
+  },
+  "AB2-013": {
+    "briefing_id": "PAUTA-07",
+    "produtor": "produtor-a"
+  },
+  "AB2-014": {
+    "briefing_id": "PAUTA-07",
+    "produtor": "produtor-b"
+  },
+  "AB2-015": {
+    "briefing_id": "PAUTA-08",
+    "produtor": "produtor-a"
+  },
+  "AB2-016": {
+    "briefing_id": "PAUTA-08",
+    "produtor": "produtor-b"
+  }
+}
