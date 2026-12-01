@@ -45,3 +45,10 @@ Produtor B
 Ressalva: o painel prefere B; os juizes de familias distintas convergiram, o que e mais confiavel.
 
 Este relatorio nao autoriza publicacao, merge ou deploy.
+
+## Ressalvas e limitacoes
+
+- **R1 — Instabilidade do GPT-OSS:** o GPT-OSS mudou de voto entre a rodada isolada (A 6,96 > B 5,75) e o painel (A 7,71 < B 8,63). Isso reforca que sua preferencia anterior era instavel e possivelmente enviesada por familia.
+- **R2 — Painel com 2 juizes, nao 3:** o Gemma 31B e o fallback 26B falharam com 429 no OpenRouter, e o Google AI Studio direto falhou com 503. O painel operou com apenas 2 juizes (Nemotron e GPT-OSS).
+- **R3 — Margem nao confiavel:** a direcao B e consistente, mas a margem numerica exata (8,266 vs 9,108) nao deve ser tratada como precisa. Discordancias de ate 3,0 pontos entre os juizes mostram que o valor absoluto e incerto.
+- **R4 — Concordancia na media, nao artigo a artigo:** 10 dos 16 codigos tiveram discordancia >= 1,0 ponto entre os juizes (5 em artigos do Produtor A e 5 do Produtor B — equilibrado, portanto nao favorece nenhum produtor). O Nemotron e sistematicamente mais generoso que o GPT-OSS. A preferencia por B vem das medias, nao de um favorecimento artigo a artigo.
