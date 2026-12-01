@@ -15,6 +15,13 @@ def digest(value):
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
+def _event_receipt_hash(event):
+    payload = {key: value for key, value in event.items() if key != "receipt_hash"}
+    canonical = json.dumps(payload, sort_keys=True, ensure_ascii=False,
+                           separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 def make_trace(source_url, markdown, *, generated=None, readiness=None,
                post_id=None, wp_readback=False, error=None):
     if not isinstance(source_url, str) or not source_url.startswith("https://"):
@@ -37,6 +44,8 @@ def make_trace(source_url, markdown, *, generated=None, readiness=None,
             ev["model_id"] = model_id
         if prompt_sha:
             ev["prompt_sha256"] = prompt_sha
+        ev["prev_receipt_hash"] = events[-1]["receipt_hash"] if events else "0" * 64
+        ev["receipt_hash"] = _event_receipt_hash(ev)
         events.append(ev)
 
     if error:
@@ -64,6 +73,59 @@ def make_trace(source_url, markdown, *, generated=None, readiness=None,
     return {"schema": SCHEMA, "run_id": str(uuid.uuid4()), "article_id": article_id,
             "post_id": post_id, "content_sha256": content_sha,
             "events": events, "publication_authorized": False}
+
+
+def verify_trace_chain(packet, expected_stages=None):
+    """Verify event order and integrity without assessing editorial content."""
+    if expected_stages is None:
+        expected_stages = ["generation", "factual_review", "style_review",
+                           "seo_review", "delivery_readback"]
+    events = packet.get("events", [])
+    stages_present = [event.get("stage") for event in events]
+    stages_missing = [stage for stage in expected_stages
+                      if stage not in stages_present]
+    first_events = {}
+    for event in events:
+        first_events.setdefault(event.get("stage"), event)
+    stages_not_passed = [
+        stage for stage in expected_stages
+        if stage in first_events and first_events[stage].get("status") != "PASS"
+    ]
+    errors = []
+    verifiable = True
+    chain_intact = True
+    previous_receipt = "0" * 64
+
+    for event in events:
+        stage = event.get("stage", "desconhecido")
+        if "receipt_hash" not in event:
+            verifiable = False
+            chain_intact = False
+            errors.append("receipt_hash ausente no estágio " + str(stage))
+            previous_receipt = None
+            continue
+        if (previous_receipt is not None
+                and event.get("prev_receipt_hash") != previous_receipt):
+            chain_intact = False
+            errors.append("cadeia rompida no estágio " + str(stage))
+        if event["receipt_hash"] != _event_receipt_hash(event):
+            chain_intact = False
+            errors.append("receipt_hash divergente no estágio " + str(stage))
+        previous_receipt = event["receipt_hash"]
+
+    for stage in stages_missing:
+        errors.append("estágio esperado ausente: " + str(stage))
+
+    return {
+        "valid": verifiable and chain_intact and not stages_missing,
+        "chain_intact": chain_intact,
+        "all_stages_passed": stages_not_passed == [],
+        "stages_not_passed": stages_not_passed,
+        "stages_present": stages_present,
+        "stages_missing": stages_missing,
+        "verifiable": verifiable,
+        "errors": errors,
+    }
 
 
 def json_trace(packet):
