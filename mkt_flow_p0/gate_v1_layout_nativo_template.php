@@ -20,7 +20,7 @@ function cxgv1nat_enqueue($hook) {
     if (!isset($_GET['page']) || sanitize_key(wp_unslash($_GET['page'])) !== 'conexo-owner-review') {
         return;
     }
-    $base = plugins_url('mkt_flow_p0/', __FILE__);
+    $base = plugin_dir_url(__FILE__);
     wp_enqueue_style('cxgv1nat', $base . 'gate_v1_layout_nativo.css', array(), '0.1.0-rc10.4');
     wp_enqueue_script('cxgv1nat', $base . 'gate_v1_layout_nativo.js', array('jquery'), '0.1.0-rc10.4', true);
     wp_localize_script('cxgv1nat', 'cxgv1nat_cfg', array(
