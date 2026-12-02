@@ -7,6 +7,7 @@ import pytest
 
 from tools.publish_owner_approved import owner_trace, release, verify_public_seo
 from mkt_flow_p0.editorial_broker_transport import publish_via_broker, BrokerBlocked
+from mkt_flow_p0.editorial_trace import verify_trace_chain
 from mkt_flow_p0.editorial_trace_gate import REQUIRED
 from contextlib import contextmanager
 import mkt_flow_p0.wp_destination as _dest
@@ -58,6 +59,7 @@ def test_import_trace_is_metadata_only_and_does_not_claim_ai_generation():
     assert p['payload']['content'] not in json.dumps(t)
     assert t['content_sha256']==hashlib.sha256(p['payload']['content'].encode()).hexdigest()
     assert t['publication_authorized'] is False
+    assert verify_trace_chain(t, expected_stages=REQUIRED)['valid'] is True
 
 
 def test_unverified_check_does_not_become_trace_pass():

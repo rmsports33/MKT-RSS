@@ -188,6 +188,10 @@ def test_production_integrates_private_draft_and_metadata_trace(monkeypatch, tmp
     assert any(event.get('veredito') == 'BLOQUEADO' for event in report['modules'])
     assert len(stored['events']) <= 64
     assert any(event.get('model_id') == 'TEST_MODEL' for event in stored['events'])
+    from mkt_flow_p0.editorial_trace import verify_trace_chain
+    assert verify_trace_chain(stored, expected_stages=[
+        'generation', 'factual_review', 'style_review', 'seo_review',
+        'delivery_readback'])['valid']
 
 
 def test_source_anchors_accept_layout_whitespace_but_never_changed_values():

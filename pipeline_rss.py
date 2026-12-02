@@ -22,6 +22,9 @@ from pathlib import Path
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger("pipeline_rss")
 
+# Import trace chain verification for Phase 2
+from mkt_flow_p0.editorial_trace import verify_trace_chain
+
 DB_PATH = Path(__file__).parent / "mkt_flow_p0.db"
 
 
@@ -370,9 +373,15 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
     verificacao_factual = "NAO_VERIFICADO"
     # Build provenance from the observed Groq response, not from an
     # imagined editorial approval. Full output gets its own content hash.
-    from mkt_flow_p0.editorial_trace import make_trace
+    from mkt_flow_p0.editorial_trace import make_trace, verify_trace_chain
     trace = make_trace(url_fonte, texto_final, generated=rw,
                        readiness=qualidade_editorial)
+    # Validate trace chain integrity immediately after creation
+    trace_verification = verify_trace_chain(trace)
+    if not trace_verification.get("chain_intact", False):
+        return {"acao": "falha", "motivo": "trace_chain_broken: " + "; ".join(trace_verification.get("errors", [])), "url": url_fonte, "escreveu": False}
+    if not trace_verification.get("valid", False):
+        return {"acao": "falha", "motivo": "trace_invalid: " + "; ".join(trace_verification.get("errors", [])), "url": url_fonte, "escreveu": False}
     if handoff_only:
         handoff = rw.get("editorial_handoff")
         if not isinstance(handoff, dict):
@@ -441,6 +450,12 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
             url_fonte, texto_final, generated=rw, readiness=qualidade_editorial,
             post_id=staged.get("post_id") if type(staged.get("post_id")) is int else None,
             wp_readback=confirmar_readback_trilha(staged))
+        # Validate staged trace chain
+        staged_verification = verify_trace_chain(staged_trace)
+        if not staged_verification.get("chain_intact", False):
+            return {"acao": "falha", "motivo": "staged_trace_chain_broken: " + "; ".join(staged_verification.get("errors", [])), "url": url_fonte, "escreveu": False}
+        if not staged_verification.get("valid", False):
+            return {"acao": "falha", "motivo": "staged_trace_invalid: " + "; ".join(staged_verification.get("errors", [])), "url": url_fonte, "escreveu": False}
         origem = handoff.get("metadata", {}).get("origin", {})
         return {**staged,
                 "editorial_provenance": {
