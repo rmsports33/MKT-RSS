@@ -8,6 +8,7 @@ sole authority to sign a WordPress publication.
 import hashlib
 import re
 from mkt_flow_p0.editorial_trace_turso import get_turso_trace
+from mkt_flow_p0.editorial_trace import verify_trace_chain
 
 REQUIRED = (
     "source_review", "research", "generation", "factual_review",
@@ -41,6 +42,14 @@ def require_release_trace(package, run_id, *, lookup=get_turso_trace):
             or packet.get("content_sha256") != expected_hash
             or not isinstance(packet.get("events"), list)):
         raise ValueError("editorial_trace_version_mismatch")
+
+    # Verify trace chain integrity
+    chain_verification = verify_trace_chain(packet)
+    if not chain_verification.get("chain_intact", False):
+        raise ValueError("trace_chain_broken: " + "; ".join(chain_verification.get("errors", [])))
+    if not chain_verification.get("valid", False):
+        raise ValueError("trace_invalid: " + "; ".join(chain_verification.get("errors", [])))
+
     latest = {}
     for event in packet["events"]:
         if (not isinstance(event, dict) or not isinstance(event.get("stage"), str)

@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
 from mkt_flow_p0.cloud_db import turso_enabled, turso_execute
-from mkt_flow_p0.editorial_trace import SCHEMA, json_trace
+from mkt_flow_p0.editorial_trace import SCHEMA, json_trace, verify_trace_chain
 
 
 def _host():
@@ -52,6 +52,14 @@ def save_turso_trace(packet, *, execute=turso_execute):
             or not isinstance(packet.get("events"), list)
             or not 1 <= len(packet["events"]) <= 64):
         return {"ok": False, "reason": "TRACE_INVALID"}
+
+    # Verify trace chain integrity before saving to Turso
+    verification = verify_trace_chain(packet)
+    if not verification.get("chain_intact", False):
+        return {"ok": False, "reason": "TRACE_CHAIN_BROKEN: " + "; ".join(verification.get("errors", []))}
+    if not verification.get("valid", False):
+        return {"ok": False, "reason": "TRACE_INVALID: " + "; ".join(verification.get("errors", []))}
+
     out = execute("""CREATE TABLE IF NOT EXISTS conexo_editorial_trace_v1 (
         run_id TEXT PRIMARY KEY,
         article_id TEXT NOT NULL,
@@ -96,4 +104,12 @@ def get_turso_trace(run_id, *, execute=turso_execute):
         packet = json.loads(rows[0][0])
     except (ValueError, TypeError):
         return {"ok": False, "reason": "TRACE_CORRUPT"}
+
+    # Verify trace chain integrity on read
+    verification = verify_trace_chain(packet)
+    if not verification.get("chain_intact", False):
+        return {"ok": False, "reason": "TRACE_CHAIN_BROKEN: " + "; ".join(verification.get("errors", []))}
+    if not verification.get("valid", False):
+        return {"ok": False, "reason": "TRACE_INVALID: " + "; ".join(verification.get("errors", []))}
+
     return {"ok": True, "trace": packet}

@@ -10,6 +10,7 @@ from unittest.mock import patch
 from mkt_flow_p0.editorial_import import processar_artigo_importado
 from mkt_flow_p0.editorial_identity import criar_handoff_chatgpt
 from mkt_flow_p0.editorial_readiness import avaliar_prontidao_editorial
+from mkt_flow_p0.editorial_trace import verify_trace_chain
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -35,8 +36,11 @@ class ImportedEditorialFlowTests(unittest.TestCase):
             self.assertEqual(result['evidence_contract']['veredito'],'BLOQUEADO')
             self.assertIn('imagem_destacada_com_direitos_pendente',result['readiness']['pendencias'])
             trace=json.loads(Path(result['trace_path']).read_text())
-            self.assertEqual(trace['events'][0]['status'],'IMPORTED_NO_PROVIDER')
-            self.assertEqual(Path(result['preview_path']).stat().st_mode & 0o777,0o600)
+            authoring=next(event for event in trace['events'] if event['stage']=='authoring')
+            self.assertEqual(authoring['status'],'IMPORTED_NO_PROVIDER')
+            self.assertTrue(verify_trace_chain(trace)['valid'])
+            if os.name == 'posix':
+                self.assertEqual(Path(result['preview_path']).stat().st_mode & 0o777,0o600)
 
     def test_primary_cli_works_with_python_S_and_no_provider_or_wp_dependencies(self):
         with tempfile.TemporaryDirectory() as folder:

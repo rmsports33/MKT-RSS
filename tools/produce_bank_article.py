@@ -136,7 +136,7 @@ def produce(brief, output_dir, *, execute_draft=False):
     from mkt_flow_p0.adaptador_contrato_editorial import avaliar_snapshot_editorial
     from mkt_flow_p0.lastro_offline_noticia import auditar_lastro_offline
     from mkt_flow_p0.auditoria_cobertura_pos_ia import auditar_cobertura_pos_ia
-    from mkt_flow_p0.editorial_trace import make_trace
+    from mkt_flow_p0.editorial_trace import append_trace_event, make_trace, verify_trace_chain
     from mkt_flow_p0.editorial_trace_turso import save_turso_trace, get_turso_trace
     from mkt_flow_p0.wp_draft_staging import stage_rss_draft
     from tools.wp_identity_preflight import check_identity
@@ -325,8 +325,10 @@ def produce(brief, output_dir, *, execute_draft=False):
             report['post_id'] = staged['post_id']
             trace = make_trace(brief['source_url'], markdown, generated=generated,
                                readiness=readiness, post_id=staged['post_id'], wp_readback=True)
-            trace['events'].extend([{**event, 'evidence_ref': 'bank-production:' + report['run_id']}
-                                    for event in observed.events])
+            for event in observed.events:
+                append_trace_event(trace, {**event, 'evidence_ref': 'bank-production:' + report['run_id']})
+            if not verify_trace_chain(trace)["valid"]:
+                raise ProductionBlocked('TRACE_CHAIN_BROKEN')
             report['trace_run_id'] = trace['run_id']
             saved = observed.call('trace_storage', save_turso_trace, trace)
             if saved.get('ok') is not True:

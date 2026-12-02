@@ -14,6 +14,8 @@ from html.parser import HTMLParser
 from tools.wp_identity_preflight import check_identity
 from mkt_flow_p0.editorial_transport import SITE
 from mkt_flow_p0.editorial_broker_transport import _get_json, publish_via_broker, BrokerBlocked
+from mkt_flow_p0.editorial_trace import append_trace_event, verify_trace_chain
+from mkt_flow_p0.editorial_trace import SCHEMA
 from mkt_flow_p0.editorial_trace_gate import REQUIRED
 import requests
 
@@ -74,7 +76,9 @@ def owner_trace(packet):
               'internal_links':['links_internos'], 'render_review':['visual_390','visual_1440'],
               'editorial_approval':['versao','revisao_substantiva','titulo','categoria']}
     digest = hashlib.sha256(payload['content'].encode('utf-8')).hexdigest()
-    events = []
+    trace = {'schema':SCHEMA, 'run_id':str(uuid.uuid4()), 'article_id':payload['article_id'],
+             'post_id':payload['wordpress']['post_id'], 'content_sha256':digest,
+             'events':[], 'publication_authorized':False}
     for stage in REQUIRED:
         if stage == 'generation':
             # This article already exists. PASS observes import of exact bytes;
@@ -90,10 +94,10 @@ def owner_trace(packet):
                     raise BrokerBlocked('OWNER_CHECK_MISSING')
             module = 'wordpress.owner-version-review'
             evidence = 'owner-approval:' + payload['approval_reference'] + ':' + stage
-        events.append({'stage':stage, 'module_id':module, 'status':'PASS', 'evidence_ref':evidence})
-    return {'schema':'conexo-editorial-executor-events/1', 'run_id':str(uuid.uuid4()),
-            'article_id':payload['article_id'], 'post_id':payload['wordpress']['post_id'],
-            'content_sha256':digest, 'publication_authorized':False, 'events':events}
+        append_trace_event(trace, {'stage':stage, 'module_id':module, 'status':'PASS', 'evidence_ref':evidence})
+    if not verify_trace_chain(trace, expected_stages=REQUIRED)["valid"]:
+        raise BrokerBlocked('OWNER_TRACE_CHAIN_BROKEN')
+    return trace
 
 
 def release(post_id, version, execute=False, *, session=requests, identity=check_identity):
