@@ -511,6 +511,7 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
                 featured_media_id=featured_media_id,
                 media_rights_confirmed=media_rights_confirmed,
                 core_root=core_root, actor_id=actor_id,
+                origin_kind=origin_kind,
             )
         # Vínculo auxiliar somente após readback positivo pelo adaptador WP.
         # Não tenta criar pauta nem permite publicação. Falha é auditável,

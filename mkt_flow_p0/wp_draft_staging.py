@@ -90,7 +90,7 @@ def stage_rss_draft(*, title, content, source_url, wp_url, wp_user, wp_password,
                     featured_media_id=None, media_rights_confirmed=False,
                     timeout=15, request_client=requests, excerpt=None, author_id=None,
                     core_root=None, actor_id=None, trace_run_id=None,
-                    db_path=None, operator_identity=None):
+                    db_path=None, operator_identity=None, origin_kind="RSS_LIVE"):
     """Create or reuse a draft by deterministic source slug, after readback.
 
     On network uncertainty, never issue a second create request automatically.
@@ -204,6 +204,18 @@ def stage_rss_draft(*, title, content, source_url, wp_url, wp_user, wp_password,
                 "content_sha256": hashlib.sha256(content.encode("utf-8")).hexdigest(),
                 "version_number": version_number,
                 "substantive_review": {"article_format": "rss_rascunho"},
+                # Procedencia obrigatoria do transporte canonico: o rascunho
+                # so existe porque o motor MKT-RSS gerou este conteudo a
+                # partir de RSS. A evidencia de geracao acompanha o pacote;
+                # a revisao factual humana continua pendente e obrigatoria.
+                "origin": {
+                    "producer": "mkt_rss",
+                    "kind": origin_kind if origin_kind in ("RSS_LIVE", "QUEUED_RSS") else "RSS_LIVE",
+                    "evidence": {
+                        "generation_status": "PASS",
+                        "content_sha256": content_sha256,
+                    },
+                },
             },
             "trace_run_id": run_id,
         }

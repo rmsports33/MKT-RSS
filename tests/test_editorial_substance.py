@@ -207,7 +207,10 @@ def test_online_import_develops_pending_text_without_opt_in(tmp_path,monkeypatch
     assert called==[{"genre":"guia"}]
     assert result["provider_called"] and result["network_called"]
     trace=json.loads(Path(result["trace_path"]).read_text())
-    assert trace["events"][0]["status"]=="DEVELOPED_WITH_PROVIDER"
+    # Trace chain is append-only: the authoring event is appended after the
+    # seeded generation placeholder, not used to overwrite events[0].
+    authoring=[e for e in trace["events"] if e["stage"]=="authoring"]
+    assert len(authoring)==1 and authoring[0]["status"]=="DEVELOPED_WITH_PROVIDER"
 
 
 def test_invalid_output_path_never_calls_provider(tmp_path,monkeypatch):

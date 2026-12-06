@@ -557,11 +557,14 @@ def vincular_avaliacao_substantiva(handoff, brief, review, db_path=None):
         "version_sha256": handoff.get("version_sha256"),
         "run_id": handoff["metadata"].get("run_id"),
         "created_at": handoff["metadata"].get("created_at"),
+        # O manifesto da versao-pai incluia TODAS as chaves de metadata nao
+        # versionadas (inclusive editorial_brief e editorial_substance_review
+        # quando presentes). Exclui-las aqui reproduziria um hash divergente
+        # do registrado (PAI_HASH_DIVERGENTE).
         "metadata": {k: v for k, v in handoff["metadata"].items()
                      if k not in ("version_id", "version_number", "parent_version_id",
                                   "parent_version_sha256", "content_sha256", "run_id",
-                                  "created_at", "editorial_brief",
-                                  "editorial_substance_review")},
+                                  "created_at")},
         "content": handoff["markdown"],
         "editorial_approved": False,
     }
