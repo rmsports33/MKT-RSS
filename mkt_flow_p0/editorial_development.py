@@ -5,6 +5,9 @@ silently spends tokens or claims to have rewritten it. No new publisher.
 """
 import copy
 import json
+import logging
+
+logger = logging.getLogger("mkt_flow_p0.editorial_development")
 
 from mkt_flow_p0.editorial_substance import (
     RUBRIC, assess_substance, brief_hash, content_hash, normalize_brief,
@@ -95,6 +98,9 @@ def _review_uma_tentativa(markdown, brief):
                     "Sinais superficiais de estilo são pistas para revisar, não prova semântica de falha. "
                     "Retorne JSON {criteria:{nome:{score:inteiro,reason:justificativa específica de 30 a 1500 "
                     "caracteres,excerpt:trecho literal de 30 a 1500 caracteres}}}. Todos os critérios são obrigatórios. "
+                    "O excerpt deve ser COPIADO VERBATIM do artigo fornecido, caractere por caractere "
+                    "(incluindo acentos, aspas, asteriscos e pontuação exatamente como aparecem no markdown); "
+                    "nunca parafraseie, nunca invente nem normalize o trecho. "
                     "Não invente trechos nem aprove fatos. Critérios: " + json.dumps(RUBRIC, ensure_ascii=False))},
                 {"role": "user", "content": json.dumps({
                     "brief": brief, "article": markdown,
@@ -118,6 +124,31 @@ def _review_uma_tentativa(markdown, brief):
                      "brief_sha256": brief_hash(brief),
                      "criteria": result.get("criteria")}
         if not assess_substance(markdown, brief, candidate)["review_valid"]:
+            # Diagnostico sanitizado: apenas chaves e tamanhos, sem conteudo.
+            checks = candidate.get("criteria")
+            if not isinstance(checks, dict):
+                logger.warning("Revisao fora do formato: criteria nao-dict (%s)",
+                               type(checks).__name__)
+            else:
+                detalhes = []
+                for chave, item in sorted(checks.items()):
+                    if not isinstance(item, dict):
+                        detalhes.append(chave + ":nao-dict")
+                        continue
+                    score = item.get("score")
+                    reason = item.get("reason")
+                    excerpt = item.get("excerpt")
+                    if type(score) is not int or not 0 <= score <= 4:
+                        detalhes.append(chave + ":score-invalido")
+                    if not isinstance(reason, str) or not 30 <= len(reason.strip()) <= 1500:
+                        detalhes.append(chave + ":reason-tamanho-" + str(len(str(reason))))
+                    if (not isinstance(excerpt, str)
+                            or not 30 <= len(excerpt) <= 1500):
+                        detalhes.append(chave + ":excerpt-tamanho-" + str(len(str(excerpt))))
+                    elif excerpt not in markdown:
+                        detalhes.append(chave + ":excerpt-nao-literal")
+                logger.warning("Revisao rejeitada: %s",
+                               "; ".join(detalhes) or "estrutura-desconhecida")
             raise ReviewProviderFailure("RESPONSE_INVALID_CRITERIA")
         return candidate
     except ReviewProviderFailure:
