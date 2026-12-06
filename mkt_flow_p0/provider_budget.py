@@ -14,9 +14,12 @@ Regras:
 from __future__ import annotations
 
 import json
+import logging
 import math
 import os
 import time
+
+logger = logging.getLogger("mkt_flow_p0.provider_budget")
 
 LIMITE_TPM_PADRAO = 8000
 FATOR_SEGURANCA = 0.85
@@ -151,6 +154,39 @@ def modelo_disponivel(client, preferido=None):
     return preferido or (catalogo[0] if catalogo else MODELOS_FALLBACK[0])
 
 
+def _resolucao_429(escopo, exc, *, messages, max_tokens, timeout, budget,
+                   permitir_fallback=True):
+    """Cota esgotada -> fallback OpenCode se ativo; senao erro sanitizado.
+
+    Diaria (TPD/RPD): espera local nao resolve, fallback direto. Por minuto
+    (TPM/RPM): o chamador so invoca aqui apos a retentativa falhar, pois
+    esperar costuma resolver sem gastar cota de outro provedor.
+    """
+    if permitir_fallback:
+        try:
+            from mkt_flow_p0.opencode_fallback import (
+                fallback_ativo, chamar_via_opencode)
+            if fallback_ativo():
+                # O timeout da Groq (curto) nao vale para o CLI fallback;
+                # geracao local pode levar mais tempo sem estourar 60s.
+                alternativa = chamar_via_opencode(
+                    messages=messages, max_tokens=max_tokens,
+                    timeout=max(600, int(timeout or 0)), budget=budget)
+                if "response" in alternativa:
+                    alternativa["fallback"] = "opencode"
+                    return alternativa
+                logger.info("Fallback OpenCode nao respondeu: %s",
+                            alternativa.get("error_code", "desconhecido"))
+        except Exception as exc_fallback:
+            # fallback nunca mascara o erro original, mas o motivo sanitizado
+            # fica registrado para diagnostico.
+            logger.warning("Fallback OpenCode indisponivel: %s",
+                           type(exc_fallback).__name__)
+    return {"erro": "Limite Groq atingido (429); preservar insumos e respeitar a quota gratuita.",
+            "error_code": "PROVIDER_RATE_LIMIT", "limit_scope": escopo,
+            "retry_after_seconds": retry_after_exportado(exc)}
+
+
 def chamar_json(client, *, model, messages, temperature, max_tokens, timeout,
                 budget=None, retry_json_fallback=True):
     """Chamada única com orçamento. Retorna {"response": ...} ou {"erro": ...}.
@@ -172,10 +208,36 @@ def chamar_json(client, *, model, messages, temperature, max_tokens, timeout,
         if codigo == "PROVIDER_RATE_LIMIT":
             escopo = escopo_do_limite(exc)
             budget.registrar(escopo=escopo, retry_after=retry_after_segundos(exc))
-            return {"erro": "Limite Groq atingido (429); preservar insumos e respeitar a quota gratuita.",
-                    "error_code": codigo, "limit_scope": escopo,
-                    "retry_after_seconds": retry_after_exportado(exc)}
-        if codigo == "PROVIDER_REQUEST" and retry_json_fallback and "json" in str(exc).casefold():
+            if escopo in ("tokens_per_minute", "requests_per_minute"):
+                # O budget ja esperou a janela informada: vale retentar a Groq
+                # uma unica vez antes de considerar cota diaria esgotada.
+                try:
+                    resposta = client.chat.completions.create(**kwargs)
+                except Exception as exc2:
+                    codigo2 = codigo_do_erro(exc2)
+                    if codigo2 == "PROVIDER_RATE_LIMIT":
+                        escopo2 = escopo_do_limite(exc2)
+                        budget.registrar(escopo=escopo2,
+                                         retry_after=retry_after_segundos(exc2))
+                        return _resolucao_429(escopo2, exc2, messages=messages,
+                                              max_tokens=max_tokens,
+                                              timeout=timeout, budget=budget,
+                                              permitir_fallback=True)
+                    if codigo2 == "PROVIDER_REQUEST" and retry_json_fallback and "json" in str(exc2).casefold():
+                        kwargs.pop("response_format", None)
+                        try:
+                            resposta = client.chat.completions.create(**kwargs)
+                        except Exception as exc3:
+                            return {"erro": "Falha Groq: provider_error (detalhes privados omitidos)",
+                                    "error_code": codigo_do_erro(exc3)}
+                    else:
+                        return {"erro": "Falha Groq: provider_error (detalhes privados omitidos)",
+                                "error_code": codigo2}
+            else:
+                return _resolucao_429(escopo, exc, messages=messages,
+                                      max_tokens=max_tokens, timeout=timeout,
+                                      budget=budget)
+        elif codigo == "PROVIDER_REQUEST" and retry_json_fallback and "json" in str(exc).casefold():
             # Modelos gpt-oss rejeitam response_format obrigatório, mas aceitam
             # JSON pedido na instrução de sistema e devolvido como texto.
             kwargs.pop("response_format", None)

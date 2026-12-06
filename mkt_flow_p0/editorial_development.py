@@ -60,8 +60,8 @@ class ReviewProviderFailure(ValueError):
         super().__init__(self.code)
 
 
-def review_with_provider(markdown, brief):
-    """A separate assisted critique; never independent/human/factual approval."""
+def _review_uma_tentativa(markdown, brief):
+    """Uma chamada de revisao assistida; sem retentativa interna."""
     from mkt_flow_p0.editorial_voice_adapter import surface_style_signals, argumentation_review_questions
     brief = normalize_brief(brief)
     try:
@@ -195,3 +195,25 @@ def adapt_imported_article(payload, *, writer=None, reviewer=None, planner=None,
                      "original_content_sha256": content_hash(original), "attempts": attempts,
                      "provider_failure": falha_provedor,
                      "provider_called": True, "human_acceptance": "PENDING"}
+
+
+_RETRIES_TRANSITORIOS = frozenset({
+    "PROVIDER_RATE_LIMIT", "PROVIDER_TIMEOUT", "PROVIDER_EXCEPTION",
+    "RESPONSE_INVALID_JSON", "RESPONSE_INVALID_CRITERIA",
+})
+
+
+def review_with_provider(markdown, brief):
+    """A separate assisted critique; never independent/human/factual approval.
+
+    Retentativa unica em falhas transitorias (rate limit, JSON/criterios
+    invalidos): modelos de fallback variam na aderencia a rubrica. Falhas
+    definitivas (auth, indisponibilidade, truncamento) nao retentam.
+    """
+    from mkt_flow_p0.editorial_substance import normalize_brief as _norm
+    try:
+        return _review_uma_tentativa(markdown, _norm(brief))
+    except ReviewProviderFailure as primeira:
+        if primeira.code not in _RETRIES_TRANSITORIOS:
+            raise
+    return _review_uma_tentativa(markdown, _norm(brief))

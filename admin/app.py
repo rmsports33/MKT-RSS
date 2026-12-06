@@ -104,26 +104,27 @@ with st.expander("Feed custom / URL direta (opcional)", expanded=False):
 
 col_a, col_b = st.columns(2)
 with col_a:
-    if st.button(f"Rodar pipeline RSS ({fonte_sel}, {limite} item, dry-run)"):
+    if st.button(f"Coletar pautas RSS ({fonte_sel}, {limite} item)"):
         if not feed_url and not url_direta.strip():
             st.warning("Informe feed ou URL direta.")
         else:
-            with st.spinner("Extraindo e reescrevendo..."):
+            with st.spinner("Coletando pautas para a fila editorial..."):
                 try:
                     from mkt_flow_p0.rss_ingestor import buscar_novidades
-                    from pipeline_rss import processar_item
+                    from mkt_flow_p0.fila_pautas import registrar
                     # URL direta tem prioridade (sem dedup de feed)
                     if url_direta.strip():
-                        r = processar_item({"titulo": "URL direta", "link": url_direta.strip(), "fonte": "manual", "resumo": ""}, dry_run=True)
-                        st.json(r)
+                        item = {"titulo": "URL direta", "link": url_direta.strip(), "fonte": "manual", "resumo": ""}
+                        status = registrar(item)
+                        st.json({"acao": "registrada" if status.get("novo") else "duplicada", "id": status.get("id"), "motivo": status.get("motivo")})
                     else:
                         nov = buscar_novidades(feed_url, fonte=fonte_sel, limit=limite)
                         if "erro" in nov:
                             st.error(nov["erro"])
                         elif nov.get("novos"):
                             for item in nov["novos"]:
-                                r = processar_item(item, dry_run=True)
-                                st.json(r)
+                                status = registrar(item)
+                                st.json({"fonte": fonte_sel, "titulo": item.get("titulo"), "acao": "registrada" if status.get("novo") else "duplicada", "id": status.get("id"), "motivo": status.get("motivo")})
                         else:
                             st.info(f"Nenhuma pauta nova em {fonte_sel} (dedup Turso/SQLite).")
                 except Exception as e:

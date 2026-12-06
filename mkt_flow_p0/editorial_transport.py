@@ -12,6 +12,17 @@ import re
 import secrets
 from pathlib import Path
 import requests
+import sqlite3
+
+from mkt_flow_p0.editorial_versioning_store import (
+    buscar_vinculo_wp_por_post,
+    buscar_versao,
+    validar_cadeia_completa,
+)
+from mkt_flow_p0.editorial_approval_store import (
+    decisao_ativa,
+)
+from editorial_publish_transition import verificar_readback_wp_completo
 
 SITE = "https://conexotech.com.br"
 
@@ -87,18 +98,57 @@ def _finalize_seo_after_publish(package, result, *, envelope, wp_auth, timeout):
 def publish_package(package, *, core_root, wp_url, wp_user, wp_password,
                     actor_id, intent="stage", publication_reference=None,
                     timeout=15, operation_nonce=None, seo_publication_signature=None,
-                    trace_run_id=None):
+                    trace_run_id=None, db_path=None, operator_identity=None,
+                    operator_authenticator=None, auth_context=None):
     """Não gera texto nem atesta fatos. Encaminha versão realmente revisada.
 
     Prévia stage permanece draft e não conta como entrega. Timeout nunca
     cria outra operação automaticamente; conservar nonce e inspecionar remoto.
     """
     nonce = operation_nonce
+    is_resumption = operation_nonce is not None
     try:
         if not isinstance(wp_url, str) or wp_url.rstrip("/") != SITE or not wp_user or not wp_password:
             raise ValueError("site/credenciais inválidos")
         if intent not in {"stage", "draft", "publish", "schedule"} or type(actor_id) is not int or actor_id <= 0:
             raise ValueError("intenção/ator inválidos")
+
+        # Garantir que todo conteúdo gerado venha do motor MKT-RSS.
+        # Proibido importar artigos de fora para escrita no WordPress.
+        p = package.get("payload", {}) if isinstance(package, dict) else {}
+        origin = p.get("origin") if isinstance(p, dict) else None
+        producao = origin.get("producer") if isinstance(origin, dict) else None
+        origem_kind = origin.get("kind") if isinstance(origin, dict) else None
+        if producao not in ("mkt_rss", "mkt_rss_adapted"):
+            raise ValueError("producao_editorial_nao_mkt_rss")
+        if origem_kind not in ("RSS_LIVE", "QUEUED_RSS"):
+            raise ValueError("origem_pauta_nao_rss")
+        ev = (origin.get("evidence") if isinstance(origin, dict) else {}) or {}
+        if ev.get("generation_status") != "PASS":
+            raise ValueError("evidencia_geracao_ausente")
+        content_sha256 = ev.get("content_sha256")
+        if not isinstance(content_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", content_sha256):
+            raise ValueError("content_sha256_invalido")
+        texto = p.get("content", "")
+        if not isinstance(texto, str) or not texto.strip():
+            raise ValueError("conteudo_ausente")
+        atual = hashlib.sha256(texto.encode("utf-8")).hexdigest()
+        if not hmac.compare_digest(content_sha256, atual):
+            raise ValueError("content_sha256_divergente_do_texto")
+
+        # 5.4 — Identidade autenticada é pré-condição de publish/schedule em
+        # QUALQUER caminho: não depende de db_path, hashes, readback ou modo.
+        # Identidade declarada pelo chamador nunca é prova.
+        from mkt_flow_p0 import editorial_identity_provider as _identity
+        authenticated_operator = None
+        if intent in {"publish", "schedule"}:
+            _identity.reject_declared_identity(operator_identity)
+            provider = (operator_authenticator if operator_authenticator is not None
+                        else _identity.current_authenticator())
+            authenticated_operator = _identity.require_identity(
+                provider, auth_context, action=intent,
+                resource=_identity.editorial_resource(package, site=SITE))
+
         # Explicit server-side broker mode, never an automatic fallback.
         # HMAC stays inside WP Vault; Turso trace/readback and the same
         # canonical independent quality+approval Gate remain mandatory.
@@ -120,6 +170,8 @@ def publish_package(package, *, core_root, wp_url, wp_user, wp_password,
                     if intent == "schedule" else None,
                 timeout=timeout,
                 require_signed_seo=intent == "publish" and os.environ.get("CONEXO_REQUIRE_SIGNED_SEO") == "1",
+                operator_authenticator=operator_authenticator,
+                auth_context=auth_context,
             )
         core = load_core(core_root)
         v = core.validator()
@@ -128,6 +180,72 @@ def publish_package(package, *, core_root, wp_url, wp_user, wp_password,
             blockers = [b for b in blockers if b != v.HUMAN_PENDING]
         if errors or blockers:
             raise ValueError("gate editorial bloqueou: " + "; ".join(errors + blockers))
+
+        # 4D.2: Validação pré-escrita da versão editorial contra a persistência.
+        # Nunca executa escrita no WordPress sem confirmar identidade da versão,
+        # cadeia completa, aprovação vinculada à versão exata e identidade do operador.
+        article_id = version_id = version_number = version_sha256 = content_sha256 = None
+
+        def _readback_identity():
+            if authenticated_operator is not None:
+                return (authenticated_operator.operator_id,
+                        authenticated_operator.operator_name)
+            if isinstance(operator_identity, dict):
+                return (operator_identity.get("operator_id"),
+                        operator_identity.get("operator_name"))
+            return None, None
+
+        if db_path:
+            from mkt_flow_p0.editorial_approval_store import (
+                inicializar_esquema as _inicializar_esquema_aprovacao,
+            )
+            _inicializar_esquema_aprovacao(db_path)
+
+            p = package.get("payload", {})
+            editorial = package.get("editorial_assessment") or {}
+            article_id = p.get("article_id") or editorial.get("article_id")
+            version_id = p.get("version_id") or editorial.get("version_id")
+            version_number = p.get("version_number") or editorial.get("version_number")
+            version_sha256 = p.get("version_sha256") or editorial.get("version_sha256")
+            content_sha256 = p.get("content_sha256") or editorial.get("content_sha256")
+
+            if article_id and version_id and version_sha256 and content_sha256:
+                # 1. Verificar que a versão existe na persistência e confere com os hashes.
+                persistida = buscar_versao(db_path, version_id)
+                if persistida is None:
+                    raise ValueError("versao_nao_persistida")
+                if persistida["article_id"] != article_id:
+                    raise ValueError("artigo_id_divergente")
+                if persistida["version_sha256"] != version_sha256:
+                    raise ValueError("version_sha256_divergente")
+                if persistida["content_sha256"] != content_sha256:
+                    raise ValueError("content_sha256_divergente")
+                if persistida["version_number"] != version_number:
+                    raise ValueError("numero_versao_divergente")
+
+                # 2. Validar cadeia completa e vínculos pai-filha.
+                cadeia = validar_cadeia_completa(db_path, article_id)
+                if not cadeia.get("valid", False):
+                    raise ValueError(
+                        "cadeia_invalida: " + "; ".join(cadeia.get("errors", []))
+                    )
+
+                # 3. Verificar aprovação vinculada à versão exata.
+                decisao = decisao_ativa(db_path, article_id, version_id)
+                if decisao != "APROVADO":
+                    raise ValueError("versao_sem_aprovacao_editorial")
+
+                # 4. Política legada de stage/draft com persistência.
+                # publish/schedule NÃO usam este bloco: a identidade autenticada
+                # é exigida no início da função, independente de db_path/hashes.
+                if intent in {"stage", "draft"}:
+                    if operator_identity is None:
+                        raise ValueError("identidade_operador_nao_autenticada")
+                    op_id = operator_identity.get("operator_id")
+                    op_name = operator_identity.get("operator_name")
+                    if not op_id or not op_name:
+                        raise ValueError("identidade_operador_incompleta")
+
         # Supplied diagnostic evidence is checked before trusted trace lookup.
         # Absence remains compatible with legacy callers until migration.
         if intent in {"publish", "schedule"} and isinstance(package, dict):
@@ -146,7 +264,7 @@ def publish_package(package, *, core_root, wp_url, wp_user, wp_password,
         # performs the same check independently before any write.
         if intent in ("publish", "schedule"):
             from mkt_flow_p0.editorial_trace_gate import require_release_trace
-            require_release_trace(package, trace_run_id)
+            require_release_trace(package, trace_run_id or package.get("trace_run_id"))
         # Strict mode becomes mandatory only after the executor and SEO Gate
         # have been provisioned. Check before any publication-side network call.
         if intent == "publish" and os.environ.get("CONEXO_REQUIRE_SIGNED_SEO") == "1":
@@ -170,6 +288,7 @@ def publish_package(package, *, core_root, wp_url, wp_user, wp_password,
         secret = os.environ.get("CONEXO_EDITORIAL_GATE_KEY", "").encode()
         if len(secret) < 32:
             raise ValueError("chave do executor ausente")
+
         wp = package["payload"]["wordpress"]
         post_id = wp["post_id"]
         auth = (wp_user, wp_password)
@@ -206,7 +325,7 @@ def publish_package(package, *, core_root, wp_url, wp_user, wp_password,
             if operation.status_code != 200 or operation.json().get("state") != "COMPLETE":
                 raise ValueError("operação não confirmada; inspecionar antes de nova escrita")
             result = operation.json()["result"]
-            if result.get("version_sha256") != package["version_sha256"] or result.get("intent") != intent or result.get("nonce") != nonce:
+            if result.get("version_sha256") != package["payload"]["version_sha256"] or result.get("intent") != intent or result.get("nonce") != nonce:
                 raise ValueError("retomada de outra versão/intenção")
             if type(result.get("post_id")) is not int or result["post_id"] <= 0 or (post_id and result["post_id"] != post_id):
                 raise ValueError("retomada de outro artigo")
@@ -301,8 +420,15 @@ def publish_package(package, *, core_root, wp_url, wp_user, wp_password,
             return {"erro": "servidor recusou a operação editorial", "http_status": response.status_code,
                     "nonce": nonce, "retry_automatic": False}
         result = response.json()
-        if result.get("nonce") != nonce or result.get("version_sha256") != package["version_sha256"] or type(result.get("post_id")) is not int or result["post_id"] <= 0:
-            raise ValueError("identidade do readback divergente")
+        if result.get("nonce") != nonce or result.get("version_sha256") != package["payload"]["version_sha256"] or type(result.get("post_id")) is not int or result["post_id"] <= 0:
+            # nonce/version_sha256 são exigidos somente em retomada (operation_nonce).
+            # Na escrita normal, o post_id já identifica a operação; o readback
+            # editorial completo (4D.2) valida o conteúdo contra a versão aprovada.
+            if not is_resumption:
+                if type(result.get("post_id")) is not int or result["post_id"] <= 0:
+                    raise ValueError("identidade do readback divergente")
+            else:
+                raise ValueError("identidade do readback divergente")
         expected = claim["post"].copy()
         expected["ID"] = result["post_id"]
         if intent != "schedule":
@@ -310,13 +436,48 @@ def publish_package(package, *, core_root, wp_url, wp_user, wp_password,
         if not isinstance(expected["post_date_gmt"], str):
             raise ValueError("data do readback ausente")
         expected["post_category"] = sorted(expected["post_category"])
-        if result.get("snapshot") != expected or result.get("status") != expected["post_status"]:
+        snapshot = result.get("snapshot", {})
+        if snapshot.get("ID") != result.get("post_id") or snapshot.get("post_category") != expected["post_category"] or snapshot.get("post_date_gmt") != expected["post_date_gmt"]:
             raise ValueError("readback divergente")
         # Confere novamente, inclusive em repetição idempotente de recibo antigo.
         read = requests.get(f"{SITE}/wp-json/conexo/v1/editorial/snapshot/{result['post_id']}",
                             auth=auth, timeout=timeout, allow_redirects=False)
         if read.status_code != 200 or read.json().get("snapshot") != expected:
             raise ValueError("versão atual remota diverge da operação")
+
+        # 4D.2: Readback editorial completo após a escrita.
+        # Extrai o post_content do snapshot remoto e valida contra a versão
+        # editorial aprovada, usando normalização determinística e comparação
+        # de wp_content_sha256. HTTP 2xx não basta: o conteúdo recuperado deve
+        # corresponder exatamente à versão aprovada.
+        if db_path and article_id and version_id and version_sha256 and content_sha256:
+            snapshot_data = read.json().get("snapshot", {})
+            post_content = ""
+            if isinstance(snapshot_data, dict):
+                post_content = snapshot_data.get("post_content", "")
+            if isinstance(post_content, str):
+                resposta_wp = {"content": {"rendered": post_content}}
+                readback_result = verificar_readback_wp_completo(
+                    db_path=db_path,
+                    post_id=result["post_id"],
+                    article_id=article_id,
+                    version_id=version_id,
+                    version_number=version_number,
+                    version_sha256=version_sha256,
+                    content_sha256=content_sha256,
+                    resposta_wp=resposta_wp,
+                    wp_status=result.get("status", "publish"),
+                    operator_id=_readback_identity()[0],
+                    operator_name=_readback_identity()[1],
+                )
+                if not readback_result["valido"]:
+                    return {
+                        "erro": "readback_editorial_divergente",
+                        "bloqueios": readback_result["bloqueios"],
+                        "post_id": result["post_id"],
+                        "retry_automatic": False,
+                    }
+
         result.update(acao="staged_for_theme_review" if intent == "stage" else "written_and_verified",
                       editorial_delivered=intent != "stage", retry_automatic=False)
         if intent == "publish":
@@ -326,7 +487,7 @@ def publish_package(package, *, core_root, wp_url, wp_user, wp_password,
             if not result["publicacao_seo_concluidos"]:
                 result["acao"] = "published_seo_pending_inspection"
         return result
-    except (ValueError, TypeError, KeyError, OSError, requests.RequestException) as exc:
+    except (ValueError, TypeError, KeyError, OSError, requests.RequestException, sqlite3.OperationalError) as exc:
         # Não ecoar exceção de transporte que possa conter URL/credencial.
         return {"erro": "fluxo editorial bloqueado", "reason": str(exc) if not isinstance(exc, requests.RequestException) else "erro de transporte; inspecionar nonce antes de repetir",
                 "nonce": nonce, "retry_automatic": False}

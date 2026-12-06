@@ -46,7 +46,9 @@ def publish_via_broker(package, *, core_root, wp_url, wp_user, wp_password,
                        post_date_gmt=None, trace_packet=None, timeout=15,
                        session=requests, require_signed_seo=False, owner_release=False,
                        review_certificate=None, review_certificate_key=None,
-                       review_lookup=None, registry_verification_key=None):
+                       review_lookup=None, registry_verification_key=None,
+                        operator_identity=None, operator_authenticator=None,
+                        auth_context=None):
     """One attempt, never automatically retry uncertain WordPress/Turso writes.
 
     When a Revisor Único review is supplied, it is verified against an
@@ -104,6 +106,24 @@ def publish_via_broker(package, *, core_root, wp_url, wp_user, wp_password,
     version = package.get("version_sha256")
     if not isinstance(version, str) or not _SHA.fullmatch(version):
         raise BrokerBlocked("CANONICAL_VERSION_INVALID")
+
+    # 5.4 — O broker nao pode ser invocado contornando a autenticacao do
+    # operador humano. Conta de servico WP, owner_release e
+    # publication_reference sao controles adicionais, nao substitutos.
+    from mkt_flow_p0 import editorial_identity_provider as _identity
+    try:
+        _identity.reject_declared_identity(operator_identity)
+    except _identity.IdentityError as exc:
+        raise BrokerBlocked(str(exc)) from None
+    _provider = (operator_authenticator if operator_authenticator is not None
+                 else _identity.current_authenticator())
+    try:
+        _identity.require_identity(
+            _provider, auth_context, action=intent,
+            resource=_identity.broker_resource(
+                version_sha256=version, post_id=post_id, site=SITE))
+    except _identity.IdentityError as exc:
+        raise BrokerBlocked(str(exc)) from None
 
     # Preparar a guarda obrigatória do Revisor Único. A validação da assinatura
     # será feita após E1: a guarda precisa receber os campos completos e

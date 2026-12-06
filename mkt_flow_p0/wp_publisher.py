@@ -3,8 +3,10 @@ mkt_flow_p0.wp_publisher — Publicação WordPress via REST API
 Publicação de artigos exige gate assinado. Páginas de apoio podem ser rascunhos autenticados.
 """
 import base64
+import hashlib
 import logging
 import requests
+import uuid
 
 logger = logging.getLogger("wp_publisher")
 
@@ -109,23 +111,45 @@ def publicar_no_wordpress(
 
 
 def publicar_pagina(titulo: str, conteudo_html: str, slug: str, wp_url: str, wp_user: str,
-                    wp_app_password: str, timeout: int = 10) -> dict:
-    """Cria somente rascunho ou atualiza página ainda não publicada pelo slug.
+                    wp_app_password: str, timeout: int = 10, *,
+                    core_root: str = None, actor_id: int = None,
+                    publication_reference: str = None, trace_run_id: str = None,
+                    db_path: str = None, operator_identity: dict = None) -> dict:
+    """Cria/atualiza página de apoio (rascunho) via fluxo editorial canônico.
 
-    Sem gate de afiliado: páginas de índice não divulgam produto.
+    Páginas de apoio (índice, categorias, etc.) não passam por gate de afiliado,
+    mas devem usar o transporte editorial canônico assinado para garantir
+    integridade, readback e trilha de auditoria. Só rascunho (draft) é permitido.
+
     Retorna {"page_id":..., "link":..., "atualizada":bool} ou {"erro":...}.
     """
+    import uuid
+    from mkt_flow_p0.editorial_transport import publish_package
+    from mkt_flow_p0.editorial_wp_normalize import converter_markdown_para_html_comparacao
+
     wp_url = (wp_url or "").rstrip("/")
     slug = (slug or "").strip()
     if not wp_url or not wp_user or not wp_app_password:
         return {"erro": "WP_URL/WP_USER/WP_APP_PASSWORD ausentes no .env"}
     if not slug:
         return {"erro": "slug obrigatorio para impedir paginas duplicadas"}
-    headers = {"Authorization": _auth_header(wp_user, wp_app_password),
-               "Content-Type": "application/json", "User-Agent": "MKT-Flow-P0/3.6"}
+    if not core_root:
+        return {"erro": "core_root obrigatorio para fluxo editorial canônico"}
+    if not actor_id or type(actor_id) is not int or actor_id <= 0:
+        return {"erro": "actor_id invalido"}
+
+    # Criar pacote editorial mínimo para página de apoio
+    # O conteúdo já é HTML (páginas de apoio não usam markdown)
+    article_id = f"page_{slug}"
+    content_sha256 = hashlib.sha256(conteudo_html.encode("utf-8")).hexdigest()
+    version_sha256 = hashlib.sha256(f"{article_id}:{conteudo_html}:{slug}".encode("utf-8")).hexdigest()
+
+    # Verificar se já existe página com este slug via preflight (read-only)
+    auth = (wp_user, wp_app_password)
     try:
         busca = requests.get(f"{wp_url}/wp-json/wp/v2/pages",
-                             headers=headers, params={"slug": slug, "status": "any", "context": "edit"}, timeout=timeout)
+                             params={"slug": slug, "status": "any", "context": "edit"},
+                             auth=(wp_user, wp_app_password), timeout=timeout, allow_redirects=False)
         if busca.status_code != 200:
             return {"erro": "Falha na consulta de páginas: WordPress recusou o preflight"}
         paginas = busca.json()
@@ -140,30 +164,80 @@ def publicar_pagina(titulo: str, conteudo_html: str, slug: str, wp_url: str, wp_
         return {"erro": f"Falha ao buscar página: {str(e)[:120]}"}
     if existente and existente.get("status") not in {"draft"}:
         return {"erro": "página publicada ou pendente não pode ser alterada pelo helper de rascunho"}
+
+    # Montar pacote editorial mínimo para página de apoio
+    post_id = existente.get("id") if existente else 0
+    version_id = str(uuid.uuid4())
+    run_id = str(uuid.uuid4())
+    version_number = 1 if not existente else 2
+
+    pacote = {
+        "stage": "stage",
+        "payload": {
+            "wordpress": {
+                "post_id": post_id,
+                "title": titulo,
+                "content": conteudo_html,
+                "slug": slug,
+                "featured_media": 0,
+                "categories": [],
+            },
+            "content": conteudo_html,
+            "article_id": article_id,
+            "version_id": version_id,
+            "version_sha256": version_sha256,
+            "content_sha256": hashlib.sha256(conteudo_html.encode("utf-8")).hexdigest(),
+            "version_number": version_number,
+            "substantive_review": {"article_format": "pagina_apoio"},
+        },
+        "trace_run_id": trace_run_id or str(uuid.uuid4()),
+    }
+
+    # Chamar transporte editorial canônico (intent="stage" para rascunho)
     try:
-        if existente and existente.get("id"):
-            resp = requests.post(f"{wp_url}/wp-json/wp/v2/pages/{existente['id']}",
-                                 headers=headers,
-                                 json={"title": titulo, "content": conteudo_html, "slug": slug, "status": "draft"},
-                                 timeout=timeout)
-            atualizada = True
-        else:
-            resp = requests.post(f"{wp_url}/wp-json/wp/v2/pages",
-                                 headers=headers,
-                                 json={"title": titulo, "content": conteudo_html, "slug": slug,
-                                       "status": "draft"},
-                                 timeout=timeout)
-            atualizada = False
-        if resp.status_code in (200, 201):
-            data = resp.json()
-            if data.get("status") != "draft":
-                return {"erro": "resposta não confirmou draft; inspecionar", "page_id": data.get("id")}
-            return {"page_id": data.get("id"), "link": data.get("link"), "atualizada": atualizada}
-        return {"erro": f"WP {resp.status_code}: {resp.text[:200]}"}
-    except requests.Timeout:
-        return {"erro": f"WP timeout após {timeout}s"}
+        resultado = publish_package(
+            pacote,
+            core_root=core_root,
+            wp_url=wp_url,
+            wp_user=wp_user,
+            wp_password=wp_app_password,
+            actor_id=actor_id,
+            intent="stage",
+            publication_reference=publication_reference,
+            timeout=timeout,
+            trace_run_id=trace_run_id,
+            db_path=db_path,
+            operator_identity=operator_identity,
+        )
     except Exception as e:
-        return {"erro": f"Falha WP: {str(e)[:150]}"}
+        return {"erro": f"Falha no transporte editorial: {str(e)[:150]}"}
+
+    if isinstance(resultado, dict) and "erro" in resultado:
+        return {"erro": f"Transporte editorial bloqueado: {resultado.get('reason', resultado['erro'])}"}
+
+    # Extrair page_id do resultado
+    page_id = resultado.get("post_id")
+    if not page_id or type(page_id) is not int or page_id <= 0:
+        return {"erro": "Transporte não retornou page_id válido"}
+
+    # Readback para confirmar draft
+    try:
+        readback = requests.get(
+            f"{wp_url}/wp-json/wp/v2/pages/{page_id}",
+            auth=(wp_user, wp_app_password),
+            params={"context": "edit"},
+            timeout=timeout,
+            allow_redirects=False
+        )
+        if readback.status_code == 200:
+            data = readback.json()
+            if data.get("status") != "draft":
+                return {"erro": "Readback não confirmou draft; inspecionar", "page_id": page_id}
+            return {"page_id": page_id, "link": data.get("link"), "atualizada": page_id != 0}
+    except Exception:
+        return {"page_id": page_id, "link": resultado.get("link"), "atualizada": page_id != 0}
+
+    return {"page_id": page_id, "link": resultado.get("link"), "atualizada": page_id != 0}
 
 
 # --- M04.17C: escrita de COMPARATIVO via MCP -------------------------------

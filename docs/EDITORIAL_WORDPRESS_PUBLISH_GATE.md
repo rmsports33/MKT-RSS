@@ -22,12 +22,24 @@ O estado `CONCLUIDA` da fila RSS não é aprovação editorial.
 ## Limitação atual (fail-closed)
 
 O `processar_item` em `pipeline_rss.py` retorna
-`gate_factual_pos_ia_nao_integrado` antes de qualquer gravação no WordPress.
-**Não existe um caminho operacional de publicação habilitado nesta branch.**
+`gate_factual_pos_ia_nao_integrado` quando **não há credenciais do WordPress
+configuradas** (`WP_URL`, `WP_USER`, `WP_APP_PASSWORD`). Sem credenciais não
+há para onde enviar o artigo.
+
+Quando as credenciais WP estão presentes, o artigo segue automaticamente para
+criação de **rascunho (draft)** no WordPress via `stage_rss_draft` /
+`publish_package(intent="draft")`. O rascunho fica disponível para **revisão
+humana supervisionada** — edição, imagem, links internos, aprovação factual —
+e **nunca** é publicado automaticamente. Publicação (`status=publish`) continua
+exigindo certificação factual integrada, revisão substantiva, aceitação
+explícita do proprietário e aprovação da versão.
+
+**Não existe um caminho operacional de publicação automática nesta branch.**
 O novo guard está conectado como ponto de entrada do orquestrador, mas
 nenhuma transição remota o chama porque nenhuma transição remota está ativa.
-A ativação depende da integração de certificação factual e do adaptador
-WordPress, seguida de testes de integração. Não contornar esse bloqueio.
+A ativação da publicação depende da integração de certificação factual e do
+adaptador WordPress, seguida de testes de integração. Não contornar esse
+bloqueio.
 
 ## Testes locais (sem Actions)
 

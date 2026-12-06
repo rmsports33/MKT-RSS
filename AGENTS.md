@@ -111,6 +111,30 @@ MKT-RSS e o motor prioritario e o publicador; ChatGPT e apoio opcional. Fluxo e 
 - Não alegar testes, preço atual ou experiência pessoal do ConexoTech sem evidência própria; atribuir medições de terceiros e contextualizar preços por data/mercado/variante. A preferência anterior do proprietário por versões B é observação subjetiva separada do parecer A/B cego e não revela qual foi gerada com MDA.
 - Referência e critérios de aplicação: `docs/EDITORIAL_REFERENCE_CANALTECH_S26FE_20261110.md`. Não alterar o Gate, integrar nova persona, criar chamada IA nem homologar qualidade com base apenas nesta preferência.
 
+## Busca de pauta no banco de pautas — precedência Conexo OS
+
+Quando o usuário solicitar busca de pauta no banco de pautas, considerar **todas as possibilidades dentro do Conexo OS**:
+
+1. **Local** — tabela `rss_pautas` no SQLite local (`mkt_flow_p0.db`), gerenciada por `mkt_flow_p0/fila_pautas.py` (estados: DESCOBERTA, SELECIONADA, EM_PRODUCAO, EM_REVISAO, CONCLUIDA, REJEITADA, BLOQUEADA).
+2. **Remoto** — tabela `rss_pautas` no Turso remoto via HTTP (quando `TURSO_DATABASE_URL` e `TURSO_AUTH_TOKEN` estão configurados).
+
+Sempre verificar ambas as fontes (local e remoto) antes de afirmar que não há pauta disponível. Não afirmar existência ou ausência de pauta com base em apenas uma das fontes.
+
+## CLÁUSULA PÉTREA — Cadeia completa do MKT-RTS é obrigatória para todo artigo
+
+Todo artigo apresentado como rascunho para o site ConexoTech ou para qualquer rede social futura do Conexo OS **deve ser gerado pelo motor MKT-RSS** para ser considerado um "produto do projeto". Isso significa que deve passar integralmente pela cadeia:
+
+**RSS → extrato de conteúdo → reescritor (Groq/provedor autorizado) → Gate V1 → public_package (intent="stage") → readback WordPress → vínculo WP registrado → readback editorial completo.**
+
+**É expressamente proibido:**
+- Apresentar como produto do MKT-RSS artigo escrito manualmente, copiado de outra fonte, gerado por outra IA, ou produzido por qualquer caminho que não seja o MKT-RSS.
+- Enviar ao WordPress artigo que não carregue a marca de procedência `producer=mkt_rss` e `origin.kind=RSS_LIVE` ou `QUEUED_RSS`, com `content_sha256` vinculado ao texto.
+- Pular qualquer etapa do Gate V1 (revisão substantiva, recebimentos humanos, aprovação do proprietário).
+
+**Quando o conteúdo for gerado por forma diversa, o agente deve informar explicitamente ao proprietário antes de qualquer decisão**, para que o proprietário saiba lidar com cada caso adequadamente.
+
+Qualquer exceção a esta cláusula requer comunicação prévia e expressa ao proprietário.
+
 <!-- CONEXO_QUALITY_CONTRACT:START schema=conexo-editorial-quality-contract/1.1 hash=6b55c87c15b004169a77a73d3064fb02072c1cc370e7c9be68bee20e9abde9f7
 **Identidade editorial:** O objetivo é fazer do ConexoTech uma publicação que não apenas acompanha os acontecimentos tecnológicos, mas ajuda o leitor a compreender como eles se conectam.
 **Contrato canônico:** `conexo-os/docs/EDITORIAL_QUALITY_CONTRACT.md` / `conexo-os/contracts/editorial-quality-v1.json`. Fontes por afirmação; domínio/TLD não prova fato. Temas globais: panorama mundial, diferenças regionais relevantes e implicações brasileiras sustentadas. H1/H2/H3 específicos, abertura com problema e narrativa fluida. Links internos apenas quando acrescentam contexto, sem quota mínima ou máxima. **ASVE:** segunda leitura independente, até cinco apontamentos P0/P1/P2, zero permitido, sem reescrita, sem links inventados e sem autorização de publicação. A nota assistida é diagnóstica; Gate e aceite humano continuam separados.

@@ -1,13 +1,30 @@
-"""conftest raiz — caminhos estáveis para toda a suíte.
+"""conftest raiz — caminhos estáveis e identidade de teste.
 
 Habilita importar `mkt_flow_p0`, `whois_tool`, `pipeline_*` de
 qualquer subpasta de testes sem sys.path manual nos arquivos.
+
+A fixture de identidade é exclusiva da suíte: o padrão de produção do
+módulo `editorial_identity_provider` continua fail-closed.
 """
 import sys
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).parent.parent
 for p in (ROOT, ROOT / "scripts", ROOT / "whois_tool", ROOT / "redator-artigo-blogs"):
     sp = str(p)
     if sp not in sys.path:
         sys.path.insert(0, sp)
+
+
+@pytest.fixture(autouse=True)
+def _editorial_test_identity(monkeypatch):
+    """Injeta autenticador determinístico EXCLUSIVO DE TESTE.
+
+    Não é provedor de produção: testes que simulam ausência, falha ou
+    autorização incorreta substituem explicitamente provedor/contexto.
+    """
+    from mkt_flow_p0 import editorial_identity_provider as identity
+    from tests._identity_test_support import TEST_AUTHENTICATOR
+    monkeypatch.setattr(identity, "_configured_authenticator", TEST_AUTHENTICATOR)

@@ -8,8 +8,20 @@ import hashlib
 import hmac
 import json
 import re
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
+
+from mkt_flow_p0.editorial_versioning import (
+    SCHEMA as VERSION_SCHEMA,
+    criar_primeira_versao,
+    criar_proxima_versao,
+    gerar_version_id,
+    calcular_content_sha256,
+    calcular_version_sha256,
+    gerar_run_id,
+    validar_versao,
+)
 
 DNA_REFERENCE = "https://github.com/rmsports33/conexo-os/blob/main/docs/EDITORIAL_DNA_V1.md"
 
@@ -180,7 +192,8 @@ def normalizar_producao(producer=None, origin_kind=None, evidence=None):
 
 def criar_handoff_chatgpt(resultado, *, url_fonte, fonte_nome="", contexto_complementar=None,
                           voice_application=None, editorial_brief=None, editorial_review=None,
-                          producer=None, origin_kind=None, producer_evidence=None):
+                          producer=None, origin_kind=None, producer_evidence=None,
+                          db_path=None):
     """Entrega metadata+Markdown compatíveis com editorial_core_offline.
 
     Não altera o conteúdo, não promove stage e não aproveita aceite prévio.
@@ -228,13 +241,66 @@ def criar_handoff_chatgpt(resultado, *, url_fonte, fonte_nome="", contexto_compl
         metadata["editorial_brief"] = normalize_brief(editorial_brief)
     if editorial_review is not None:
         metadata["editorial_substance_review"] = copy.deepcopy(editorial_review)
-    digest = hashlib.sha256(json.dumps(
-        {"metadata": metadata, "markdown": markdown}, sort_keys=True,
-        ensure_ascii=False, separators=(",", ":")
-    ).encode("utf-8")).hexdigest()
-    return {"schema": "conexo-editorial-handoff/1", "metadata": metadata,
-            "markdown": markdown, "version_sha256": digest,
-            "review_status": "PENDING_HUMAN_REVIEW", "wordpress_written": False}
+
+    # Campos de versionamento editorial (Sprint 2)
+    content_sha = calcular_content_sha256(markdown)
+    run_id = gerar_run_id()
+    created_at = datetime.now(timezone.utc).isoformat()
+    metadata["version_id"] = gerar_version_id()
+    metadata["version_number"] = 1
+    metadata["parent_version_id"] = None
+    metadata["parent_version_sha256"] = None
+    metadata["content_sha256"] = content_sha
+    metadata["run_id"] = run_id
+    metadata["created_at"] = created_at
+
+    # version_sha256 calculado sobre manifesto de versionamento (sem circularidade)
+    _versao_para_hash = {
+        "schema": VERSION_SCHEMA,
+        "version_id": metadata["version_id"],
+        "version_number": metadata["version_number"],
+        "article_id": metadata["article_id"],
+        "parent_version_id": metadata["parent_version_id"],
+        "parent_version_sha256": metadata["parent_version_sha256"],
+        "content_sha256": metadata["content_sha256"],
+        "run_id": metadata["run_id"],
+        "created_at": metadata["created_at"],
+        "metadata": {k: v for k, v in metadata.items()
+                     if k not in ("version_id", "version_number", "parent_version_id",
+                                  "parent_version_sha256", "content_sha256", "run_id", "created_at")},
+        "content": markdown,
+    }
+    digest = calcular_version_sha256(_versao_para_hash)
+    handoff = {"schema": "conexo-editorial-handoff/1", "metadata": metadata,
+               "markdown": markdown,
+               "review_status": "PENDING_HUMAN_REVIEW", "wordpress_written": False}
+
+    # Persistir versão no banco quando db_path for fornecido.
+    if db_path is not None:
+        from mkt_flow_p0.editorial_versioning_store import (
+            criar_versao_persistida, inicializar_esquema)
+        inicializar_esquema(db_path)
+        versao_persistida = criar_versao_persistida(
+            article_id=metadata["article_id"],
+            content_markdown=markdown,
+            run_id=metadata["run_id"],
+            db_path=db_path,
+            parent_version_id=None,
+            parent_version_sha256=None,
+            version_id=metadata["version_id"],
+            metadata={k: v for k, v in metadata.items()
+                      if k not in ("version_id", "version_number", "parent_version_id",
+                                   "parent_version_sha256", "content_sha256", "run_id", "created_at")},
+        )
+        # Usar o version_sha256 e created_at calculados a partir do manifesto
+        # de persistência, para que o handoff e o banco estejam consistentes.
+        handoff["version_sha256"] = versao_persistida["version_sha256"]
+        metadata["created_at"] = versao_persistida["created_at"]
+    else:
+        # Sem persistência: usar hash calculado sobre manifesto local
+        handoff["version_sha256"] = digest
+
+    return handoff
 
 
 def validar_handoff_chatgpt(handoff):
@@ -299,6 +365,21 @@ def validar_handoff_chatgpt(handoff):
         source_urls.add(source["url"])
     if origin["source_url"] not in source_urls:
         raise ValueError("origem não corresponde às fontes")
+    # Validação de linhagem estrutural: primeira versão não tem pai;
+    # versões posteriores devem ter pai e hash do pai.
+    numero = m.get("version_number")
+    pai_id = m.get("parent_version_id")
+    pai_hash = m.get("parent_version_sha256")
+    if not isinstance(numero, int) or numero < 1:
+        raise ValueError("NUMERO_VERSAO_INVALIDO")
+    if numero == 1:
+        if pai_id is not None or pai_hash is not None:
+            raise ValueError("PRIMEIRA_VERSAO_NAO_DEVE_TER_PAi")
+    else:
+        if not isinstance(pai_id, str) or not pai_id.strip():
+            raise ValueError("VERSAO_POSTERIOR_PRECISA_DE_PAI")
+        if not isinstance(pai_hash, str) or not pai_hash.strip():
+            raise ValueError("PAI_HASH_OBRIGATORIO")
     claim_ids = set()
     for claim in claims:
         if (not isinstance(claim, dict)
@@ -313,14 +394,26 @@ def validar_handoff_chatgpt(handoff):
                 or any(u not in source_urls for u in claim["source_urls"])):
             raise ValueError("alegação sem origem ou revisão pendente")
         claim_ids.add(claim["id"])
+    # version_sha256 recalculado sobre manifesto de versionamento (mesmo critério da criação)
+    _versao_para_hash = {
+        "schema": VERSION_SCHEMA,
+        "version_id": m.get("version_id"),
+        "version_number": m.get("version_number"),
+        "article_id": m.get("article_id"),
+        "parent_version_id": m.get("parent_version_id"),
+        "parent_version_sha256": m.get("parent_version_sha256"),
+        "content_sha256": m.get("content_sha256"),
+        "run_id": m.get("run_id"),
+        "created_at": m.get("created_at"),
+        "metadata": {k: v for k, v in m.items()
+                     if k not in ("version_id", "version_number", "parent_version_id",
+                                  "parent_version_sha256", "content_sha256", "run_id", "created_at")},
+        "content": markdown,
+    }
     try:
-        canonical = json.dumps(
-            {"metadata": m, "markdown": markdown}, sort_keys=True,
-            ensure_ascii=False, separators=(",", ":"), allow_nan=False
-        ).encode("utf-8")
+        actual = calcular_version_sha256(_versao_para_hash)
     except (TypeError, ValueError):
         raise ValueError("conteúdo impossível de versionar") from None
-    actual = hashlib.sha256(canonical).hexdigest()
     supplied = handoff.get("version_sha256")
     if (not isinstance(supplied, str)
             or not re.fullmatch(r"[0-9a-f]{64}", supplied)
@@ -334,7 +427,8 @@ def validar_handoff_chatgpt(handoff):
 
 
 def atualizar_handoff_revisao(handoff, markdown_final, *, related_articles=None,
-                             featured_media_id=None, media_rights_confirmed=False, image_resource=None):
+                             featured_media_id=None, media_rights_confirmed=False, image_resource=None,
+                              db_path=None):
     """Create a new version for the EXACT Markdown rendered in WordPress.
 
     Prevents old content hash/approval being reused when attribution or
@@ -376,25 +470,133 @@ def atualizar_handoff_revisao(handoff, markdown_final, *, related_articles=None,
         origem["evidence"]["content_sha256"] = hashlib.sha256(
             markdown_final.encode("utf-8")).hexdigest()
     result["markdown"] = markdown_final
-    payload = {"metadata": result["metadata"], "markdown": markdown_final}
-    result["version_sha256"] = hashlib.sha256(json.dumps(
-        payload, sort_keys=True, ensure_ascii=False, separators=(",", ":")
-    ).encode("utf-8")).hexdigest()
+
+    # Versioning: criar próxima versão vinculada ao pai (não herda aprovação editorial)
+    m = handoff["metadata"]
+    parent_version = {
+        "schema": VERSION_SCHEMA,
+        "version_id": m.get("version_id"),
+        "version_number": m.get("version_number"),
+        "article_id": m.get("article_id"),
+        "parent_version_id": m.get("parent_version_id"),
+        "parent_version_sha256": m.get("parent_version_sha256"),
+        "content_sha256": m.get("content_sha256"),
+        "version_sha256": handoff.get("version_sha256"),
+        "run_id": m.get("run_id"),
+        "created_at": m.get("created_at"),
+        "metadata": {k: v for k, v in m.items()
+                     if k not in ("version_id", "version_number", "parent_version_id",
+                                  "parent_version_sha256", "content_sha256", "run_id", "created_at")},
+        "content": handoff["markdown"],
+        "editorial_approved": False,
+    }
+
+    # Metadata do resultado sem campos de versionamento (preenchidos pela nova versão)
+    resultado_metadata_sem_versionamento = {k: v for k, v in result["metadata"].items()
+                                            if k not in ("version_id", "version_number",
+                                                         "parent_version_id",
+                                                         "parent_version_sha256",
+                                                         "content_sha256", "run_id", "created_at")}
+
+    nova_versao = criar_proxima_versao(
+        parent_version, markdown_final, gerar_run_id(),
+        metadata=resultado_metadata_sem_versionamento,
+    )
+
+    result["metadata"]["version_id"] = nova_versao["version_id"]
+    result["metadata"]["version_number"] = nova_versao["version_number"]
+    result["metadata"]["parent_version_id"] = nova_versao["parent_version_id"]
+    result["metadata"]["parent_version_sha256"] = nova_versao["parent_version_sha256"]
+    result["metadata"]["content_sha256"] = nova_versao["content_sha256"]
+    result["metadata"]["run_id"] = nova_versao["run_id"]
+    result["metadata"]["created_at"] = nova_versao["created_at"]
+    result["version_sha256"] = nova_versao["version_sha256"]
+
+    # Persistir versão no banco quando db_path for fornecido.
+    if db_path is not None:
+        from mkt_flow_p0.editorial_versioning_store import (
+            criar_versao_persistida, inicializar_esquema)
+        inicializar_esquema(db_path)
+        versao_persistida = criar_versao_persistida(
+            article_id=nova_versao["article_id"],
+            content_markdown=markdown_final,
+            run_id=nova_versao["run_id"],
+            db_path=db_path,
+            parent_version_id=nova_versao["parent_version_id"],
+            parent_version_sha256=nova_versao["parent_version_sha256"],
+            version_id=nova_versao["version_id"],
+            metadata={k: v for k, v in result["metadata"].items()
+                      if k not in ("version_id", "version_number", "parent_version_id",
+                                   "parent_version_sha256", "content_sha256", "run_id", "created_at")},
+        )
+        # Usar o version_sha256 e created_at do banco para manter consistência
+        # entre o handoff e o registro persistido (criar_versao_persistida pode
+        # gerar um created_at diferente do criado por criar_proxima_versao).
+        result["version_sha256"] = versao_persistida["version_sha256"]
+        result["metadata"]["created_at"] = versao_persistida["created_at"]
+
     validar_handoff_chatgpt(result)
     return result
 
 
-def vincular_avaliacao_substantiva(handoff, brief, review):
+def vincular_avaliacao_substantiva(handoff, brief, review, db_path=None):
     """Version the supplied critique without repairing an invalid old envelope."""
     validar_handoff_chatgpt(handoff)
     from mkt_flow_p0.editorial_substance import normalize_brief
     result = copy.deepcopy(handoff)
     result["metadata"]["editorial_brief"] = normalize_brief(brief)
     result["metadata"]["editorial_substance_review"] = copy.deepcopy(review)
-    result["version_sha256"] = hashlib.sha256(json.dumps(
-        {"metadata":result["metadata"], "markdown":result["markdown"]},
-        sort_keys=True, ensure_ascii=False, separators=(",", ":")
-    ).encode("utf-8")).hexdigest()
+    parent_version = {
+        "schema": VERSION_SCHEMA,
+        "version_id": handoff["metadata"].get("version_id"),
+        "version_number": handoff["metadata"].get("version_number"),
+        "article_id": handoff["metadata"].get("article_id"),
+        "parent_version_id": handoff["metadata"].get("parent_version_id"),
+        "parent_version_sha256": handoff["metadata"].get("parent_version_sha256"),
+        "content_sha256": handoff["metadata"].get("content_sha256"),
+        "version_sha256": handoff.get("version_sha256"),
+        "run_id": handoff["metadata"].get("run_id"),
+        "created_at": handoff["metadata"].get("created_at"),
+        "metadata": {k: v for k, v in handoff["metadata"].items()
+                     if k not in ("version_id", "version_number", "parent_version_id",
+                                  "parent_version_sha256", "content_sha256", "run_id",
+                                  "created_at", "editorial_brief",
+                                  "editorial_substance_review")},
+        "content": handoff["markdown"],
+        "editorial_approved": False,
+    }
+    result_metadata = {k: v for k, v in result["metadata"].items()
+                       if k not in ("version_id", "version_number",
+                                    "parent_version_id", "parent_version_sha256",
+                                    "content_sha256", "run_id", "created_at")}
+    new_version = criar_proxima_versao(parent_version, result["markdown"],
+                                       gerar_run_id(), metadata=result_metadata)
+    for key in ("version_id", "version_number", "parent_version_id",
+                "parent_version_sha256", "content_sha256", "run_id", "created_at"):
+        result["metadata"][key] = new_version[key]
+    result["version_sha256"] = new_version["version_sha256"]
+
+    # Persistir versão no banco quando db_path for fornecido.
+    if db_path is not None:
+        from mkt_flow_p0.editorial_versioning_store import (
+            criar_versao_persistida, inicializar_esquema)
+        inicializar_esquema(db_path)
+        versao_persistida = criar_versao_persistida(
+            article_id=new_version["article_id"],
+            content_markdown=result["markdown"],
+            run_id=new_version["run_id"],
+            db_path=db_path,
+            parent_version_id=new_version["parent_version_id"],
+            parent_version_sha256=new_version["parent_version_sha256"],
+            version_id=new_version["version_id"],
+            metadata={k: v for k, v in result["metadata"].items()
+                      if k not in ("version_id", "version_number", "parent_version_id",
+                                   "parent_version_sha256", "content_sha256", "run_id", "created_at")},
+        )
+        # Usar o version_sha256 e created_at do banco para manter consistência
+        result["version_sha256"] = versao_persistida["version_sha256"]
+        result["metadata"]["created_at"] = versao_persistida["created_at"]
+
     validar_handoff_chatgpt(result)
     return result
 

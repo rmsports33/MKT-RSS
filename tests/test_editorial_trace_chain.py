@@ -1,8 +1,12 @@
 import copy
+import hashlib
 
 import pytest
 
-from mkt_flow_p0.editorial_trace import append_trace_event, make_trace, verify_trace_chain
+from mkt_flow_p0.editorial_trace import append_trace_event, make_trace, save_trace, verify_trace_chain
+from mkt_flow_p0.editorial_trace_gate import REQUIRED, require_release_trace
+from mkt_flow_p0.editorial_trace_turso import get_turso_trace, save_turso_trace
+from mkt_flow_p0.editorial_trace import json_trace
 
 
 def complete_packet():
@@ -184,3 +188,129 @@ def test_explicit_delivery_requirement_still_blocks_missing_stage():
     assert "delivery_readback" in result["stages_missing"]
     assert result["valid"] is False
     assert result["all_stages_passed"] is False
+
+
+def release_packet():
+    packet = {
+        "schema": "conexo-editorial-executor-events/1",
+        "run_id": "trace-release-123",
+        "article_id": "wp:9768",
+        "post_id": 9768,
+        "content_sha256": hashlib.sha256(b"x").hexdigest(),
+        "publication_authorized": False,
+        "events": [],
+    }
+    for stage in REQUIRED:
+        append_trace_event(packet, {
+            "stage": stage,
+            "module_id": "test",
+            "module_version": "test/1",
+            "status": "PASS",
+            "evidence_ref": "proof_" + stage,
+        })
+    return packet
+
+
+def test_release_gate_accepts_intact_chain():
+    packet = release_packet()
+    result = require_release_trace(
+        {"payload": {"article_id": packet["article_id"], "content": "x",
+                     "wordpress": {"post_id": packet["post_id"]}}},
+        packet["run_id"],
+        lookup=lambda _run_id: {"ok": True, "trace": packet},
+    )
+    assert result["trace_checked"] is True
+    assert result["publication_authorized"] is False
+
+
+def test_release_gate_rejects_tampered_event():
+    packet = release_packet()
+    packet["events"][0]["status"] = "FAIL"
+    with pytest.raises(ValueError, match="receipt_hash divergente"):
+        require_release_trace(
+            {"payload": {"article_id": packet["article_id"], "content": "x",
+                         "wordpress": {"post_id": packet["post_id"]}}},
+            packet["run_id"],
+            lookup=lambda _run_id: {"ok": True, "trace": packet},
+        )
+
+
+def test_release_gate_rejects_missing_receipt():
+    packet = release_packet()
+    packet["events"][0].pop("receipt_hash")
+    with pytest.raises(ValueError, match="receipt_hash ausente"):
+        require_release_trace(
+            {"payload": {"article_id": packet["article_id"], "content": "x",
+                         "wordpress": {"post_id": packet["post_id"]}}},
+            packet["run_id"],
+            lookup=lambda _run_id: {"ok": True, "trace": packet},
+        )
+
+
+def test_release_gate_rejects_legacy_trace_without_receipts():
+    packet = release_packet()
+    for event in packet["events"]:
+        event.pop("receipt_hash")
+        event.pop("prev_receipt_hash")
+    with pytest.raises(ValueError, match="receipt_hash ausente"):
+        require_release_trace(
+            {"payload": {"article_id": packet["article_id"], "content": "x",
+                         "wordpress": {"post_id": packet["post_id"]}}},
+            packet["run_id"],
+            lookup=lambda _run_id: {"ok": True, "trace": packet},
+        )
+
+
+@pytest.mark.parametrize("status", ["NOT_RUN", "UNKNOWN", "FAIL"])
+def test_release_gate_rejects_non_pass_required_stage(status):
+    packet = release_packet()
+    append_trace_event(packet, {
+        "stage": "editorial_approval",
+        "module_id": "test",
+        "module_version": "test/1",
+        "status": status,
+        "evidence_ref": "proof_editorial_approval",
+    })
+    with pytest.raises(ValueError, match="trace_incomplete"):
+        require_release_trace(
+            {"payload": {"article_id": packet["article_id"], "content": "x",
+                         "wordpress": {"post_id": packet["post_id"]}}},
+            packet["run_id"],
+            lookup=lambda _run_id: {"ok": True, "trace": packet},
+        )
+
+
+def test_save_trace_rejects_broken_chain(tmp_path):
+    packet = base_packet_without_delivery()
+    packet["events"][0]["status"] = "FAIL"
+    with pytest.raises(ValueError, match="trace_chain_broken"):
+        save_trace(packet, tmp_path)
+    assert not list(tmp_path.glob("trace-*.json"))
+
+
+def test_save_turso_trace_rejects_broken_chain(monkeypatch):
+    monkeypatch.setenv("TURSO_DATABASE_URL", "libsql://test.turso.io")
+    monkeypatch.setenv("TURSO_AUTH_TOKEN", "token")
+    monkeypatch.setenv("CONEXO_TRACE_TURSO_ALLOWED_HOST", "test.turso.io")
+    monkeypatch.setattr("mkt_flow_p0.cloud_db.turso_enabled", lambda: True)
+    packet = base_packet_without_delivery()
+    packet["events"][0]["status"] = "FAIL"
+    def forbidden_execute(*_args, **_kwargs):
+        raise AssertionError("invalid trace reached Turso SQL")
+    result = save_turso_trace(packet, execute=forbidden_execute)
+    assert result["ok"] is False
+    assert result["reason"].startswith("TRACE_CHAIN_BROKEN")
+
+
+def test_get_turso_trace_rejects_broken_chain(monkeypatch):
+    monkeypatch.setenv("TURSO_DATABASE_URL", "libsql://test.turso.io")
+    monkeypatch.setenv("TURSO_AUTH_TOKEN", "token")
+    monkeypatch.setenv("CONEXO_TRACE_TURSO_ALLOWED_HOST", "test.turso.io")
+    monkeypatch.setattr("mkt_flow_p0.cloud_db.turso_enabled", lambda: True)
+    packet = base_packet_without_delivery()
+    packet["events"][0]["status"] = "FAIL"
+    def execute(*_args, **_kwargs):
+        return {"rows": [[json_trace(packet)]]}
+    result = get_turso_trace(packet["run_id"], execute=execute)
+    assert result["ok"] is False
+    assert result["reason"].startswith("TRACE_CHAIN_BROKEN")

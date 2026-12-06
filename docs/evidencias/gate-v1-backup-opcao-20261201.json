@@ -1,0 +1,8 @@
+{
+  "data_utc": "2026-12-01",
+  "opcao": "cxeg_broker_authorized_actors",
+  "estado_anterior": "ausente",
+  "verificado_por": "wp option get cxeg_broker_authorized_actors --format=json",
+  "resultado": "Error: Could not get 'cxeg_broker_authorized_actors' option. Does it exist?",
+  "observacao": "Nenhuma escrita em producao foi feita antes deste backup."
+}

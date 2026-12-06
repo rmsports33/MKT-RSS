@@ -30,12 +30,23 @@ class Response:
     def json(self):
         return self.payload
 
-def package(seo=None):
+def package(seo=None, content="<p>conteudo de teste</p>"):
     if isinstance(seo, dict):
         seo = {"provider": "native",
                "canonical": transport.SITE + "/materia-revisada/", **seo}
+    content_sha = hashlib.sha256(content.encode("utf-8")).hexdigest()
     return {"stage": "ready", "version_sha256": VERSION, "payload": {
         "seo": seo, "slug": "materia-revisada", "wordpress": {"post_id": 9711},
+        "version_sha256": VERSION,
+        "content": content,
+        "origin": {
+            "system": "MKT-RSS",
+            "source_url": "https://conexotech.com.br/feed/test",
+            "producer": "mkt_rss",
+            "kind": "RSS_LIVE",
+            "evidence": {"generation_status": "PASS",
+                         "content_sha256": content_sha}
+        },
     }}
 
 def _core():

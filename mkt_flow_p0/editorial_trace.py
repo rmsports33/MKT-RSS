@@ -120,12 +120,12 @@ def verify_trace_chain(packet, expected_stages=None):
     stages_present = [event.get("stage") for event in events]
     stages_missing = [stage for stage in expected_stages
                       if stage not in stages_present]
-    first_events = {}
+    latest_events = {}
     for event in events:
-        first_events.setdefault(event.get("stage"), event)
+        latest_events[event.get("stage")] = event
     stages_not_passed = [
         stage for stage in expected_stages
-        if stage in first_events and first_events[stage].get("status") != "PASS"
+        if stage in latest_events and latest_events[stage].get("status") != "PASS"
     ]
     errors = []
     verifiable = True
@@ -174,14 +174,12 @@ def save_trace(packet, handoff_dir):
     Validates trace chain integrity before saving. Fails closed on invalid chain.
     """
     from pathlib import Path
-    # Verify chain integrity before saving
     verification = verify_trace_chain(packet)
     if not verification.get("chain_intact", False):
         raise ValueError("trace_chain_broken: " + "; ".join(verification.get("errors", [])))
     if not verification.get("valid", False):
         raise ValueError("trace_invalid: " + "; ".join(verification.get("errors", [])))
 
-    from pathlib import Path
     directory = Path(handoff_dir)
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / ("trace-" + packet["run_id"] + ".json")

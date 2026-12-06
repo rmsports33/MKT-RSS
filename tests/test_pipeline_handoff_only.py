@@ -92,6 +92,47 @@ def test_handoff_only_does_not_write_wp_even_when_flag_enabled(monkeypatch):
     assert calls == []
 
 
+def test_pipeline_records_review_receipts_without_approval(monkeypatch):
+    _dependencies(monkeypatch)
+    monkeypatch.setenv("CONEXO_RSS_DRAFT", "1")
+    out = pipeline_rss.processar_item(
+        {"titulo": "Android e agentes", "resumo": "Pesquisa", "link": URL,
+         "fonte": "Oficial", "editorial_brief": TEST_EDITORIAL_BRIEF},
+        handoff_only=True)
+    trace = out["editorial_trace"]
+    from mkt_flow_p0.editorial_trace import verify_trace_chain
+    assert verify_trace_chain(trace)["chain_intact"] is True
+    latest = {}
+    for event in trace["events"]:
+        latest[event["stage"]] = event
+    assert latest["factual_review"]["status"] in {"UNKNOWN", "FAIL"}
+    assert latest["style_review"]["status"] in {"NOT_RUN", "UNKNOWN", "FAIL"}
+    assert latest["seo_review"]["status"] in {"NOT_RUN", "UNKNOWN"}
+    for stage in ("factual_review", "style_review", "seo_review"):
+        assert latest[stage]["evidence_ref"].startswith("pipeline-review-sha256:")
+    assert trace["publication_authorized"] is False
+
+
+def test_pipeline_blocks_wordpress_write_on_broken_trace(monkeypatch):
+    calls = _dependencies(monkeypatch)
+    monkeypatch.setenv("CONEXO_RSS_DRAFT", "1")
+    from mkt_flow_p0.editorial_trace import make_trace as real_make_trace
+    def broken_make_trace(*args, **kwargs):
+        packet = real_make_trace(*args, **kwargs)
+        packet["events"][0]["status"] = "FAIL"
+        return packet
+    monkeypatch.setattr("mkt_flow_p0.editorial_trace.make_trace", broken_make_trace)
+    monkeypatch.setattr(pipeline_rss, "_append_review_results", lambda *_: None)
+    out = pipeline_rss.processar_item(
+        {"titulo": "Android e agentes", "resumo": "Pesquisa", "link": URL,
+         "fonte": "Oficial", "editorial_brief": TEST_EDITORIAL_BRIEF},
+        handoff_only=False)
+    assert out["acao"] == "falha"
+    assert out["motivo"].startswith("trace_chain_broken")
+    assert out["escreveu"] is False
+    assert calls == []
+
+
 def test_invalid_handoff_is_blocked_before_write(monkeypatch):
     calls = _dependencies(monkeypatch, invalid_handoff=True)
     monkeypatch.setenv("CONEXO_RSS_DRAFT", "1")

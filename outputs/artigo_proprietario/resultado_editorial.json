@@ -1,0 +1,33 @@
+{
+  "status": "BLOCKED",
+  "substance_status": "PASS",
+  "pendencias": [],
+  "blockers": [
+    "comprovante_ausente_ou_invalido:full_article",
+    "comprovante_ausente_ou_invalido:introduction_review",
+    "comprovante_ausente_ou_invalido:factual_review",
+    "comprovante_ausente_ou_invalido:source_review",
+    "comprovante_ausente_ou_invalido:image_license",
+    "comprovante_ausente_ou_invalido:independent_human_review",
+    "comprovante_ausente_ou_invalido:responsive_390",
+    "comprovante_ausente_ou_invalido:responsive_1440",
+    "comprovante_ausente_ou_invalido:wordpress_gate_test"
+  ],
+  "scores": {
+    "reader_need": 4,
+    "editorial_angle": 4,
+    "decision_support": 4,
+    "voice": 3,
+    "source_limits": 4
+  },
+  "content_sha256": "a4c3aec70ae201f0e6be200fbb2436132995eb7ed55f4c5dfadf64ec1b29c133",
+  "brief_sha256": "9e316591bee1938a6a47262a7ca09d3f0befa30914e2e80b4318170edc528678",
+  "review_id": "65a189a1-71c6-426c-992e-6d263decfcf1",
+  "reviewer": "Conexo Insight - revisao assistida (agente editorial)",
+  "fontes_count": 3,
+  "artigo_palavras": 1154,
+  "artigo_caracteres": 7470,
+  "publication_authorized": false,
+  "factual_approval": false,
+  "gate_v1_ready": false
+}

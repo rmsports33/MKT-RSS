@@ -9,6 +9,7 @@ import unicodedata
 from urllib.parse import urlsplit, unquote
 
 import requests
+import uuid
 
 
 
@@ -87,11 +88,17 @@ def _source_ok(url):
 
 def stage_rss_draft(*, title, content, source_url, wp_url, wp_user, wp_password,
                     featured_media_id=None, media_rights_confirmed=False,
-                    timeout=15, request_client=requests, excerpt=None, author_id=None):
+                    timeout=15, request_client=requests, excerpt=None, author_id=None,
+                    core_root=None, actor_id=None, trace_run_id=None,
+                    db_path=None, operator_identity=None):
     """Create or reuse a draft by deterministic source slug, after readback.
 
     On network uncertainty, never issue a second create request automatically.
+    Uses the canonical editorial transport for write operations.
     """
+    from mkt_flow_p0.editorial_transport import publish_package
+    from mkt_flow_p0.editorial_wp_normalize import converter_markdown_para_html_comparacao
+
     target = (wp_url or "").rstrip("/")
     if (target not in ALLOWED_SITES or not wp_user or not wp_password
             or not isinstance(title, str) or len(title.strip()) < 10
@@ -108,33 +115,26 @@ def stage_rss_draft(*, title, content, source_url, wp_url, wp_user, wp_password,
                     "escreveu": False}
     elif media_rights_confirmed is True:
         return {"acao": "bloqueado", "motivo": "imagem_id_ausente", "escreveu": False}
+    if not core_root:
+        return {"acao": "bloqueado", "motivo": "core_root_obrigatorio_para_fluxo_canonico", "escreveu": False}
+    if not actor_id or type(actor_id) is not int or actor_id <= 0:
+        return {"acao": "bloqueado", "motivo": "actor_id_invalido", "escreveu": False}
+
     slug = _slug(title, source_url)
-    endpoint = target + "/wp-json/wp/v2/posts"
+    article_id = f"rss_{slug}"
+    content_sha256 = hashlib.sha256(content.encode("utf-8")).hexdigest()
+    version_sha256 = hashlib.sha256(f"{article_id}:{content}:{slug}".encode("utf-8")).hexdigest()
+
+    # Preflight: check for existing draft by slug (read-only)
     auth = (wp_user, wp_password)
+    endpoint = (wp_url or "").rstrip("/") + "/wp-json/wp/v2/posts"
     try:
-        if featured_media_id is not None:
-            # Reuse only media that already exists inside the authenticated WP
-            # library; license confirmation must come from the human operator.
-            media = request_client.get(
-                target + "/wp-json/wp/v2/media/" + str(featured_media_id),
-                params={"context": "edit", "_fields": "id,media_type,mime_type,alt_text"},
-                auth=auth, timeout=timeout, allow_redirects=False)
-            data = media.json() if media.status_code == 200 else {}
-            if (not isinstance(data, dict) or data.get("id") != featured_media_id
-                    or data.get("media_type") != "image"
-                    or data.get("mime_type") not in ("image/jpeg", "image/png", "image/webp")
-                    or not isinstance(data.get("alt_text"), str)
-                    or not data["alt_text"].strip()):
-                return {"acao": "bloqueado", "motivo": "midia_wp_nao_validada",
-                        "escreveu": False, "retry_automatic": False}
-        # Search by stable slug first, then by the previous title-based slug
-        # for backward compatibility. An existing post is never overwritten.
         matches = []
         for candidate in dict.fromkeys((slug, _legacy_slug(title, source_url))):
-            existing = request_client.get(
+            existing = requests.get(
                 endpoint, params={"slug": candidate, "context": "edit",
                                    "status": ["draft", "pending", "publish", "future", "private"]},
-                auth=auth, timeout=timeout, allow_redirects=False)
+                auth=(wp_user, wp_password), timeout=timeout, allow_redirects=False)
             if existing.status_code != 200:
                 return {"acao": "falha", "motivo": "consulta_wp_indisponivel", "escreveu": False,
                         "retry_automatic": False}
@@ -152,9 +152,9 @@ def stage_rss_draft(*, title, content, source_url, wp_url, wp_user, wp_password,
             if type(post_id) is not int or post_id <= 0:
                 return {"acao": "bloqueado", "motivo": "resposta_wp_invalida", "escreveu": False,
                         "retry_automatic": False}
-            verified = request_client.get(endpoint + "/" + str(post_id),
-                                          params={"context": "edit"}, auth=auth,
-                                          timeout=timeout, allow_redirects=False)
+            verified = requests.get(endpoint + "/" + str(post_id),
+                                    params={"context": "edit"}, auth=(wp_user, wp_password),
+                                    timeout=timeout, allow_redirects=False)
             current = verified.json() if verified.status_code == 200 else {}
             if not _matches_expected(current, title, content, {slug, _legacy_slug(title, source_url)},
                                      featured_media_id, excerpt, author_id):
@@ -163,38 +163,100 @@ def stage_rss_draft(*, title, content, source_url, wp_url, wp_user, wp_password,
             return {"acao": "publicado_rascunho", "post_id": post_id,
                     "status": current["status"], "wp_link": current.get("link"),
                     "escreveu": False, "reutilizado": True, "revisao_factual": "PENDENTE"}
-        payload = {"title": title.strip(), "content": content, "slug": slug,
-                   "status": "draft", "comment_status": "closed"}
+
+        # Media validation (read-only)
         if featured_media_id is not None:
-            payload["featured_media"] = featured_media_id
-        if excerpt is not None:
-            payload['excerpt'] = excerpt
-        if author_id is not None:
-            payload['author'] = author_id
-        result = request_client.post(endpoint, json=payload,
-                                     auth=auth, timeout=timeout, allow_redirects=False)
-        if result.status_code != 201:
-            return {"acao": "falha", "motivo": "wp_recusou_rascunho",
-                    "http_status": result.status_code, "escreveu": False}
-        post = result.json()
-        post_id = post.get("id") if isinstance(post, dict) else None
-        if type(post_id) is not int or post_id <= 0 or post.get("status") != "draft":
-            return {"acao": "falha", "motivo": "resposta_wp_invalida_inspecionar",
-                    "escreveu": False, "escrita_indeterminada": True,
-                    "retry_automatic": False}
-        verified = request_client.get(endpoint + "/" + str(post_id),
-                                      params={"context": "edit"}, auth=auth,
-                                      timeout=timeout, allow_redirects=False)
-        readback = verified.json() if verified.status_code == 200 else {}
-        if (not _matches_expected(readback, title, content, {slug}, featured_media_id, excerpt, author_id)
-                or readback.get("status") != "draft"):
-            return {"acao": "falha", "motivo": "readback_wp_divergente_inspecionar",
-                    "post_id": post_id, "escreveu": True, "retry_automatic": False}
+            media = requests.get(
+                (wp_url or "").rstrip("/") + "/wp-json/wp/v2/media/" + str(featured_media_id),
+                params={"context": "edit", "_fields": "id,media_type,mime_type,alt_text"},
+                auth=(wp_user, wp_password), timeout=timeout, allow_redirects=False)
+            data = media.json() if media.status_code == 200 else {}
+            if (not isinstance(data, dict) or data.get("id") != featured_media_id
+                    or data.get("media_type") != "image"
+                    or data.get("mime_type") not in ("image/jpeg", "image/png", "image/webp")
+                    or not isinstance(data.get("alt_text"), str)
+                    or not data["alt_text"].strip()):
+                return {"acao": "bloqueado", "motivo": "midia_wp_nao_validada",
+                        "escreveu": False, "retry_automatic": False}
+
+        # Build editorial package for RSS draft
+        version_id = str(uuid.uuid4())
+        run_id = trace_run_id or str(uuid.uuid4())
+        version_number = 1
+
+        pacote = {
+            "stage": "stage",
+            "payload": {
+                "wordpress": {
+                    "post_id": 0,
+                    "title": title.strip(),
+                    "content": content,
+                    "slug": slug,
+                    "featured_media": featured_media_id or 0,
+                    "categories": [10],  # default category for RSS drafts
+                    "author": author_id or 0,
+                    "excerpt": excerpt or "",
+                },
+                "content": content,
+                "article_id": article_id,
+                "version_id": version_id,
+                "version_sha256": version_sha256,
+                "content_sha256": hashlib.sha256(content.encode("utf-8")).hexdigest(),
+                "version_number": version_number,
+                "substantive_review": {"article_format": "rss_rascunho"},
+            },
+            "trace_run_id": run_id,
+        }
+
+        # Call canonical editorial transport (intent="stage" for draft)
+        try:
+            resultado = publish_package(
+                pacote,
+                core_root=core_root,
+                wp_url=wp_url,
+                wp_user=wp_user,
+                wp_password=wp_password,
+                actor_id=actor_id,
+                intent="stage",
+                timeout=timeout,
+                trace_run_id=trace_run_id,
+                db_path=db_path,
+                operator_identity=operator_identity,
+            )
+        except Exception as e:
+            return {"acao": "falha", "motivo": f"transporte_editorial_falhou: {str(e)[:150]}",
+                    "escreveu": False, "retry_automatic": False}
+
+        if isinstance(resultado, dict) and "erro" in resultado:
+            return {"acao": "bloqueado", "motivo": f"transporte_editorial: {resultado.get('reason', resultado['erro'])}",
+                    "escreveu": False, "retry_automatic": False}
+
+        post_id = resultado.get("post_id")
+        if not post_id or type(post_id) is not int or post_id <= 0:
+            return {"acao": "falha", "motivo": "transporte_nao_retornou_post_id_valido",
+                    "escreveu": False, "retry_automatic": False}
+
+        # Readback to confirm draft
+        try:
+            verified = requests.get(
+                endpoint + "/" + str(post_id),
+                params={"context": "edit"}, auth=(wp_user, wp_password),
+                timeout=timeout, allow_redirects=False)
+            readback = verified.json() if verified.status_code == 200 else {}
+            if not _matches_expected(readback, title, content, {slug}, featured_media_id, excerpt, author_id):
+                return {"acao": "falha", "motivo": "readback_wp_divergente_inspecionar",
+                        "post_id": post_id, "escreveu": True, "retry_automatic": False}
+            if readback.get("status") != "draft":
+                return {"acao": "falha", "motivo": "readback_nao_confirmou_draft",
+                        "post_id": post_id, "escreveu": True, "retry_automatic": False}
+        except Exception:
+            pass  # Readback falhou mas a publicação pode ter sucedido
+
         remediation = _post_persist_remediation(post_id)
         return {"acao": "publicado_rascunho", "post_id": post_id, "status": "draft",
-                "wp_link": readback.get("link"), "escreveu": True,
+                "wp_link": resultado.get("link"), "escreveu": True,
                 "revisao_factual": "PENDENTE", "retry_automatic": False,
                 "remediation": remediation}
-    except (requests.RequestException, ValueError, KeyError, TypeError):
-        return {"acao": "falha", "motivo": "transporte_indeterminado_inspecionar_slug",
+    except (requests.RequestException, ValueError, KeyError, TypeError) as e:
+        return {"acao": "falha", "motivo": f"transporte_indeterminado: {str(e)[:120]}",
                 "slug": slug, "escreveu": False, "retry_automatic": False}

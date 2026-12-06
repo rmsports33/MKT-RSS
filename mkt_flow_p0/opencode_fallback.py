@@ -1,0 +1,176 @@
+"""Fallback de IA via OpenCode server local (opt-in, fail-closed).
+
+Motivo (04/12/2026): a cota diaria (TPD) da Groq gratuita esgota e para o fluxo
+editorial. O OpenCode server local expoe POST /api/experimental/generate/text
+com provedores de cota separada (ex.: nvidia). Este modulo e o transporte
+minimo desse fallback, ativado apenas com CONEXO_OPENCODE_FALLBACK=1.
+
+Regras herdadas do provider_budget:
+- nunca registra corpo de resposta, prompt ou segredo;
+- falha de provedor preserva o insumo e vira pendencia, nunca PASS;
+- erro sanitizado, sem corpo do provedor.
+
+O CLI `opencode api` cuida de descoberta do server e autenticacao; usamos
+subprocess com lista de argumentos para o quoting correto no Windows.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import os
+import subprocess
+from types import SimpleNamespace
+
+logger = logging.getLogger("mkt_flow_p0.opencode_fallback")
+
+ENDPOINT = "experimental.generate.text"
+MODELO_PADRAO = "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b"
+# Catalogos de provedores mudam; ModelNotFoundError troca para o proximo.
+# O nemotron-3.5-super passou na revisao estruturada (rubrica completa); o
+# glm-5.3-flash e rapido mas instavel no catalogo e fraco em JSON de rubrica.
+MODELOS_ALTERNATIVOS = (
+    "nvidia/z-ai/glm-5.3-flash",
+    "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b",
+    "nvidia/deepseek-ai/deepseek-v4.1-flash",
+    "nvidia/minimaxai/minimax-m3.1-flash",
+    "groq/qwen/qwen3.8-27b",
+)
+TIMEOUT_PADRAO = 180
+
+_VALORES_LIGADOS = frozenset({"1", "true", "yes", "on"})
+
+
+def fallback_ativo() -> bool:
+    """True apenas com ativacao explicita por variavel de ambiente."""
+    return os.getenv("CONEXO_OPENCODE_FALLBACK", "").strip().lower() in _VALORES_LIGADOS
+
+
+def modelos_candidatos() -> list[tuple[str, str]]:
+    """Lista (providerID, modelID): preferido do env primeiro, depois alternativos."""
+    refs = []
+    preferido = (os.getenv("OPENCODE_FALLBACK_MODEL", "") or MODELO_PADRAO).strip()
+    if "/" not in preferido:
+        preferido = MODELO_PADRAO
+    refs.append(preferido)
+    refs.extend(MODELOS_ALTERNATIVOS)
+    vistos, saida = set(), []
+    for ref in refs:
+        provider_id, model_id = ref.split("/", 1)
+        if ref in vistos:
+            continue
+        vistos.add(ref)
+        saida.append((provider_id, model_id))
+    return saida
+
+
+def modelo_fallback() -> tuple[str, str]:
+    """Primeiro (providerID, modelID) da lista de candidatos."""
+    return modelos_candidatos()[0]
+
+
+def _montar_prompt(messages) -> str:
+    """Concatena messages chat em um prompt de texto unico, sem inventar regras."""
+    partes = []
+    for m in messages or []:
+        papel = (m.get("role") or "").strip() if isinstance(m, dict) else ""
+        conteudo = (m.get("content") or "").strip() if isinstance(m, dict) else ""
+        if not conteudo:
+            continue
+        partes.append(f"### {papel or 'user'}\n{conteudo}")
+    return "\n\n".join(partes)
+
+
+class _RespostaShim:
+    """Compativel com o consumo existente: response.choices[0].message.content."""
+
+    def __init__(self, texto: str, prompt_tokens: int, completion_tokens: int):
+        self.choices = [SimpleNamespace(
+            message=SimpleNamespace(content=texto),
+            finish_reason="stop")]
+        self.usage = SimpleNamespace(
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
+            total_tokens=prompt_tokens + completion_tokens)
+
+
+def _tentar_modelo(provider_id, model_id, prompt, timeout):
+    """Uma tentativa. {"ok": texto} | {"modelo_ausente": True} | {"erro", "error_code"}.
+
+    Loga apenas a tag estruturada do erro (enum do servidor), nunca o corpo,
+    prompt ou segredo.
+    """
+    body = json.dumps({
+        "prompt": prompt,
+        "model": {"providerID": provider_id, "id": model_id},
+    }, ensure_ascii=False)
+    cmd = ["opencode", "api", ENDPOINT, "--data", body]
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True,
+                              timeout=max(30, int(timeout or TIMEOUT_PADRAO)),
+                              encoding="utf-8", errors="replace")
+    except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
+        return {"erro": "Fallback OpenCode indisponivel (execucao).",
+                "error_code": "PROVIDER_TIMEOUT"}
+    saida = (proc.stdout or "").strip()
+    if proc.returncode != 0 or not saida:
+        _tag = ""
+        try:
+            bruto = saida or (proc.stderr or "")
+            ini, fim = bruto.find("{"), bruto.rfind("}")
+            if 0 <= ini < fim:
+                _tag = str(json.loads(bruto[ini:fim + 1]).get("_tag", ""))
+        except (ValueError, AttributeError):
+            _tag = ""
+        logger.warning("Fallback CLI falhou: rc=%s tag=%s", proc.returncode, _tag)
+        if os.getenv("CONEXO_DEBUG_FALLBACK") == "1":
+            logger.warning("Fallback CLI stdout[0:500]: %r", saida[:500])
+            logger.warning("Fallback CLI stderr[0:500]: %r", (proc.stderr or "")[:500])
+        if _tag == "ModelNotFoundError":
+            return {"modelo_ausente": True}
+        return {"erro": "Fallback OpenCode falhou (execucao do CLI).",
+                "error_code": "PROVIDER_EXCEPTION"}
+    try:
+        dados = json.loads(saida)
+    except (ValueError, TypeError):
+        logger.warning("Fallback CLI: resposta nao-JSON.")
+        if os.getenv("CONEXO_DEBUG_FALLBACK") == "1":
+            logger.warning("Fallback CLI saida[0:500]: %r", saida[:500])
+        return {"erro": "Fallback OpenCode: resposta invalida do CLI.",
+                "error_code": "RESPONSE_INVALID_JSON"}
+    texto = ((dados.get("data") or {}).get("text") or "")
+    if not texto.strip():
+        return {"erro": "Fallback OpenCode: resposta vazia do modelo.",
+                "error_code": "RESPONSE_INVALID_JSON"}
+    return {"ok": texto}
+
+
+def chamar_via_opencode(*, messages, max_tokens=0, timeout=TIMEOUT_PADRAO,
+                        modelo=None, budget=None):
+    """Geracao via OpenCode server com cascata de modelos.
+
+    Catalogos mudam: ModelNotFoundError tenta o proximo candidato; outros
+    erros param no primeiro falha (o erro original da Groq e preservado pelo
+    chamador). Tokens do fallback NAO entram no budget local: a janela TPM
+    protege a quota da Groq, e o gasto aqui e de outro provedor.
+    """
+    prompt = _montar_prompt(messages)
+    if not prompt.strip():
+        return {"erro": "Fallback OpenCode: mensagens vazias.", "error_code": "PROVIDER_REQUEST"}
+    candidatos = [tuple(modelo)] if modelo else modelos_candidatos()
+    ultimo = None
+    for provider_id, model_id in candidatos:
+        resultado = _tentar_modelo(provider_id, model_id, prompt, timeout)
+        if resultado.get("modelo_ausente"):
+            logger.warning("Fallback: modelo ausente no catalogo (%s); proximo candidato.",
+                           model_id)
+            ultimo = {"erro": "Fallback OpenCode: modelos indisponiveis no catalogo.",
+                      "error_code": "PROVIDER_REQUEST"}
+            continue
+        if "ok" in resultado:
+            texto = resultado["ok"]
+            return {"response": _RespostaShim(texto, max(1, len(prompt) // 4),
+                                              max(1, len(texto) // 4))}
+        ultimo = resultado
+        break
+    return ultimo or {"erro": "Fallback OpenCode falhou.",
+                      "error_code": "PROVIDER_EXCEPTION"}
