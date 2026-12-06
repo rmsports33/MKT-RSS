@@ -12,6 +12,8 @@ from unittest.mock import patch
 import pytest
 
 import pipeline_rss as P
+from mkt_flow_p0.editorial_identity import criar_handoff_chatgpt
+from mkt_flow_p0.editorial_development import ReviewProviderFailure
 
 
 TEST_EDITORIAL_BRIEF = {
@@ -73,8 +75,23 @@ def fluxo_mockado(monkeypatch, tmp_path, gate_resultado=None):
 
         mocks.keywords = stack.enter_context(patch(
             "mkt_flow_p0.seo.enriquecer_com_keywords", return_value=["kw"]))
+
+        # O pipeline atual exige handoff editorial versionado antes de qualquer
+        # escrita (clausula pétrea). Construímos pela funcao canonica, sem API.
+        def _reescrever_com_handoff(*args, **kwargs):
+            rw = dict(RW)
+            rw["editorial_handoff"] = criar_handoff_chatgpt(
+                rw, url_fonte="https://example.com/n", fonte_nome=ITEM["fonte"],
+                editorial_brief=TEST_EDITORIAL_BRIEF)
+            return rw
+
         mocks.rewrite = stack.enter_context(patch(
-            "mkt_flow_p0.rewriter.reescrever_materia", return_value=dict(RW)))
+            "mkt_flow_p0.rewriter.reescrever_materia",
+            side_effect=_reescrever_com_handoff))
+        # Revisao assistida nao deve chamar provedor pago neste teste offline.
+        stack.enter_context(patch(
+            "mkt_flow_p0.editorial_development.review_with_provider",
+            side_effect=ReviewProviderFailure(code="CLIENT_UNAVAILABLE")))
         stack.enter_context(patch(
             "mkt_flow_p0.wp_publisher.garantir_categoria", return_value=1))
         stack.enter_context(patch(
