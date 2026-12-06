@@ -4,6 +4,7 @@ import hashlib
 import html
 import json
 import re
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -12,6 +13,17 @@ from mkt_flow_p0.seo import validar_artigo_wordpress
 from mkt_flow_p0.seo_contract_native import contrato_seo_nativo, contrato_seo_staging_wordpress
 from mkt_flow_p0.editorial_package_handoff import vincular_seo_antes_da_revisao
 from mkt_flow_p0.adaptador_contrato_editorial import normalizar_snapshot_editorial, avaliar_snapshot_editorial
+from mkt_flow_p0.editorial_versioning import (
+    SCHEMA as VERSION_SCHEMA,
+    calcular_content_sha256,
+    calcular_version_sha256,
+    classificar_registro,
+    gerar_run_id,
+    gerar_version_id,
+    LEGACY_UNLINKED,
+    verificar_conteudo_inalterado,
+    validar_versao,
+)
 
 MAX_BYTES = 1024 * 1024
 VALID_STATES = {"aguardando_revisao", "revisado"}
@@ -207,6 +219,65 @@ def processar(metadata_file, markdown_file, output_dir, editorial_package_file=N
     fontes_sem_vinculo = [i for i in range(len(article["sources"]))
                          if not any(article["sources"][i]["url"] == src.get("url")
                                     for src in fontes_can.values())]
+    # Versioning: incorporar hashes de conteúdo e versão ao manifesto offline.
+    # Registros sem campos de versão são classificados como LEGACY_UNLINKED
+    # sem inventar versionamento retroativo.
+    artigo_version_id = article.get("version_id")
+    artigo_version_number = article.get("version_number")
+    artigo_parent_version_id = article.get("parent_version_id")
+    artigo_parent_version_sha256 = article.get("parent_version_sha256")
+    artigo_version_sha256 = article.get("version_sha256")
+    artigo_run_id = article.get("run_id")
+    artigo_created_at = article.get("created_at")
+    artigo_content_sha256 = article.get("content_sha256")
+
+    versioning_classification = None
+    if artigo_version_id is not None:
+        # Registro com versionamento: validar integridade antes de aceitar
+        versao_para_validar = {
+            "schema": VERSION_SCHEMA,
+            "version_id": artigo_version_id,
+            "version_number": artigo_version_number,
+            "article_id": article["article_id"],
+            "parent_version_id": artigo_parent_version_id,
+            "parent_version_sha256": artigo_parent_version_sha256,
+            "content_sha256": artigo_content_sha256,
+            "version_sha256": artigo_version_sha256,
+            "run_id": artigo_run_id,
+            "created_at": artigo_created_at,
+            "metadata": {k: v for k, v in article.items()
+                         if k not in ("version_id", "version_number", "parent_version_id",
+                                      "parent_version_sha256", "content_sha256",
+                                      "version_sha256", "run_id", "created_at")},
+            "content": markdown,
+        }
+        # version_sha256 pode não estar no metadata (está no nível superior do handoff).
+        # Quando ausente, validamos apenas campos estruturais e content_sha256.
+        if artigo_version_sha256 is not None:
+            relatorio_versao = validar_versao(versao_para_validar)
+            if not relatorio_versao["valid"]:
+                raise ValueError("VERSAO_INTEGRIDADE_INVALIDA: " + ",".join(relatorio_versao["errors"]))
+        if not verificar_conteudo_inalterado(versao_para_validar):
+            raise ValueError("CONTEUDO_VERSIONADO_ALTERADO")
+    else:
+        # Registro histórico sem vínculo de versão: classificar como legado
+        classificacao = classificar_registro(article)
+        versioning_classification = classificacao if classificacao == LEGACY_UNLINKED else LEGACY_UNLINKED
+        # Não inventar versionamento retroativo: gerar apenas rastreamento de conteúdo
+        artigo_content_sha256 = calcular_content_sha256(markdown)
+        artigo_version_id = None
+        artigo_version_number = None
+        artigo_parent_version_id = None
+        artigo_parent_version_sha256 = None
+        artigo_version_sha256 = None
+        artigo_run_id = None
+        artigo_created_at = None
+
+    # content_sha256 do manifesto: hash do Markdown canônico (mesmo critério do versioning)
+    content_sha256_atual = calcular_content_sha256(markdown)
+    if artigo_content_sha256 is not None and artigo_content_sha256 != content_sha256_atual:
+        raise ValueError("CONTENT_SHA256_DIVERGENTE")
+
     manifest = {"article_id": article["article_id"], "status": "aguardando_revisao",
                 "aprovacao_publicacao": False, "contrato_editorial": contract_check,
                 "rastreabilidade_claims": rastreio,
@@ -217,7 +288,15 @@ def processar(metadata_file, markdown_file, output_dir, editorial_package_file=N
                 "seo_preflight": seo_preflight,
                 "seo_native_contract": contrato_seo_nativo(article),
                 "seo_wp_staging": contrato_seo_staging_wordpress(contrato_seo_nativo(article)),
-                "content_sha256": hashlib.sha256((json.dumps(article, sort_keys=True, ensure_ascii=False) + "\\n" + markdown).encode("utf-8")).hexdigest(),
+                "content_sha256": content_sha256_atual,
+                "version_id": artigo_version_id,
+                "version_number": artigo_version_number,
+                "parent_version_id": artigo_parent_version_id,
+                "parent_version_sha256": artigo_parent_version_sha256,
+                "version_sha256": artigo_version_sha256,
+                "run_id": artigo_run_id,
+                "created_at": artigo_created_at,
+                "versioning_classification": versioning_classification,
                 "seo": article["seo"], "source_count": len(article["sources"])}
     if editorial_package_file is not None:
         # The ChatGPT-first preview only prepares a NEW review version. It

@@ -18,6 +18,14 @@ PACKAGE = {
         "article_id": "wp:9769",
         "content": CONTENT,
         "wordpress": {"post_id": POST_ID},
+        "origin": {
+            "system": "MKT-RSS",
+            "source_url": "https://conexotech.com.br/feed/test",
+            "producer": "mkt_rss",
+            "kind": "RSS_LIVE",
+            "evidence": {"generation_status": "PASS",
+                         "content_sha256": hashlib.sha256(CONTENT.encode("utf-8")).hexdigest()}
+        },
     },
     "review_certificate": {"synthetic": True},
 }

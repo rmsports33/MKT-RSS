@@ -128,93 +128,116 @@ def test_legado_mantem_forca_draft_quando_validacao_nao_e_pass():
 
 def test_publicar_pagina_cria_apenas_rascunho():
     with patch("mkt_flow_p0.wp_publisher.requests.get") as busca, \
-         patch("mkt_flow_p0.wp_publisher.requests.post") as post:
+         patch("mkt_flow_p0.editorial_transport.publish_package") as pub_pkg:
         busca.return_value = _Resposta(200, [])
-        post.return_value = _Resposta(201, {"id": 9, "link": "l", "status": "draft"})
-        result = W.publicar_pagina("Titulo", "<p>c</p>", "slug-x", "https://exemplo.com.br", "u", "p")
+        pub_pkg.return_value = {"post_id": 9, "link": "l", "status": "draft", "acao": "staged_for_theme_review"}
+        result = W.publicar_pagina("Titulo", "<p>c</p>", "slug-x", "https://exemplo.com.br", "u", "p",
+                                   core_root="/fake/core", actor_id=4)
     assert result["page_id"] == 9
-    assert post.call_args[0][0] == "https://exemplo.com.br/wp-json/wp/v2/pages"
-    assert post.call_args.kwargs["json"]["status"] == "draft"
+    # Verifica que publish_package foi chamado com intent="stage"
+    assert pub_pkg.called
+    args, kwargs = pub_pkg.call_args
+    assert kwargs.get("intent") == "stage"
 
 
 def test_publicar_pagina_preflight_inclui_rascunhos_na_busca():
     with patch("mkt_flow_p0.wp_publisher.requests.get") as busca, \
-         patch("mkt_flow_p0.wp_publisher.requests.post") as post:
-        busca.return_value = _Resposta(200, [{"id": 9, "status": "draft"}])
-        post.return_value = _Resposta(200, {"id": 9, "link": "l", "status": "draft"})
-        result = W.publicar_pagina("Titulo", "<p>c</p>", "slug-x", "https://exemplo.com.br", "u", "p")
+         patch("mkt_flow_p0.editorial_transport.publish_package") as pub_pkg:
+        # Preflight returns existing draft
+        # publish_package returns success
+        # Readback returns draft
+        busca.side_effect = [
+            _Resposta(200, [{"id": 9, "status": "draft"}]),  # preflight
+            _Resposta(200, {"id": 9, "status": "draft", "link": "l"}),  # readback
+        ]
+        pub_pkg.return_value = {"post_id": 9, "link": "l", "status": "draft", "acao": "staged_for_theme_review"}
+        result = W.publicar_pagina("Titulo", "<p>c</p>", "slug-x", "https://exemplo.com.br", "u", "p",
+                                   core_root="/fake/core", actor_id=4)
     assert result["page_id"] == 9
     assert result["atualizada"] is True
-    assert busca.call_args.kwargs["params"] == {
+    # Check first call (preflight) has correct params
+    assert busca.call_args_list[0].kwargs["params"] == {
         "slug": "slug-x", "status": "any", "context": "edit"
     }
-    assert post.call_args[0][0].endswith("/wp/v2/pages/9")
+    assert pub_pkg.called
 
 
 def test_publicar_pagina_recusa_slug_vazio_sem_rede():
     with patch("mkt_flow_p0.wp_publisher.requests.get") as busca, \
-         patch("mkt_flow_p0.wp_publisher.requests.post") as post:
-        result = W.publicar_pagina("Titulo", "<p>c</p>", "", "https://exemplo.com.br", "u", "p")
+         patch("mkt_flow_p0.editorial_transport.publish_package") as pub_pkg:
+        result = W.publicar_pagina("Titulo", "<p>c</p>", "", "https://exemplo.com.br", "u", "p",
+                                   core_root="/fake/core", actor_id=4)
     assert "slug" in result["erro"]
-    busca.assert_not_called()
-    post.assert_not_called()
+    pub_pkg.assert_not_called()
 
 
 def test_publicar_pagina_recusa_slug_ambiguo_sem_post():
     with patch("mkt_flow_p0.wp_publisher.requests.get") as busca, \
-         patch("mkt_flow_p0.wp_publisher.requests.post") as post:
+         patch("mkt_flow_p0.editorial_transport.publish_package") as pub_pkg:
         busca.return_value = _Resposta(200, [
             {"id": 9, "status": "draft"}, {"id": 10, "status": "publish"}
         ])
-        result = W.publicar_pagina("Titulo", "<p>c</p>", "slug-x", "https://exemplo.com.br", "u", "p")
+        result = W.publicar_pagina("Titulo", "<p>c</p>", "slug-x", "https://exemplo.com.br", "u", "p",
+                                   core_root="/fake/core", actor_id=4)
     assert "ambiguo" in result["erro"]
-    post.assert_not_called()
+    pub_pkg.assert_not_called()
 
 
 def test_publicar_pagina_preflight_nao_lista_recusa_escrita():
     with patch("mkt_flow_p0.wp_publisher.requests.get") as busca, \
-         patch("mkt_flow_p0.wp_publisher.requests.post") as post:
+         patch("mkt_flow_p0.editorial_transport.publish_package") as pub_pkg:
         busca.return_value = _Resposta(200, {"id": 9})
-        result = W.publicar_pagina("Titulo", "<p>c</p>", "slug-x", "https://exemplo.com.br", "u", "p")
+        result = W.publicar_pagina("Titulo", "<p>c</p>", "slug-x", "https://exemplo.com.br", "u", "p",
+                                   core_root="/fake/core", actor_id=4)
     assert "formato invalido" in result["erro"]
-    post.assert_not_called()
+    pub_pkg.assert_not_called()
 
 
 def test_publicar_pagina_preflight_item_invalido_sem_post():
     with patch("mkt_flow_p0.wp_publisher.requests.get") as busca, \
-         patch("mkt_flow_p0.wp_publisher.requests.post") as post:
+         patch("mkt_flow_p0.editorial_transport.publish_package") as pub_pkg:
         busca.return_value = _Resposta(200, ["pagina-invalida"])
-        result = W.publicar_pagina("Titulo", "<p>c</p>", "slug-x", "https://exemplo.com.br", "u", "p")
+        result = W.publicar_pagina("Titulo", "<p>c</p>", "slug-x", "https://exemplo.com.br", "u", "p",
+                                   core_root="/fake/core", actor_id=4)
     assert "entrada invalida" in result["erro"]
-    post.assert_not_called()
+    pub_pkg.assert_not_called()
 
 
 def test_publicar_pagina_preflight_403_sem_post():
     with patch("mkt_flow_p0.wp_publisher.requests.get") as busca, \
-         patch("mkt_flow_p0.wp_publisher.requests.post") as post:
+         patch("mkt_flow_p0.editorial_transport.publish_package") as pub_pkg:
         busca.return_value = _Resposta(403, {})
-        result = W.publicar_pagina("Titulo", "<p>c</p>", "slug-x", "https://exemplo.com.br", "u", "p")
+        result = W.publicar_pagina("Titulo", "<p>c</p>", "slug-x", "https://exemplo.com.br", "u", "p",
+                                   core_root="/fake/core", actor_id=4)
     assert "preflight" in result["erro"]
-    post.assert_not_called()
+    pub_pkg.assert_not_called()
 
 
 def test_publicar_pagina_rejeita_resposta_publicada():
     with patch("mkt_flow_p0.wp_publisher.requests.get") as busca, \
-         patch("mkt_flow_p0.wp_publisher.requests.post") as post:
-        busca.return_value = _Resposta(200, [])
-        post.return_value = _Resposta(201, {"id": 9, "status": "publish"})
-        result = W.publicar_pagina("Titulo", "<p>c</p>", "slug-x", "https://exemplo.com.br", "u", "p")
+         patch("mkt_flow_p0.editorial_transport.publish_package") as pub_pkg:
+        # Preflight: no existing page
+        # publish_package: returns success with post_id=9
+        # Readback: returns published page (should be rejected)
+        busca.side_effect = [
+            _Resposta(200, []),  # preflight
+            _Resposta(200, {"id": 9, "status": "publish", "link": "l"}),  # readback - published!
+        ]
+        pub_pkg.return_value = {"post_id": 9, "link": "l", "status": "draft", "acao": "staged_for_theme_review"}
+        result = W.publicar_pagina("Titulo", "<p>c</p>", "slug-x", "https://exemplo.com.br", "u", "p",
+                                   core_root="/fake/core", actor_id=4)
     assert result["page_id"] == 9
     assert "erro" in result
 
 
 def test_publicar_pagina_recusa_alterar_publicada_sem_post():
     with patch("mkt_flow_p0.wp_publisher.requests.get") as busca, \
-         patch("mkt_flow_p0.wp_publisher.requests.post") as post:
+         patch("mkt_flow_p0.editorial_transport.publish_package") as pub_pkg:
         busca.return_value = _Resposta(200, [{"id": 9, "status": "publish"}])
-        result = W.publicar_pagina("Titulo", "<p>c</p>", "slug-x", "https://exemplo.com.br", "u", "p")
+        result = W.publicar_pagina("Titulo", "<p>c</p>", "slug-x", "https://exemplo.com.br", "u", "p",
+                                   core_root="/fake/core", actor_id=4)
     assert "publicada" in result["erro"]
-    post.assert_not_called()
+    pub_pkg.assert_not_called()
 
 
 # --- 3. FALHAS ---------------------------------------------------------------

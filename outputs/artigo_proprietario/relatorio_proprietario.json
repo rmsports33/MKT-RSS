@@ -1,0 +1,153 @@
+{
+  "titulo_artigo": "Internet via satelite no Brasil: Hughes lança FleetLink para rivalizar com Starlink, e Vivo ja tem 10 milhoes conectados pelo celular",
+  "slug": "internet-via-satelite-brasil-hughes-fleetlink-starlink-vivo",
+  "genero": "analise",
+  "autor_texto": "Agente editorial (MKT-RSS)",
+  "revisor_responsavel": "Reinaldo Mendes (responsavel editorial humano)",
+  "gerado_em": "2026-12-03T21:38:13.668850+00:00",
+  "conteudo_hash_sha256": "a4c3aec70ae201f0e6be200fbb2436132995eb7ed55f4c5dfadf64ec1b29c133",
+  "briefing_hash_sha256": "9e316591bee1938a6a47262a7ca09d3f0befa30914e2e80b4318170edc528678",
+  "review_id": "65a189a1-71c6-426c-992e-6d263decfcf1",
+  "revisor_da_substancia": "Conexo Insight - revisao assistida (agente editorial)",
+  "metodo_revisao": "assisted",
+  "artigo": {
+    "caminho": "C:\\Users\\LIVE2PC\\Documents\\GitHub\\MKT-RSS\\outputs\\artigo_proprietario\\artigo.md",
+    "caracteres": 7470,
+    "palavras_aproximadas": 1154
+  },
+  "briefing": {
+    "caminho": "C:\\Users\\LIVE2PC\\Documents\\GitHub\\MKT-RSS\\outputs\\artigo_proprietario\\briefing.json",
+    "leitor": "profissionais e leitores interessados em tecnologia, telecomunicações e conectividade no Brasil que precisam entender o impacto da chegada de novos players de internet via satélite para uso corporativo e em movimento.",
+    "necessidade": "compreender o que muda com a entrada da Hughes do Brasil no mercado de conectividade via satélite em movimento (FleetLink), como isso se compara ao que a Starlink e a Vivo já oferecem, e quais são as implicações práticas para empresas e para o setor de telecom no Brasil.",
+    "recorte": "a disputa por conectividade via satélite no Brasil entra em uma nova fase: não é mais apenas banda larga fixa residencial, mas conectividade em movimento para frotas, veículos e operações críticas, com múltiplos players disputando o mesmo espaço.",
+    "contribuicao": "reunir e confrontar os fatos apurados sobre o lançamento do FleetLink da Hughes, o Vivo Satélite (D2D com Starlink) e o crescimento da Starlink em banda larga fixa no Brasil, sem inventar preços, velocidades ou planos comerciais que ainda não foram divulgados.",
+    "limites": "não há divulgação oficial de velocidades, preços ou planos comerciais do FleetLink; não é confirmado se a Hughes opera própria constelação de satélites LEO ou usa infraestrutura de terceiros; dados de mercado da Anatel ainda podem ser revisados."
+  },
+  "fontes": [
+    {
+      "id": "src-1",
+      "publisher": "Canaltech",
+      "checked_at": "2026-12-03T21:33:17.168445+00:00",
+      "kind": "secundaria",
+      "url": "https://canaltech.com.br/telecom/starlink-ganha-rival-no-brasil-com-internet-que-funciona-ate-na-estrada/",
+      "titulo": "Starlink ganha rival no Brasil com internet que funciona até na estrada"
+    },
+    {
+      "id": "src-2",
+      "publisher": "Teletime",
+      "checked_at": "2026-12-03T21:33:17.168445+00:00",
+      "kind": "primaria",
+      "url": "https://teletime.com.br/11/11/2026/vivo-d2d-starlink/",
+      "titulo": "Vivo: mais de 10 milhões de clientes já usaram D2D em rede da Starlink"
+    },
+    {
+      "id": "src-3",
+      "publisher": "Teletime",
+      "checked_at": "2026-12-03T21:33:17.168445+00:00",
+      "kind": "primaria",
+      "url": "https://teletime.com.br/02/12/2026/banda-larga-outubro-claro-starlink/",
+      "titulo": "Banda larga: Claro ultrapassa 12 milhões de acessos e Starlink bate 1 milhão"
+    }
+  ],
+  "revisao_substantiva": {
+    "status": "PASS",
+    "scores": {
+      "reader_need": 4,
+      "editorial_angle": 4,
+      "decision_support": 4,
+      "voice": 3,
+      "source_limits": 4
+    },
+    "pendencias": [],
+    "review_valido": true
+  },
+  "recebimentos_pendentes": {
+    "full_article": {
+      "descricao": "Revisao do artigo completo (estrutura, argumento, tom)",
+      "campo": "status",
+      "valor_esperado": "approved",
+      "observacao": "Revisao substantiva assistida ja esta PASS. Pendente: revisao humana independente do texto completo."
+    },
+    "introduction_review": {
+      "descricao": "Revisao da introducao/abertura do artigo",
+      "campo": "status",
+      "valor_esperado": "approved",
+      "observacao": "Verificar se a abertura apresenta problema/tensao concreta sem introducao generica."
+    },
+    "factual_review": {
+      "descricao": "Verificacao factual de cada alegacao contra as fontes",
+      "campo": "status",
+      "valor_esperado": "approved",
+      "observacao": "Todas as alegacoes estao vinculadas a fontes. Pendente: verificacao humana independente."
+    },
+    "source_review": {
+      "descricao": "Revisao de fontes consultadas",
+      "campo": "status",
+      "valor_esperado": "approved",
+      "observacao": "3 fontes: Canaltech (01/12/2026), Teletime (11/11/2026), Teletime (02/12/2026)."
+    },
+    "image_license": {
+      "descricao": "Licenca de imagem de capa",
+      "campo": "status",
+      "valor_esperado": "approved",
+      "observacao": "Nenhuma imagem foi selecionada para este artigo. Pendente: selecionar imagem com direitos verificados ou publicar sem imagem de capa."
+    },
+    "independent_human_review": {
+      "descricao": "Revisao humana independente (nao o autor do texto)",
+      "campo": "status",
+      "valor_esperado": "approved",
+      "observacao": "O texto foi escrito por agente editorial. Revisao humana independente e obrigatoria antes de qualquer publicacao."
+    },
+    "responsive_390": {
+      "descricao": "Revisao visual em mobile (390px)",
+      "campo": "status",
+      "valor_esperado": "approved",
+      "observacao": "Somente apos criar o rascunho no WordPress e renderizar o tema."
+    },
+    "responsive_1440": {
+      "descricao": "Revisao visual em desktop (1440px)",
+      "campo": "status",
+      "valor_esperado": "approved",
+      "observacao": "Somente apos criar o rascunho no WordPress e renderizar o tema."
+    },
+    "wordpress_gate_test": {
+      "descricao": "Teste do gate WordPress no rascunho criado",
+      "campo": "status",
+      "valor_esperado": "approved",
+      "observacao": "Somente apos criar o rascunho no WordPress."
+    }
+  },
+  "estado_gate_v1": {
+    "gate_v1_tecnico_pronto": true,
+    "recebimentos_humanos_completos": false,
+    "publicacao_autorizada": false,
+    "aprovacao_factual": false,
+    "bloqueios": [
+      "comprovante_ausente_ou_invalido:full_article",
+      "comprovante_ausente_ou_invalido:introduction_review",
+      "comprovante_ausente_ou_invalido:factual_review",
+      "comprovante_ausente_ou_invalido:source_review",
+      "comprovante_ausente_ou_invalido:image_license",
+      "comprovante_ausente_ou_invalido:independent_human_review",
+      "comprovante_ausente_ou_invalido:responsive_390",
+      "comprovante_ausente_ou_invalido:responsive_1440",
+      "comprovante_ausente_ou_invalido:wordpress_gate_test"
+    ]
+  },
+  "decisao_proprietario": {
+    "opcoes": [
+      "aprovar",
+      "solicitar_correcoes",
+      "rejeitar"
+    ],
+    "campo_decisao": "pendente",
+    "observacao": "Nenhuma aprovacao humana foi registrada. O proprietario deve analisar o artigo e preencher os recebimentos pendentes antes de qualquer publicacao."
+  },
+  "restricoes_observadas": [
+    "Nenhum teste, preco, entrevista ou experiencia pessoal foi inventado.",
+    "Todas as alegacoes estao vinculadas a fontes identificadas.",
+    "Velocidades, precos e planos comerciais do FleetLink nao foram divulgados e nao foram inventados no texto.",
+    "Nenhuma imagem de capa foi selecionada (pendente de direitos verificados).",
+    "O rascunho no WordPress nao sera criado ate que o proprietario aprove o artigo."
+  ]
+}

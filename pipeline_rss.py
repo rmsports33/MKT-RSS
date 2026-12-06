@@ -69,6 +69,28 @@ def classificar_resultado_wp(resultado: dict) -> str:
     return "falha"
 
 
+def _diagnostic_ref(payload) -> str:
+    """Stable, private diagnostic reference; never contains article text."""
+    encoded = json.dumps(payload, sort_keys=True, ensure_ascii=False,
+                         separators=(",", ":")).encode("utf-8")
+    return "pipeline-review-sha256:" + hashlib.sha256(encoded).hexdigest()
+
+
+def _append_review_results(trace: dict, review_results: dict) -> None:
+    """Append actual review diagnostics without implying editorial approval."""
+    from mkt_flow_p0.editorial_trace import append_trace_event
+    for stage, result in review_results.items():
+        event = {
+            "stage": stage,
+            "module_id": "mkt-rss.pipeline-review",
+            "module_version": "pipeline-review/1",
+            "status": result["status"],
+        }
+        if result.get("evidence_ref"):
+            event["evidence_ref"] = result["evidence_ref"]
+        append_trace_event(trace, event)
+
+
 # M04.16D — gate de valor no pipeline. Ativação explícita e desligada por
 # padrão: sem GATE_PUBLICACAO_ENABLED o fluxo é idêntico ao anterior.
 _GATE_PUBLICACAO_ENV = "GATE_PUBLICACAO_ENABLED"
@@ -374,8 +396,53 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
     # Build provenance from the observed Groq response, not from an
     # imagined editorial approval. Full output gets its own content hash.
     from mkt_flow_p0.editorial_trace import make_trace, verify_trace_chain
+    factual_verdicts = (
+        auditoria_pos_ia.get("veredito"),
+        auditoria_evidencias.get("veredito"),
+        auditoria_lastro.get("veredito"),
+        auditoria_cobertura.get("veredito"),
+    )
+    factual_status = ("FAIL" if any(
+        verdict in {"BLOQUEADO", "REVISAO_SEMANTICA_PENDENTE"}
+        for verdict in factual_verdicts
+    ) else "UNKNOWN")
+    if review_diagnostic in {"HANDOFF_INVALID", "PROVIDER_REVIEW_FAILED",
+                             "REVIEW_ATTACHMENT_FAILED", "REVIEW_CONTENT_INVALID"}:
+        style_status = "FAIL"
+    elif review_diagnostic in {"NOT_RUN_NO_BRIEF", "NOT_RUN_NO_VALID_HANDOFF"}:
+        style_status = "NOT_RUN"
+    else:
+        style_status = "UNKNOWN"
+    seo_candidate = {}
+    if isinstance(rw.get("editorial_handoff"), dict):
+        seo_candidate = rw["editorial_handoff"].get("metadata", {}).get("seo", {})
+        if not isinstance(seo_candidate, dict):
+            seo_candidate = {}
+    review_results = {
+        "factual_review": {
+            "status": factual_status,
+            "evidence_ref": _diagnostic_ref({
+                "auditoria_pos_ia": auditoria_pos_ia,
+                "auditoria_evidencias": auditoria_evidencias,
+                "auditoria_lastro": auditoria_lastro,
+                "auditoria_cobertura": auditoria_cobertura,
+            }),
+        },
+        "style_review": {
+            "status": style_status,
+            "evidence_ref": _diagnostic_ref({
+                "review_diagnostic": review_diagnostic,
+                "assessment": assessment,
+            }),
+        },
+        "seo_review": {
+            "status": "NOT_RUN" if not seo_candidate else "UNKNOWN",
+            "evidence_ref": _diagnostic_ref(seo_candidate),
+        },
+    }
     trace = make_trace(url_fonte, texto_final, generated=rw,
                        readiness=qualidade_editorial)
+    _append_review_results(trace, review_results)
     # Validate trace chain integrity immediately after creation
     trace_verification = verify_trace_chain(trace)
     if not trace_verification.get("chain_intact", False):
@@ -404,9 +471,18 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
             "auditoria_lastro": auditoria_lastro,
             "auditoria_cobertura": auditoria_cobertura,
         }
-    if os.environ.get("CONEXO_RSS_DRAFT") == "1" or os.environ.get("CONEXO_RSS_DRAFT_STAGING") == "1":
+    wp_credenciais = bool(
+        os.environ.get("WP_URL")
+        and os.environ.get("WP_USER")
+        and os.environ.get("WP_APP_PASSWORD")
+    )
+    if (os.environ.get("CONEXO_RSS_DRAFT") == "1"
+            or os.environ.get("CONEXO_RSS_DRAFT_STAGING") == "1"
+            or (wp_credenciais and not handoff_only)):
         # Drafts must carry the same verified, still-unapproved editorial
         # handoff as the no-write pipeline. No silent bypass on missing data.
+        # Quando credenciais WP estao disponiveis, o artigo vai como rascunho
+        # (draft) para revisao humana supervisionada — nunca publica automatico.
         handoff = rw.get("editorial_handoff")
         if not isinstance(handoff, dict):
             return {"acao": "falha", "motivo": "handoff_editorial_ausente",
@@ -434,6 +510,7 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
                 wp_password=os.environ.get("WP_APP_PASSWORD", ""),
                 featured_media_id=featured_media_id,
                 media_rights_confirmed=media_rights_confirmed,
+                core_root=core_root, actor_id=actor_id,
             )
         # Vínculo auxiliar somente após readback positivo pelo adaptador WP.
         # Não tenta criar pauta nem permite publicação. Falha é auditável,
@@ -450,6 +527,7 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
             url_fonte, texto_final, generated=rw, readiness=qualidade_editorial,
             post_id=staged.get("post_id") if type(staged.get("post_id")) is int else None,
             wp_readback=confirmar_readback_trilha(staged))
+        _append_review_results(staged_trace, review_results)
         # Validate staged trace chain
         staged_verification = verify_trace_chain(staged_trace)
         if not staged_verification.get("chain_intact", False):
@@ -658,54 +736,25 @@ def main():
     ap.add_argument("--trace-run-id", help="Execução no Turso homologada para preflight de publicação assinada")
     ap.add_argument("--pauta-id", help="ID de rss_pautas para produção explícita")
     args = ap.parse_args()
-    if args.import_article:
-        if (not args.handoff_only or args.handoff_dir is None or args.fonte
-                or args.editorial_package or args.queue_only or args.dry_run
-                or args.research_context or args.featured_media_id is not None or args.confirm_media_rights
-                or args.trace_db or args.trace_turso or args.core_root or args.actor_id
-                or args.intent != "stage" or args.publication_reference or args.operation_nonce
-                or args.trace_run_id):
-            ap.error("import-article exige handoff-only/handoff-dir; nao combina com RSS, escrita ou publicacao")
-        if args.adapt_editorial and args.offline:
-            ap.error("--adapt-editorial exige provedor/rede; incompatível com --offline")
-        from mkt_flow_p0.editorial_import import processar_artigo_importado, resumo_execucao
+    # Fluxo canonico de rascunho: core_root (nucleo editorial) e actor_id
+    # podem vir de flags, de env ou de um checkout irmao do Conexo OS.
+    if args.core_root is None:
+        env_core = os.getenv("CONEXO_CORE_ROOT", "").strip()
+        irmao = Path(__file__).resolve().parent.parent / "conexo-os"
+        if env_core:
+            args.core_root = Path(env_core)
+        elif irmao.is_dir():
+            args.core_root = irmao
+    if args.actor_id is None:
         try:
-            with args.import_article.open("rb") as stream:
-                data = stream.read(1024 * 1024 + 1)
-            if len(data) > 1024 * 1024:
-                raise ValueError("entrada excede 1 MiB")
-            image = None
-            if args.image_manifest:
-                if args.image_manifest.stat().st_size>512*1024:raise ValueError('IMAGE_MANIFEST_TOO_LARGE')
-                image=json.loads(args.image_manifest.read_text(encoding='utf-8'))
-            payload = json.loads(data)
-            try:
-                result = processar_artigo_importado(payload, args.handoff_dir, genero=args.genero,
-                    image_manifest=image,image_base=args.image_manifest.parent if args.image_manifest else None,offline=args.offline,
-                    force_development=args.adapt_editorial)
-            except (ValueError, OSError, TypeError, KeyError) as exc:
-                codigo = getattr(exc, "code", None)
-                marcadores = ("adaptação editorial falhou", "briefing automático indisponível",
-                              "PROVIDER_", "429", "rate limit")
-                eh_provedor = (codigo in {"PROVIDER_AUTH", "PROVIDER_RATE_LIMIT",
-                               "PROVIDER_REQUEST", "PROVIDER_TIMEOUT", "PROVIDER_EXCEPTION"}
-                               or any(m in str(exc).casefold() for m in marcadores))
-                if args.offline or not eh_provedor or args.handoff_dir.exists():
-                    raise
-                # Falha de provedor não descarta o insumo: gera pacote pendente.
-                result = processar_artigo_importado(payload, args.handoff_dir, genero=args.genero,
-                    image_manifest=image,image_base=args.image_manifest.parent if args.image_manifest else None,
-                    offline=True)
-                result["provider_failure"] = {
-                    "code": codigo or "PROVIDER_UNAVAILABLE",
-                    "text_preserved": True, "review_pending": True,
-                }
-        except (ValueError, OSError, TypeError, KeyError) as exc:
-            print(json.dumps({"status":"BLOCKED","error_type":type(exc).__name__}))
-            return 1
-        # Public consoles receive receipts, never unreviewed drafts/claims.
-        print(json.dumps(resumo_execucao(result),ensure_ascii=False))
-        return 0
+            args.actor_id = int(os.getenv("CONEXO_ACTOR_ID", "") or 0) or None
+        except ValueError:
+            args.actor_id = None
+    if args.import_article:
+        # Importacao externa desabilitada: todo conteúdo deve ser gerado
+        # dentro do motor MKT-RSS (RSS -> reescritor -> Gate V1).
+        print(json.dumps({"status":"BLOQUEADO","motivo":"importacao_externa_desabilitada","observacao":"todo conteudo deve ser gerado pelo motor MKT-RSS (RSS_LIVE/QUEUED_RSS com producer=mkt_rss)"}, ensure_ascii=False))
+        return 1
     if args.adapt_editorial:
         ap.error("--adapt-editorial exige --import-article")
     if args.trace_db and not args.core_root:
@@ -842,7 +891,8 @@ def main():
                                featured_media_id=args.featured_media_id,
                                media_rights_confirmed=args.confirm_media_rights,
                                image_batch_used=batch_image_used,
-                               image_batch_media_used=batch_media_used)
+                               image_batch_media_used=batch_media_used,
+                               core_root=args.core_root, actor_id=args.actor_id)
             if r.get('escreveu') is True and args.featured_media_id is not None:
                 batch_media_used.add(args.featured_media_id)
             if args.handoff_dir and isinstance(r.get("editorial_handoff"), dict):

@@ -1,4 +1,11 @@
-"""Coleta RSS para fila editorial — comando opt-in, sem LLM e sem WordPress."""
+"""Coleta RSS para fila editorial — comando opt-in, APENAS organização de pautas.
+
+ESCOPO ESTRETO: esta módulo busca feeds, deduplica e registra pautas na fila
+editorial (tabela rss_pautas). NÃO reescreve artigos, NÃO cria rascunhos no
+WordPress, NÃO chama LLM/Groq, NÃO autoriza publicação. Funções de produção
+(reescrita, rascunho WP, publicação) são exclusivas do pipeline MKT-RSS
+(pipeline_rss.py) e nunca devem ser importadas nem chamadas por este módulo.
+"""
 import argparse
 import json
 import os
@@ -7,6 +14,12 @@ from mkt_flow_p0.rss_ingestor import FEEDS_PADRAO, fetch_feed
 from mkt_flow_p0.fila_pautas import registrar, listar
 from mkt_flow_p0.opportunities import recent
 from mkt_flow_p0.product_catalog import load as load_product_catalog, identify_in_headline
+
+# PROTEÇÃO DE ESCOPO: Nenhum módulo de produção (pipeline_rss, rewriter,
+# extractor, wp_draft_staging, editorial_transport, content_filter gate de
+# publicação, etc.) deve ser importado ou chamado por este módulo. Coleta de
+# RSS = apenas organização de pautas. Qualquer tentativa de importar função de
+# produção aqui é violação de contrato e deve ser rejeitada em code review.
 
 
 def coletar(fonte="", limite=5, dry_run=False):

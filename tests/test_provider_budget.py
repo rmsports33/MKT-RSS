@@ -105,7 +105,7 @@ def test_limite_de_minuto_nao_vaza_corpo_do_provedor():
     assert retry_after_exportado(ErroLimite()) == 12
 
 
-def test_falha_de_provedor_gera_pacote_pendente_sem_descartar_texto(tmp_path, monkeypatch):
+def test_falha_de_provedor_gera_pacote_pendente_sem_descartar_texto(tmp_path, monkeypatch, capsys):
     insumo = {
         "source_url": "https://example.org/fonte",
         "source_name": "Fonte",
@@ -115,16 +115,11 @@ def test_falha_de_provedor_gera_pacote_pendente_sem_descartar_texto(tmp_path, mo
     }
     caminho = tmp_path / "insumo.json"
     caminho.write_text(json.dumps(insumo), encoding="utf-8")
-    vistos = []
 
-    def falso(path, handoff_dir, **kwargs):
-        vistos.append(kwargs.get("offline"))
-        if kwargs.get("offline") is False:
-            raise ReviewProviderFailure("PROVIDER_RATE_LIMIT")
-        return {"status": "PENDING", "article_complete_for_human_review": False}
-
-    monkeypatch.setattr(editorial_import, "processar_artigo_importado", falso)
     monkeypatch.setattr(sys, "argv", ["pipeline_rss.py", "--import-article", str(caminho),
-                                      "--handoff-only", "--handoff-dir", str(tmp_path / "saida")])
-    assert pipeline_rss.main() == 0
-    assert vistos == [False, True]
+                                      "--handoff-only", "--handoff-dir", str(tmp_path / "saida"),
+                                      "--fonte", "tecnoblog", "--limit", "1"])
+    # Importacao externa esta desabilitada: todo conteudo deve ser gerado dentro do MKT-RSS
+    assert pipeline_rss.main() == 1
+    capturado = capsys.readouterr()
+    assert "importacao_externa_desabilitada" in capturado.out

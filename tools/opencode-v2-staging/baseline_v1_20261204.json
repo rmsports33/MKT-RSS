@@ -1,0 +1,183 @@
+{
+  "schema": "opencode-v2-migration-audit/1",
+  "projeto": "C:\\Users\\LIVE2PC\\Documents\\GitHub\\MKT-RSS",
+  "versoes": {
+    "path_shim_version": "1.18.32",
+    "desktop_cli_versions": [
+      "2.4.4-x64"
+    ],
+    "scoop_hint": "ERRO: [WinError 2] O sistema não pode encontrar o arquivo especificado"
+  },
+  "config": {
+    "opencode.json": {
+      "existe": true,
+      "tamanho": 707,
+      "conteudo": "{\n  \"$schema\": \"https://opencode.ai/config.json\",\n  \"mcp\": {\n    \"servers\": {\n      \"ai-memory\": {\n        \"type\": \"local\",\n        \"command\": [\n          \"C:\\\\Users\\\\LIVE2PC\\\\AppData\\\\Local\\\\Programs\\\\ai-memory\\\\ai-memory.exe\",\n          \"mcp-bridge\",\n          \"--no-session-id\",\n          \"--server-url\",\n          \"http://127.0.0.1:49374/mcp\"\n        ]\n      }\n    },\n    \"hostinger\": {\n      \"type\": \"remote\",\n      \"url\": \"https://mcp.hostinger.com\"\n    },\n    \"github\": {\n      \"type\": \"remote\",\n      \"url\": \"https://api.githubcopilot.com/mcp/\",\n      \"enabled\": true,\n      \"oauth\": false,\n      \"headers\": {\n        \"Authorization\": \"Bearer {env:GITHUB_PERSONAL_ACCESS_TOKEN}\"\n      }\n    }\n  }\n}\n"
+    },
+    "opencode.jsonc": {
+      "existe": true,
+      "tamanho": 1663,
+      "conteudo": "{\n  \"$schema\": \"https://opencode.ai/config.json\",\n  \"permission\": {\n    \"websearch\": \"allow\",\n    \"webfetch\": \"allow\"\n  },\n  \"instructions\": [\"instructions/pesquisa-web.md\", \"MEMORY.md\"],\n  \"provider\": {\n    \"opencode\": {\n      \"models\": {\n        \"deepseek-v4-flash\": {\n          \"options\": {\n            \"reasoningEffort\": \"high\"\n          }\n        },\n        \"deepseek-v4-flash-free\": {\n          \"options\": {\n            \"reasoningEffort\": \"high\"\n          }\n        }\n      }\n    },\n    \"opencode-go\": {\n      \"models\": {\n        \"deepseek-v4-flash\": {\n          \"options\": {\n            \"reasoningEffort\": \"high\"\n          }\n        },\n        \"deepseek-v4.1-flash\": {\n          \"options\": {\n            \"reasoningEffort\": \"high\"\n          }\n        }\n      }\n    },\n    \"nvidia\": {\n      \"models\": {\n        \"deepseek-ai/deepseek-v4.1-flash\": {\n          \"options\": {\n            \"reasoningEffort\": \"high\"\n          }\n        }\n      }\n    }\n  },\n  \"mcp\": {\n    \"servers\": {\n      \"notion\": {\n        \"type\": \"remote\",\n        \"url\": \"https://mcp.notion.com/mcp\",\n        \"enabled\": true\n      },\n      \"exa\": {\n        \"type\": \"local\",\n        \"command\": [\"npx\", \"-y\", \"exa-mcp-server\"],\n        \"enabled\": true,\n        \"environment\": {\n          \"EXA_API_KEY\": \"{env:EXA_API_KEY}\"\n        }\n      },\n      \"jina\": {\n        \"type\": \"remote\",\n        \"url\": \"https://mcp.jina.ai/v1?include_tools=read_url,search_web,sort_by_relevance,deduplicate_strings,guess_datetime_url\",\n        \"headers\": {\n          \"Authorization\": \"Bearer [REDACTED_JINA_TOKEN]\"\n        },\n        \"enabled\": true\n      }\n    }\n  }\n}\n"
+    },
+    "opencode-mem.jsonc": {
+      "existe": true,
+      "tamanho": 16929,
+      "conteudo": "{\n  // ============================================\n  // OpenCode Memory Plugin Configuration\n  // ============================================\n  \n  // Storage location for vector database\n  \"storagePath\": \"~/.opencode-mem/data\",\n\n  \"userEmailOverride\": \"\",\n  \"userNameOverride\": \"\",\n  \n  // ============================================\n  // Embedding Model (for similarity search)\n  // ============================================\n  // Local = Hugging Face / ONNX via @huggingface/transformers (not Apple MLX).\n  // Remote = set BOTH embeddingApiUrl and embeddingApiKey (OpenAI-compatible /embeddings).\n  \n  // Default: Nomic Embed v1 (768 dimensions, 8192 context, multilingual)\n  \"embeddingModel\": \"Xenova/nomic-embed-text-v1\",\n\n  // Opt-in Nomic task prefixes (search_document: / search_query:). After enabling,\n  // re-index existing memories so store and query vectors stay aligned.\n  // \"embeddingUseTaskPrefixes\": true,\n\n  // Local pooling: \"mean\" (default) | \"cls\" | \"last_token\".\n  // Unset → model preset (bge-m3=cls, Qwen3-Embedding=last_token) or \"mean\".\n  // \"embeddingPooling\": \"mean\",\n\n  // Custom task prefixes (override presets / Nomic). Explicit \"\" disables a side.\n  // Changing pooling or prefixes requires re-embedding stored memories.\n  // \"embeddingQueryPrefix\": \"query: \",\n  // \"embeddingDocumentPrefix\": \"passage: \",\n\n  // Optional local ONNX dtype override (e.g. \"q8\", \"fp32\"). When unset, transformers.js defaults apply.\n  // \"embeddingDtype\": \"q8\",\n  \n  // Auto-detected dimensions (no need to set manually)\n  // \"embeddingDimensions\": 768,\n  \n  // Other recommended local models:\n  // \"embeddingModel\": \"Xenova/jina-embeddings-v2-base-en\",  // 768 dims, English-only, 8192 context\n  // \"embeddingModel\": \"Xenova/jina-embeddings-v2-small-en\", // 512 dims, faster, 8192 context\n  // \"embeddingModel\": \"Xenova/all-MiniLM-L6-v2\",            // 384 dims, very fast, 512 context\n  // \"embeddingModel\": \"Xenova/all-mpnet-base-v2\",           // 768 dims, good quality, 512 context\n  // \"embeddingModel\": \"Xenova/bge-m3\",                      // 1024 dims, CLS pooling (auto)\n  // \"embeddingModel\": \"intfloat/multilingual-e5-large\",     // 1024 dims, query:/passage: prefixes (auto)\n  \n  // Optional: OpenAI-compatible API for embeddings (both URL and key required)\n  // \"embeddingApiUrl\": \"https://api.openai.com/v1\",\n  // \"embeddingApiKey\": \"env://OPENAI_API_KEY\",  // or \"sk-...\" / \"file:///path/to/key\"\n  // \"embeddingModel\": \"text-embedding-3-small\",  // 1536 dims, auto-detected\n \n  // ============================================\n  // Web Server Settings\n  // ============================================\n  \n  // Enable web UI for managing memories (accessible at http://localhost:4747)\n  \"webServerEnabled\": true,\n  \n  // Port for web UI server\n  \"webServerPort\": 4747,\n  \n  // Host address for web UI (use 127.0.0.1 for local only, 0.0.0.0 for network access)\n  \"webServerHost\": \"127.0.0.1\",\n\n  // Optional HTTP Basic Auth for the web UI. Accepts literal, env://, or file:// secrets.\n  // \"webServerAuthPassword\": \"\",\n  // \"webServerAuthUsername\": \"\",\n\n  // Required when webServerHost is not loopback. Protects /api/* with Bearer / X-Opencode-Mem-Token.\n  // \"webServerApiToken\": \"env://OPENCODE_MEM_WEB_TOKEN\",\n  \n  // ============================================\n  // Database Settings\n  // ============================================\n  \n  // Maximum vectors per database shard (auto-creates new shard when limit reached)\n  \"maxVectorsPerShard\": 50000,\n  \n  // Automatically delete old memories based on retention period\n  \"autoCleanupEnabled\": true,\n  \n  // Days to keep memories before auto-cleanup (only if autoCleanupEnabled is true)\n  \"autoCleanupRetentionDays\": 30,\n  \n  // Automatically detect and remove duplicate memories\n  \"deduplicationEnabled\": true,\n  \n   // Similarity threshold (0-1) for detecting duplicates (higher = stricter)\n   \"deduplicationSimilarityThreshold\": 0.90,\n   \n  // ============================================\n  // Memory Scope Settings\n  // ============================================\n\n  // Default scope for memory list/search queries\n  // \"project\" keeps queries within the current project, \"all-projects\" searches across all project shards\n  \"memory\": {\n    \"defaultScope\": \"project\"\n  },\n\n  // ============================================\n  // OpenCode Provider Settings (RECOMMENDED)\n  // ============================================\n\n   // Use any provider that is already authenticated in opencode for auto-capture\n   // and user profile learning. The plugin calls opencode's session.prompt API\n   // (with structured output) instead of talking to provider HTTPS endpoints\n   // directly, so opencode owns the auth, token refresh, and provider routing.\n   //\n   // No separate API key is needed in this plugin — whatever you configured in\n   // opencode (OAuth like Claude Pro/Max, GitHub Copilot personal/business,\n   // bring-your-own API key, custom provider, ...) just works.\n   //\n   // If NOT set, falls back to the manual config (memoryApiKey/memoryApiUrl/memoryModel below).\n   //\n   // Examples (the provider name must be one returned by 'opencode providers list'):\n   //   Anthropic (OAuth/API key): \"opencodeProvider\": \"anthropic\",      \"opencodeModel\": \"claude-haiku-4-5-20251001\"\n   //   OpenAI (API key):          \"opencodeProvider\": \"openai\",          \"opencodeModel\": \"gpt-4o-mini\"\n   //   GitHub Copilot:            \"opencodeProvider\": \"github-copilot\",  \"opencodeModel\": \"gpt-4o-mini\"\n   //\n   // \"opencodeProvider\": \"anthropic\",\n   // \"opencodeModel\": \"claude-haiku-4-5-20251001\",\n   // Optional model reasoning variant for internal LLM calls (e.g. \"xhigh\");\n   // also applies when opencodeModel is \"inherit\":\n   // \"opencodeVariant\": \"xhigh\",\n   // Optional timeout in milliseconds for the plugin's internal structured-output LLM calls\n   // (auto-capture summaries, profile learning; default 90000, clamped to 10000..600000;\n   // invalid values fall back to the default; numeric strings are coerced):\n   // \"opencodeTimeoutMs\": 180000,\n\n   // ============================================\n   // Auto-Capture Settings\n   // ============================================\n  \n  // IMPORTANT: Auto-capture only runs after either opencodeProvider/opencodeModel\n  // above is configured, or the manual fallback below is uncommented with real values.\n  // It runs in background without blocking your main session\n  // Note: Ollama may not support tool calling. Use OpenAI, Anthropic, or Groq for best results.\n  \n  \"autoCaptureEnabled\": true,\n  \n  // Provider type: \"atlas-cloud\" | \"openai-chat\" | \"openai-responses\" | \"anthropic\" | \"minimax\" | \"orcarouter\"\n  // Note: \"openai-chat\" is a generic OpenAI API-compatible mode.\n  // Any service that follows the OpenAI Chat Completions API can use it via custom \"memoryApiUrl\".\n  \"memoryProvider\": \"openai-chat\",\n  \n  // Manual fallback. Uncomment all 3 lines and replace memoryApiKey before use:\n  // \"memoryModel\": \"gpt-4o-mini\",\n  // \"memoryApiUrl\": \"https://api.openai.com/v1\",\n  // \"memoryApiKey\": \"sk-...\",\n\n  // API Key Formats:\n  // Direct value:        \"sk-...\"\n  // From file:           \"file://~/.config/litellm-key.txt\"\n  // From env variable:   \"env://LITELLM_API_KEY\"\n  \n  // Examples for different providers:\n  // Any OpenAI-compatible endpoint can use the \"openai-chat\" provider pattern below.\n  // Common examples: DeepSeek, Qwen (via Alibaba Cloud ModelStudio),\n  // Zhipu GLM (BigModel platform), and Kimi (Moonshot AI platform).\n\n  // OpenAI Chat Completion (default, backward compatible):\n  //   \"memoryProvider\": \"openai-chat\"\n  //   \"memoryModel\": \"gpt-4o-mini\"\n  //   \"memoryApiUrl\": \"https://api.openai.com/v1\"\n  //   \"memoryApiKey\": \"sk-...\"\n\n  // DeepSeek (OpenAI-compatible example):\n  //   \"memoryProvider\": \"openai-chat\"\n  //   \"memoryModel\": \"deepseek-chat\"\n  //   \"memoryApiUrl\": \"https://api.deepseek.com/v1\"\n  //   \"memoryApiKey\": \"sk-...\"\n  \n  // OpenAI Responses API (recommended, with session support):\n  //   \"memoryProvider\": \"openai-responses\"\n  //   \"memoryModel\": \"gpt-4o\"\n  //   \"memoryApiUrl\": \"https://api.openai.com/v1\"\n  //   \"memoryApiKey\": \"sk-...\"\n  \n  // Anthropic (with session support):\n  //   \"memoryProvider\": \"anthropic\"\n  //   \"memoryModel\": \"claude-3-5-haiku-20241022\"\n  //   \"memoryApiUrl\": \"https://api.anthropic.com/v1\"\n  //   \"memoryApiKey\": \"sk-ant-...\"\n\n  // MiniMax (Anthropic Messages-compatible endpoint, with session support):\n  //   \"memoryProvider\": \"minimax\"\n  //   \"memoryModel\": \"MiniMax-M3\"                  // 1,000,000-token context\n  //   // Alternative: \"MiniMax-M2.7\"                // 204,800-token context; thinking always on\n  //   \"memoryApiUrl\": \"https://api.minimax.io\"        // global endpoint\n  //   \"memoryApiKey\": \"<MiniMax API key>\"\n  //   // China endpoint: \"memoryApiUrl\": \"https://api.minimaxi.com\"\n  //   // MiniMax-M3 supports adaptive or disabled thinking; MiniMax-M2.7 thinking is always on.\n  //   // Optional adaptive thinking for MiniMax-M3:\n  //   \"memoryExtraParams\": { \"thinking\": { \"type\": \"adaptive\" } }\n\n  // OrcaRouter (OpenAI-compatible gateway, namespaced model IDs, with session support):\n  //   \"memoryProvider\": \"orcarouter\"\n  //   \"memoryApiKey\": \"<OrcaRouter API key>\"\n  //   // memoryApiUrl and memoryModel are optional — they default to\n  //   // https://api.orcarouter.ai/v1 and \"orcarouter/auto\" (a routing alias).\n  //   // OrcaRouter rejects bare model names, so if you set memoryModel, use a\n  //   // namespaced ID such as \"openai/gpt-5.5\" or \"deepseek/deepseek-v4-flash\".\n  //   \"memoryModel\": \"openai/gpt-5.5\"\n\n  // Atlas Cloud (OpenAI-compatible Chat Completions preset, with session support):\n  //   \"memoryProvider\": \"atlas-cloud\"\n  //   \"memoryApiKey\": \"env://ATLASCLOUD_API_KEY\"\n  //   // memoryApiUrl and memoryModel are optional — they default to\n  //   // https://api.atlascloud.ai/v1 and \"deepseek-ai/deepseek-v4-pro\".\n  //   // When selected, auto-capture/profile prompts, responses, and relevant\n  //   // conversation context are sent to api.atlascloud.ai.\n  //   // \"memoryModel\": \"deepseek-ai/deepseek-v4-pro\"\n\n  // Groq (OpenAI-compatible, use openai-chat provider):\n  //   \"memoryProvider\": \"openai-chat\"\n  //   \"memoryModel\": \"llama-3.3-70b-versatile\"\n  //   \"memoryApiUrl\": \"https://api.groq.com/openai/v1\"\n  //   \"memoryApiKey\": \"gsk_...\"\n  \n  // Maximum iterations for multi-turn AI analysis (for openai-responses, anthropic, and minimax)\n  \"autoCaptureMaxIterations\": 5,\n   \n  // Timeout per iteration in milliseconds (30 seconds default)\n  \"autoCaptureIterationTimeout\": 30000,\n\n  // Maximum number of times to retry capturing a prompt if it fails (due to network, API errors, etc.)\n  \"autoCaptureMaxRetries\": 3,\n\n  // Maximum UTF-8 bytes for the auto-capture markdown context sent to the summary model.\n  // Prevents HTTP 400 context overflows on models with ~131K token windows (e.g. Groq Llama).\n  // Rough guide: tokens ≈ bytes / 4 for mixed code/prose.\n  \"autoCaptureMaxContextBytes\": 131072,\n   \n  // Days to keep AI session history before cleanup\n  \"aiSessionRetentionDays\": 7,\n\n  // Temperature for AI API requests (set to false to omit parameter for models that don't support it)\n  // Some reasoning models (like o1, o3, gpt-5) don't support temperature parameter\n  // Set to false and add \"memoryTemperature\": false in config when using such models\n  \"memoryTemperature\": 0.3,\n\n  // Force tool calls on openai-chat / orcarouter / atlas-cloud (tool_choice: \"required\"). Default true.\n  // Some thinking/reasoning models reject forced tool choice — set false to fall back to \"auto\":\n  // \"forceToolChoice\": false,\n\n  // Extra parameters to include in API request body\n  // Useful for local inference servers (e.g. llama-server with --jinja) that support\n  // additional parameters like disabling thinking/reasoning mode\n  // Example for Qwen3 models: { \"enable_thinking\": false }\n  // \"memoryExtraParams\": {},\n\n  // Language for auto-capture summaries and user profile learning (default: \"auto\" for auto-detection)\n  // Options: \"auto\", \"en\", \"id\", \"zh\", \"ja\", \"es\", \"fr\", \"de\", \"ru\", \"pt\", \"ar\", \"ko\"\n  // \"autoCaptureLanguage\": \"auto\",\n\n  // ============================================\n  // Toast Notifications\n  // ============================================\n\n  // Show toast when memory is auto-captured\n  \"showAutoCaptureToasts\": true,\n\n  // Show toast when user profile is updated\n  \"showUserProfileToasts\": true,\n\n  // Show toast for error messages\n  \"showErrorToasts\": true,\n\n  // Opt-in encryption at rest for local Turso DB shards (AES-256-GCM).\n  // When enabled without a key, the plugin creates\n  // ~/.config/opencode/opencode-mem-db.key (chmod 600) once.\n  // \"databaseEncryptionEnabled\": true,\n  // Optional override: \"databaseEncryptionKey\": \"env://OPENCODE_MEM_DB_KEY\",\n  // \"databaseEncryptionCipher\": \"aes256gcm\",\n\n  // Automatically update when installed as opencode-mem@latest (or a range).\n  // Pinned versions like opencode-mem@2.26.0 are never auto-updated.\n  \"autoUpdate\": true,\n\n  // ============================================\n  // User Profile System\n  // ============================================\n\n  // Analyze user prompts every N prompts to build/update your user profile\n  // When N uncaptured prompts accumulate, AI will analyze them to identify:\n  // - User preferences (code style, communication style, tool preferences)\n  // - User patterns (recurring topics, problem domains, technical interests)\n  // - User workflows (development habits, sequences, learning style)\n  // - Skill level (overall and per-domain assessment)\n  \"userProfileAnalysisInterval\": 10,\n\n  // Days before inactive items (all types) are eligible for removal\n  \"userProfileStaleDays\": 2,\n\n  // Number of preferences shown in UI\n  \"userProfileDisplayPreferences\": 20,\n  \n  // Number of patterns shown in UI\n  \"userProfileDisplayPatterns\": 15,\n  \n  // Number of workflows shown in UI\n  \"userProfileDisplayWorkflows\": 10,\n  \n  // Number of preferences injected into LLM conversation context\n  // Keep this small — the strongest signals are enough; more dilute LLM attention\n  \"userProfileInjectPreferences\": 5,\n  \n  // Number of patterns injected into LLM conversation context\n  \"userProfileInjectPatterns\": 5,\n  \n  // Number of workflows injected into LLM conversation context\n  \"userProfileInjectWorkflows\": 3,\n  \n  // Days before preference confidence starts to decay (if not reinforced)\n  // Preferences that aren't seen again will gradually lose confidence and be removed\n  \"userProfileConfidenceDecayDays\": 30,\n  \n  // Number of profile versions to keep in changelog (for rollback/debugging)\n  // Older versions are automatically cleaned up\n  \"userProfileChangelogRetentionCount\": 5,\n\n  // Minimum evidence count for a preference/pattern to survive confidence decay\n  // Items confirmed fewer times are more likely to be pruned when confidence decays\n  \"userProfileMinEvidenceForRetention\": 3,\n\n  // Periodically merge duplicate or irrelevant profile items with the configured AI provider\n  \"userProfileAutoCleanupEnabled\": true,\n  // Number of analyzed user prompts between automatic AI cleanup runs\n  \"userProfileAutoCleanupInterval\": 100,\n\n  // Enable LLM validation of existing preferences against recent behavior.\n  // When enabled, each analysis round checks if top-5 preferences still match recent prompts.\n  // Experimental — disabled by default.\n  \"userProfileValidationEnabled\": false,\n\n  // ============================================\n  // Search Settings\n  // ============================================\n  \n  // Minimum similarity score (0-1) for memory search results\n  \"similarityThreshold\": 0.6,\n\n  // Maximum number of memories to return in search results\n  \"maxMemories\": 10,\n\n  // ============================================\n  // Advanced Settings\n  // ============================================\n  \n  // Inject user profile into AI context (preferences, patterns, workflows)\n  \"injectProfile\": true,\n\n  // Chat message capture and injection behavior\n  \"chatMessage\": {\n    // Skip prompt text injected by the host or by other OpenCode plugins\n    // (system reminders, orchestration directives, background-task\n    // notifications) so it is never stored as if the user had typed it.\n    // Disable only if you deliberately want that content memorized.\n    \"filterInjectedPrompts\": true,\n\n    // Capture prompts from orchestrator child sessions (sessions with a parentID,\n    // e.g. OpenCode task/subagent children). Their \"user\" messages are written\n    // by the parent agent, not by you, so default false means they are not\n    // stored, auto-captured, used for profile learning, or given memory\n    // context. Enable only if you deliberately want those prompts memorized.\n    \"captureChildSessions\": false\n\n    // Extra markers identifying injected blocks. These are ADDED to the\n    // built-in list, never replace it.\n    // \"injectionMarkers\": [\"<my-plugin-banner>\"]\n  }\n}\n"
+    },
+    "package.json": {
+      "existe": true,
+      "tamanho": 65,
+      "conteudo": "{\n  \"dependencies\": {\n    \"@opencode-ai/plugin\": \"1.18.21\"\n  }\n}\n"
+    }
+  },
+  "diretorios": {
+    "plugins": {
+      "existe": true,
+      "quantidade": 1,
+      "entradas": [
+        "ai-memory-opencode2.ts"
+      ]
+    },
+    "commands": {
+      "existe": true,
+      "quantidade": 1,
+      "entradas": [
+        "pesquisar.md"
+      ]
+    },
+    "instructions": {
+      "existe": true,
+      "quantidade": 2,
+      "entradas": [
+        "pesquisa-web.md",
+        "pesquisa-web.md.bak_20261128"
+      ]
+    },
+    "skills": {
+      "existe": true,
+      "quantidade": 13,
+      "entradas": [
+        "ECC-main",
+        "awesome-design-md-main",
+        "byebg-main",
+        "fable-method-main",
+        "frontend-design",
+        "get-shit-done-main",
+        "graphify-8",
+        "humanizer",
+        "pesquisa-conexotech",
+        "programmatic-seo",
+        "skills-main",
+        "ui-ux-pro-max-skill-main",
+        "whois"
+      ]
+    },
+    "skills-library": {
+      "existe": true,
+      "quantidade": 8,
+      "entradas": [
+        "ECC-main",
+        "INDICE.md",
+        "brainstorming",
+        "fable-method-main",
+        "graphify-8",
+        "grill-me",
+        "landing-page",
+        "ui-ux-pro-max-skill-main"
+      ]
+    },
+    "agents": {
+      "existe": false,
+      "quantidade": 0,
+      "entradas": []
+    }
+  },
+  "agents_projeto": {
+    ".opencode/agent": [
+      "juiz-1.md",
+      "produtor-a.md",
+      "produtor-b.md"
+    ]
+  },
+  "mcp_list": "\u001b[90m┌\u001b[39m  MCP Servers\n\u001b[90m│\u001b[39m\n\u001b[34m●\u001b[39m  ⚠ hostinger \u001b[90mneeds authentication\n\u001b[90m│\u001b[39m      \u001b[90mhttps://mcp.hostinger.com\n\u001b[90m│\u001b[39m\n\u001b[34m●\u001b[39m  ✗ github \u001b[90mfailed\n\u001b[90m│\u001b[39m      SSE error: Non-200 status code (400)\n\u001b[90m│\u001b[39m      \u001b[90mhttps://api.githubcopilot.com/mcp/\n\u001b[90m│\u001b[39m\n\u001b[34m●\u001b[39m  ✗ ai-memory \u001b[90mfailed\n\u001b[90m│\u001b[39m      MCP error -32000: Connection closed\n\u001b[90m│\u001b[39m      \u001b[90mC:\\Users\\LIVE2PC\\AppData\\Local\\Programs\\ai-memory\\ai-memory.exe mcp-bridge --no-session-id --server-url http://127.0.0.1:49374/mcp\n\u001b[90m│\u001b[39m\n\u001b[34m●\u001b[39m  ⚠ notion \u001b[90mneeds authentication\n\u001b[90m│\u001b[39m      \u001b[90mhttps://mcp.notion.com/mcp\n\u001b[90m│\u001b[39m\n\u001b[34m●\u001b[39m  ✓ exa \u001b[90mconnected\n\u001b[90m│\u001b[39m      \u001b[90mnpx -y exa-mcp-server\n\u001b[90m│\u001b[39m\n\u001b[34m●\u001b[39m  ✓ jina \u001b[90mconnected\n\u001b[90m│\u001b[39m      \u001b[90mhttps://mcp.jina.ai/v1?include_tools=read_url,search_web,sort_by_relevance,deduplicate_strings,guess_datetime_url\n\u001b[90m│\u001b[39m\n\u001b[90m└\u001b[39m  6 server(s)\n\n\u001b[0m",
+  "memoria": {
+    "pasta_existe": true,
+    "arquivos": [
+      {
+        "path": "data\\.cache\\Xenova\\nomic-embed-text-v1\\onnx\\model.onnx",
+        "bytes": 547552426
+      },
+      {
+        "path": "data\\.cache\\Xenova\\nomic-embed-text-v1\\tokenizer.json",
+        "bytes": 711396
+      },
+      {
+        "path": "opencode-mem-2026-10-12.log",
+        "bytes": 293877
+      },
+      {
+        "path": "data\\user-prompts.db",
+        "bytes": 176128
+      },
+      {
+        "path": "opencode-mem-2026-10-13.log",
+        "bytes": 48397
+      },
+      {
+        "path": "data\\user-prompts.db-wal",
+        "bytes": 32992
+      },
+      {
+        "path": "data\\metadata.db-wal",
+        "bytes": 28872
+      },
+      {
+        "path": "data\\skills.db-wal",
+        "bytes": 28872
+      },
+      {
+        "path": "data\\metadata.db",
+        "bytes": 4096
+      },
+      {
+        "path": "data\\skills.db",
+        "bytes": 4096
+      },
+      {
+        "path": "opencode-mem.log",
+        "bytes": 2894
+      },
+      {
+        "path": "data\\.cache\\Xenova\\nomic-embed-text-v1\\config.json",
+        "bytes": 1636
+      },
+      {
+        "path": "data\\.cache\\Xenova\\nomic-embed-text-v1\\tokenizer_config.json",
+        "bytes": 1226
+      },
+      {
+        "path": "data\\.turso-migrated",
+        "bytes": 63
+      },
+      {
+        "path": "data\\.tursodb-engine-v1",
+        "bytes": 41
+      }
+    ],
+    "modelo_onnx_mb": 522.2,
+    "log_erros": [
+      "[2026-10-19T10:08:02.623-03:00] Turso ready gate failed: {\"error\":\"Error: Failed to open database C:\\\\Users\\\\LIVE2PC\\\\.opencode-mem\\\\data\\\\metadata.db: failed to open database C:\\\\Users\\\\LIVE2PC\\\\.opencode-mem\\\\data\\\\metadata.db: Locking error: Failed locking file. File is locked by another process. On Windows the Turso engine still allows only one process as database owner — close other OpenCode sessions.\"}",
+      "[2026-10-19T10:08:02.623-03:00] Turso initialization failed: {\"error\":\"Error: Failed to open database C:\\\\Users\\\\LIVE2PC\\\\.opencode-mem\\\\data\\\\metadata.db: failed to open database C:\\\\Users\\\\LIVE2PC\\\\.opencode-mem\\\\data\\\\metadata.db: Locking error: Failed locking file. File is locked by another process. On Windows the Turso engine still allows only one process as database owner — close other OpenCode sessions.\"}",
+      "[2026-10-19T10:08:02.624-03:00] Turso ready gate failed before web server start: {\"error\":\"Error: Failed to open database C:\\\\Users\\\\LIVE2PC\\\\.opencode-mem\\\\data\\\\metadata.db: failed to open database C:\\\\Users\\\\LIVE2PC\\\\.opencode-mem\\\\data\\\\metadata.db: Locking error: Failed locking file. File is locked by another process. On Windows the Turso engine still allows only one process as database owner — close other OpenCode sessions.\"}",
+      "[2026-10-19T10:08:02.625-03:00] Plugin memory warmup failed: {\"error\":\"Error: Failed to open database C:\\\\Users\\\\LIVE2PC\\\\.opencode-mem\\\\data\\\\metadata.db: failed to open database C:\\\\Users\\\\LIVE2PC\\\\.opencode-mem\\\\data\\\\metadata.db: Locking error: Failed locking file. File is locked by another process. On Windows the Turso engine still allows only one process as database owner — close other OpenCode sessions.\"}"
+    ]
+  },
+  "portas": {
+    "raw": "[]"
+  },
+  "ambiente": {
+    "USERPROFILE": "C:\\Users\\LIVE2PC",
+    "GITHUB_PAT_configurado": false,
+    "TURSO_DATABASE_URL_configurado": true
+  }
+}

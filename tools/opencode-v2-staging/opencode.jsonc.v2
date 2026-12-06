@@ -1,0 +1,110 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // ---------------------------------------------------------------
+  // Permissoes convertidas de V1 (permission) para V2 (permissions).
+  // Regra explicitamente adicionada para preservar o comportamento V1:
+  // no V2, external_directory e ALLOW por padrao (no V1 pedia aprovacao).
+  // ---------------------------------------------------------------
+  "permissions": [
+    { "action": "*", "resource": "*", "effect": "allow" },
+    { "action": "external_directory", "resource": "*", "effect": "ask" },
+    { "action": "read", "resource": "*.env", "effect": "ask" },
+    { "action": "read", "resource": "*.env.*", "effect": "ask" },
+    { "action": "read", "resource": "*.env.example", "effect": "allow" },
+    { "action": "websearch", "resource": "*", "effect": "allow" },
+    { "action": "webfetch", "resource": "*", "effect": "allow" }
+  ],
+
+  // Instrucoes globais (inalteradas — compatíveis V2).
+  "instructions": ["instructions/pesquisa-web.md", "MEMORY.md"],
+
+  // ---------------------------------------------------------------
+  // Providers: V1 "provider" -> V2 "providers"; opcoes de modelo
+  // "options" -> "settings". Variants adicionados para substituir o
+  // campo "temperature" dos agents do teste cego (ignorado no V2).
+  // ---------------------------------------------------------------
+  "providers": {
+    "opencode": {
+      "models": {
+        "deepseek-v4-flash": { "settings": { "reasoningEffort": "high" } },
+        "deepseek-v4-flash-free": { "settings": { "reasoningEffort": "high" } }
+      }
+    },
+    "opencode-go": {
+      "models": {
+        "deepseek-v4-flash": { "settings": { "reasoningEffort": "high" } },
+        "deepseek-v4.1-flash": { "settings": { "reasoningEffort": "high" } }
+      }
+    },
+    "nvidia": {
+      "models": {
+        "deepseek-ai/deepseek-v4.1-flash": { "settings": { "reasoningEffort": "high" } }
+      }
+    },
+    "groq": {
+      "models": {
+        "openai/gpt-oss-120b": {
+          "variants": [{ "id": "temp03", "settings": { "temperature": 0.3 } }]
+        },
+        "openai/gpt-oss-20b": {
+          "variants": [{ "id": "temp00", "settings": { "temperature": 0.0 } }]
+        },
+        "qwen/qwen3.8-27b": {
+          "variants": [{ "id": "temp03", "settings": { "temperature": 0.3 } }]
+        }
+      }
+    }
+  },
+
+  // ---------------------------------------------------------------
+  // MCP: consolidados os servidores que hoje estao em dois arquivos
+  // (opencode.jsonc e opencode.json). V1 "enabled" -> V2 "disabled".
+  // ---------------------------------------------------------------
+  "mcp": {
+    "timeout": { "startup": 30000, "catalog": 30000, "execution": 30000 },
+    "servers": {
+      "notion": {
+        "type": "remote",
+        "url": "https://mcp.notion.com/mcp",
+        "disabled": false
+      },
+      "exa": {
+        "type": "local",
+        "command": ["npx", "-y", "exa-mcp-server"],
+        "disabled": false,
+        "environment": { "EXA_API_KEY": "{env:EXA_API_KEY}" }
+      },
+      "jina": {
+        "type": "remote",
+        "url": "https://mcp.jina.ai/v1?include_tools=read_url,search_web,sort_by_relevance,deduplicate_strings,guess_datetime_url",
+        "headers": {
+          "Authorization": "Bearer {env:JINA_API_KEY}"
+        },
+        "disabled": false
+      },
+      "ai-memory": {
+        "type": "local",
+        "command": [
+          "C:\\Users\\LIVE2PC\\AppData\\Local\\Programs\\ai-memory\\ai-memory.exe",
+          "mcp-bridge", "--no-session-id", "--server-url", "http://127.0.0.1:49374/mcp"
+        ],
+        "disabled": false
+      },
+      "hostinger": {
+        "type": "remote",
+        "url": "https://mcp.hostinger.com",
+        "disabled": false
+      },
+      "github": {
+        "type": "remote",
+        "url": "https://api.githubcopilot.com/mcp/",
+        "disabled": false,
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer {env:GITHUB_PERSONAL_ACCESS_TOKEN}"
+        }
+      }
+    }
+  }
+}

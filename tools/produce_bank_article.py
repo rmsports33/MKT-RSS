@@ -115,7 +115,7 @@ class ObservedModules:
         return result
 
 
-def produce(brief, output_dir, *, execute_draft=False):
+def produce(brief, output_dir, *, execute_draft=False, db_path=None):
     if execute_draft:
         require_credentials()
     from mkt_flow_p0.prioridade_editorial import avaliar_pauta
@@ -257,7 +257,8 @@ def produce(brief, output_dir, *, execute_draft=False):
         markdown = observed.call('internal_link_format', anexar_relacionados, markdown, related)
         report['related_urls'] = [entry['url'] for entry in related]
         handoff = observed.call('versioned_package', atualizar_handoff_revisao,
-                                generated['editorial_handoff'], markdown, related_articles=related)
+                                generated['editorial_handoff'], markdown, related_articles=related,
+                                db_path=db_path)
         observed.call('package_integrity', validar_handoff_chatgpt, handoff)
         # Persist the generated version before a downstream provider can fail.
         # Drafts may remain review-pending; no failure can become approval.
@@ -271,7 +272,8 @@ def produce(brief, output_dir, *, execute_draft=False):
             report['substantive_review'] = 'PENDING'
             report['review_retry_automatic'] = False
         handoff = observed.call('versioned_critique', vincular_avaliacao_substantiva,
-                                handoff, editorial_brief, critique)
+                                handoff, editorial_brief, critique,
+                                db_path=db_path)
         html = observed.call('html_format', markdown_para_html, markdown)
         report['wordpress_content_sha256'] = digest(html)
         # Preview checks use the actual deterministic draft slug, not a made-up

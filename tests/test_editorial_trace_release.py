@@ -1,6 +1,7 @@
 import hashlib
 import unittest
 from unittest.mock import patch
+from mkt_flow_p0.editorial_trace import append_trace_event
 from mkt_flow_p0.editorial_trace_gate import require_release_trace, REQUIRED
 from mkt_flow_p0 import editorial_transport
 
@@ -9,13 +10,22 @@ def package():
     return {"payload": {
         "article_id": "9769",
         "content": "<p>A version-controlled private article</p>",
-        "wordpress": {"post_id": 9769}
+        "wordpress": {"post_id": 9769},
+        "origin": {
+            "system": "MKT-RSS",
+            "source_url": "https://conexotech.com.br/feed/test",
+            "producer": "mkt_rss",
+            "kind": "RSS_LIVE",
+            "evidence": {"generation_status": "PASS",
+                         "content_sha256": hashlib.sha256(
+                             "<p>A version-controlled private article</p>".encode("utf-8")).hexdigest()}
+        },
     }}
 
 
 def complete_packet():
     p = package()
-    return {
+    packet = {
         "schema": "conexo-editorial-executor-events/1",
         "run_id": "trace-run-123",
         "article_id": p["payload"]["article_id"],
@@ -23,12 +33,14 @@ def complete_packet():
         "content_sha256": hashlib.sha256(
             p["payload"]["content"].encode()).hexdigest(),
         "publication_authorized": False,
-        "events": [
-            {"stage": name, "status": "PASS",
-             "evidence_ref": "proof_" + name, "module_id": "test"}
-            for name in REQUIRED
-        ]
+        "events": [],
     }
+    for name in REQUIRED:
+        append_trace_event(packet, {
+            "stage": name, "status": "PASS",
+            "evidence_ref": "proof_" + name, "module_id": "test",
+        })
+    return packet
 
 
 class TraceReleaseTests(unittest.TestCase):
