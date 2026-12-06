@@ -1,0 +1,66 @@
+{
+  "schema_version": "1.0",
+  "article_id": "issue16-hughes-fleetlink",
+  "status": "aguardando_revisao",
+  "title": "Internet via satélite no Brasil: Hughes lança FleetLink para rivalizar com Starlink, e Vivo já tem 10 milhões conectados pelo celular",
+  "seo": {
+    "title": "Hughes FleetLink: internet via satélite em movimento no Brasil",
+    "description": "O que a Hughes anunciou, como o FleetLink se compara a Starlink e Vivo Satélite e quais lacunas ainda exigem apuração.",
+    "slug": "hughes-fleetlink-starlink-vivo-satelite"
+  },
+  "sources": [
+    {
+      "id": "src-1",
+      "name": "Canaltech",
+      "url": "https://canaltech.com.br/telecom/starlink-ganha-rival-no-brasil-com-internet-que-funciona-ate-na-estrada/",
+      "kind": "secundaria",
+      "checked_at": "2026-12-03T21:33:17.168445+00:00"
+    },
+    {
+      "id": "src-2",
+      "name": "Teletime",
+      "url": "https://teletime.com.br/11/11/2026/vivo-d2d-starlink/",
+      "kind": "primaria",
+      "checked_at": "2026-12-03T21:33:17.168445+00:00"
+    },
+    {
+      "id": "src-3",
+      "name": "Teletime",
+      "url": "https://teletime.com.br/02/12/2026/banda-larga-outubro-claro-starlink/",
+      "kind": "primaria",
+      "checked_at": "2026-12-03T21:33:17.168445+00:00"
+    }
+  ],
+  "claims": [],
+  "review": {
+    "approved": false,
+    "status": "PENDING_HUMAN_REVIEW"
+  },
+  "briefing": {
+    "genre": "analise",
+    "reader": "profissionais e leitores interessados em tecnologia, telecomunicações e conectividade no Brasil que precisam entender o impacto da chegada de novos players de internet via satélite para uso corporativo e em movimento.",
+    "need": "compreender o que muda com a entrada da Hughes do Brasil no mercado de conectividade via satélite em movimento (FleetLink), como isso se compara ao que a Starlink e a Vivo já oferecem, e quais são as implicações práticas para empresas e para o setor de telecom no Brasil.",
+    "angle": "a disputa por conectividade via satélite no Brasil entra em uma nova fase: não é mais apenas banda larga fixa residencial, mas conectividade em movimento para frotas, veículos e operações críticas, com múltiplos players disputando o mesmo espaço.",
+    "contribution": "reunir e confrontar os fatos apurados sobre o lançamento do FleetLink da Hughes, o Vivo Satélite (D2D com Starlink) e o crescimento da Starlink em banda larga fixa no Brasil, sem inventar preços, velocidades ou planos comerciais que ainda não foram divulgados.",
+    "limits": "não há divulgação oficial de velocidades, preços ou planos comerciais do FleetLink; não é confirmado se a Hughes opera própria constelação de satélites LEO ou usa infraestrutura de terceiros; dados de mercado da Anatel ainda podem ser revisados."
+  },
+  "proveniencia": {
+    "producer": "mkt_rss",
+    "origem": "outputs/artigo_proprietario/artigo.md",
+    "pipeline": "mkt_flow_p0.editorial_core_offline",
+    "resultado_editorial_status": "BLOCKED",
+    "gate_v1_ready": false,
+    "publication_authorized": false,
+    "blockers_originais": [
+      "comprovante_ausente_ou_invalido:full_article",
+      "comprovante_ausente_ou_invalido:introduction_review",
+      "comprovante_ausente_ou_invalido:factual_review",
+      "comprovante_ausente_ou_invalido:source_review",
+      "comprovante_ausente_ou_invalido:image_license",
+      "comprovante_ausente_ou_invalido:independent_human_review",
+      "comprovante_ausente_ou_invalido:responsive_390",
+      "comprovante_ausente_ou_invalido:responsive_1440",
+      "comprovante_ausente_ou_invalido:wordpress_gate_test"
+    ]
+  }
+}
