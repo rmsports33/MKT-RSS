@@ -1,0 +1,76 @@
+{
+  "article_id": "issue16-hughes-fleetlink",
+  "status": "aguardando_revisao",
+  "aprovacao_publicacao": false,
+  "contrato_editorial": {
+    "veredito": "BLOQUEADO",
+    "motivos": [
+      "contrato_editorial_ausente"
+    ]
+  },
+  "rastreabilidade_claims": [],
+  "fontes_sem_vinculo_canonico": [
+    0,
+    1,
+    2
+  ],
+  "revisao_factual_humana_pendente": true,
+  "html": "C:\\Users\\LIVE2PC\\Documents\\GitHub\\MKT-RSS\\outputs\\issue16_artefato\\hughes-fleetlink-starlink-vivo-satelite.html",
+  "wordpress_body": "C:\\Users\\LIVE2PC\\Documents\\GitHub\\MKT-RSS\\outputs\\issue16_artefato\\hughes-fleetlink-starlink-vivo-satelite.wordpress-body.html",
+  "wordpress_written": false,
+  "factual_review": "NAO_VERIFICADO",
+  "seo_preflight": {
+    "status": "REVISAR",
+    "avisos": [
+      "sem_imagem",
+      "menos_de_tres_links_internos"
+    ],
+    "palavras": 1104,
+    "subtitulos_h2": 7,
+    "imagens_sem_alt": 0,
+    "links_internos": 0,
+    "observacao": "Avaliacao editorial do fragmento; metadados finais sao gerados no WordPress."
+  },
+  "seo_native_contract": {
+    "schema_version": "1.0",
+    "provider": "native",
+    "plugin_required": false,
+    "canonical": "https://conexotech.com.br/hughes-fleetlink-starlink-vivo-satelite/",
+    "title": "Hughes FleetLink: internet via satélite em movimento no Brasil",
+    "description": "O que a Hughes anunciou, como o FleetLink se compara a Starlink e Vivo Satélite e quais lacunas ainda exigem apuração.",
+    "robots": "noindex,nofollow",
+    "og": {
+      "type": "article",
+      "title": "Hughes FleetLink: internet via satélite em movimento no Brasil",
+      "description": "O que a Hughes anunciou, como o FleetLink se compara a Starlink e Vivo Satélite e quais lacunas ainda exigem apuração."
+    },
+    "schema_type": "NewsArticle",
+    "schema_status": "pending_editorial_review",
+    "delivery_status": "not_written",
+    "approved_for_publication": false
+  },
+  "seo_wp_staging": {
+    "schema_version": "1.0",
+    "provider": "native",
+    "title": "Hughes FleetLink: internet via satélite em movimento no Brasil",
+    "description": "O que a Hughes anunciou, como o FleetLink se compara a Starlink e Vivo Satélite e quais lacunas ainda exigem apuração.",
+    "canonical": "https://conexotech.com.br/hughes-fleetlink-starlink-vivo-satelite/",
+    "delivery_status": "not_written",
+    "approved_for_publication": false
+  },
+  "content_sha256": "a4c3aec70ae201f0e6be200fbb2436132995eb7ed55f4c5dfadf64ec1b29c133",
+  "version_id": null,
+  "version_number": null,
+  "parent_version_id": null,
+  "parent_version_sha256": null,
+  "version_sha256": null,
+  "run_id": null,
+  "created_at": null,
+  "versioning_classification": "LEGACY_UNLINKED",
+  "seo": {
+    "title": "Hughes FleetLink: internet via satélite em movimento no Brasil",
+    "description": "O que a Hughes anunciou, como o FleetLink se compara a Starlink e Vivo Satélite e quais lacunas ainda exigem apuração.",
+    "slug": "hughes-fleetlink-starlink-vivo-satelite"
+  },
+  "source_count": 3
+}
