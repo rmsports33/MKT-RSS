@@ -1,0 +1,236 @@
+{
+  "schema_version": "editorial-workflow/2",
+  "version_sha256": "e6ae7d916f8b4167abf9b080b5f472da42faeb07e9fbd2390c225fd2cd1010af",
+  "stage": "review",
+  "payload": {
+    "article_id": "fixture-emissor-teste",
+    "title": "Fixture sintetico do emissor",
+    "content": "<p>A conectar frotas em areas sem cobertura, a empresa apresentou uma solucao que combina redes moveis e satelites de orbita terrestre baixa.</p><p>O servico inclui instalacao, gerenciamento e monitoramento 24 horas por dia, sete dias por semana, com suporte especializado em campo.</p><p>Nao foram divulgadas velocidades de conexao, precos ou planos comerciais; a empresa informou que a disponibilidade depende da cobertura local.</p><p>Leia tambem: <a href=\"https://conexotech.com.br/a/\">a</a>, <a href=\"https://conexotech.com.br/b/\">b</a> e <a href=\"https://conexotech.com.br/c/\">c</a>.</p>",
+    "excerpt": "Fixture sintetico para teste do emissor, sem fatos reais.",
+    "slug": "fixture-emissor-teste",
+    "author": "Teste",
+    "genre": "noticia",
+    "durability": "news",
+    "audience": "teste",
+    "question": "O emissor monta o envelope?",
+    "contribution": "Validacao tecnica do codigo.",
+    "brazil_context": "contexto sintetico",
+    "disclosure": "pacote sintetico, sem fatos",
+    "directives": [
+      {
+        "path": "AGENTS.md",
+        "sha256": "e29bbd265439d12a7645db49e77c235520bd20aa1ba8fa71c7bad67f6162cca8"
+      },
+      {
+        "path": "docs/EDITORIAL_DNA_V1.md",
+        "sha256": "cfb2408dc4ccc9d6d3a43209af84a96fbd91b834d03e66a2be92cb1765d7bad9"
+      },
+      {
+        "path": "docs/EDITORIAL_WORKFLOW.md",
+        "sha256": "bf7382bd043a461305de73a9688416aa988d90f5a6a4080f101a8496088ad279"
+      }
+    ],
+    "sources": [
+      {
+        "id": "src-1",
+        "publisher": "Fixture",
+        "checked_at": "2026-12-06",
+        "kind": "secundaria",
+        "url": "https://example.com/fixture"
+      }
+    ],
+    "claims": [
+      {
+        "id": "c1",
+        "source_ids": [
+          "src-1"
+        ],
+        "statement": "Envelope montado",
+        "evidence": "Nao foram divulgadas velocidades de conexao, precos ou planos",
+        "status": "PASS",
+        "essential": true
+      }
+    ],
+    "gaps": [],
+    "keyword_research": {
+      "status": "PASS",
+      "decision": "teste",
+      "evidence": "fixture",
+      "origin": "sintetico",
+      "geo": "BR",
+      "checked_at": "2026-12-06",
+      "volume": null
+    },
+    "editorial_decision": {
+      "status": "DECIDED",
+      "rationale": "teste do emissor"
+    },
+    "process_steps": {
+      "research": {
+        "status": "PASS",
+        "evidence": "Nao foram divulgadas velocidades de conexao, precos ou planos"
+      },
+      "decision": {
+        "status": "PASS",
+        "evidence": "Nao foram divulgadas velocidades de conexao, precos ou planos"
+      },
+      "draft": {
+        "status": "PASS",
+        "evidence": "Nao foram divulgadas velocidades de conexao, precos ou planos"
+      },
+      "images": {
+        "status": "PASS",
+        "evidence": "Nao foram divulgadas velocidades de conexao, precos ou planos"
+      },
+      "review": {
+        "status": "PASS",
+        "evidence": "Nao foram divulgadas velocidades de conexao, precos ou planos"
+      },
+      "corrections": {
+        "status": "PASS",
+        "evidence": "Nao foram divulgadas velocidades de conexao, precos ou planos"
+      }
+    },
+    "images": [
+      {
+        "origin": "sintetico",
+        "license": "fixture",
+        "credit": "teste",
+        "alt": "imagem sintetica",
+        "visual_check": {
+          "status": "PASS",
+          "evidence": "fixture"
+        }
+      }
+    ],
+    "substantive_review": {
+      "schema_version": "editorial-substance/1",
+      "content_sha256": "992fd56bd8962289400ab93d565231766a4a29d9ae96351a1f496b9f6a16e7a7",
+      "status": "PASS",
+      "article_format": "noticia",
+      "checks": {
+        "promise": {
+          "status": "PASS",
+          "reason": "fixture",
+          "excerpt": "Nao foram divulgadas velocidades de conexao, precos ou planos"
+        },
+        "reader_outcome": {
+          "status": "PASS",
+          "reason": "fixture",
+          "excerpt": "Nao foram divulgadas velocidades de conexao, precos ou planos"
+        },
+        "repetition": {
+          "status": "PASS",
+          "reason": "fixture",
+          "excerpt": "Nao foram divulgadas velocidades de conexao, precos ou planos"
+        },
+        "terminology": {
+          "status": "PASS",
+          "reason": "fixture",
+          "excerpt": "Nao foram divulgadas velocidades de conexao, precos ou planos"
+        },
+        "mechanism_context": {
+          "status": "PASS",
+          "reason": "fixture",
+          "excerpt": "Nao foram divulgadas velocidades de conexao, precos ou planos"
+        }
+      },
+      "related_articles": [
+        {
+          "url": "https://conexotech.com.br/a/",
+          "title": "A",
+          "relation": "fixture",
+          "checked_at": "2026-12-06",
+          "target_evidence": "fixture",
+          "status": "PASS",
+          "target_status": "published",
+          "scope": "internal"
+        },
+        {
+          "url": "https://conexotech.com.br/b/",
+          "title": "B",
+          "relation": "fixture",
+          "checked_at": "2026-12-06",
+          "target_evidence": "fixture",
+          "status": "PASS",
+          "target_status": "published",
+          "scope": "internal"
+        },
+        {
+          "url": "https://conexotech.com.br/c/",
+          "title": "C",
+          "relation": "fixture",
+          "checked_at": "2026-12-06",
+          "target_evidence": "fixture",
+          "status": "PASS",
+          "target_status": "published",
+          "scope": "internal"
+        }
+      ]
+    },
+    "wordpress": {
+      "post_id": 0,
+      "author_id": 4,
+      "featured_media": 9892,
+      "categories": [
+        10
+      ],
+      "news_category_id": 10
+    }
+  },
+  "reviews": [
+    {
+      "version_sha256": "e6ae7d916f8b4167abf9b080b5f472da42faeb07e9fbd2390c225fd2cd1010af",
+      "mode": "separate_context",
+      "reviewer": "fixture",
+      "reference": "fixture",
+      "checked_at": "2026-12-06",
+      "checks": {
+        "facts": {
+          "status": "PASS",
+          "evidence": "Nao foram divulgadas velocidades de conexao, precos ou planos"
+        },
+        "contribution": {
+          "status": "PASS",
+          "evidence": "Nao foram divulgadas velocidades de conexao, precos ou planos"
+        },
+        "brazil": {
+          "status": "PASS",
+          "evidence": "Nao foram divulgadas velocidades de conexao, precos ou planos"
+        },
+        "genre": {
+          "status": "PASS",
+          "evidence": "Nao foram divulgadas velocidades de conexao, precos ou planos"
+        },
+        "clarity": {
+          "status": "PASS",
+          "evidence": "Nao foram divulgadas velocidades de conexao, precos ou planos"
+        },
+        "seo": {
+          "status": "PASS",
+          "evidence": "Nao foram divulgadas velocidades de conexao, precos ou planos"
+        },
+        "attribution": {
+          "status": "PASS",
+          "evidence": "Nao foram divulgadas velocidades de conexao, precos ou planos"
+        },
+        "rights": {
+          "status": "PASS",
+          "evidence": "Nao foram divulgadas velocidades de conexao, precos ou planos"
+        },
+        "disclosure": {
+          "status": "PASS",
+          "evidence": "Nao foram divulgadas velocidades de conexao, precos ou planos"
+        },
+        "presentation": {
+          "status": "UNKNOWN",
+          "evidence": "fixture"
+        }
+      }
+    }
+  ],
+  "human_acceptance": {
+    "status": "PENDING",
+    "version_sha256": "e6ae7d916f8b4167abf9b080b5f472da42faeb07e9fbd2390c225fd2cd1010af"
+  }
+}
