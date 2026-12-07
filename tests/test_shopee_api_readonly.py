@@ -3,6 +3,7 @@ import json
 import sqlite3
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
@@ -81,7 +82,7 @@ class ShopeeReadOnlyTests(unittest.TestCase):
                     payload_bruto={"item_id": "777", "shop_id": "42"},
                 )
             self.assertTrue(inserted)
-            with sqlite3.connect(str(db)) as connection:
+            with closing(sqlite3.connect(str(db))) as connection:
                 rows = connection.execute(
                     "SELECT preco_br, marketplace FROM price_evidence"
                 ).fetchall()

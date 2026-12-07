@@ -4,7 +4,8 @@ import json
 import pytest
 
 from mkt_flow_p0.editorial_identity import (
-    DNA_EDITORIAL_PROMPT, criar_handoff_chatgpt, normalizar_fontes_complementares
+    DNA_EDITORIAL_PROMPT, criar_handoff_chatgpt, normalizar_fontes_complementares,
+    validar_handoff_chatgpt,
 )
 from mkt_flow_p0.rewriter import SYSTEM_PROMPT, montar_prompt
 from mkt_flow_p0.editorial_core_offline import validar_pacote
@@ -112,8 +113,5 @@ def test_no_mutation_of_external_sources():
     original = json.dumps(EXTRA, sort_keys=True)
     p = criar_handoff_chatgpt(ARTICLE, url_fonte=SOURCE, contexto_complementar=EXTRA)
     assert json.dumps(EXTRA, sort_keys=True) == original
-    assert p["version_sha256"] == hashlib.sha256(
-        json.dumps({"metadata": p["metadata"], "markdown": p["markdown"]},
-                   sort_keys=True, ensure_ascii=False,
-                   separators=(",", ":")).encode("utf-8")
-    ).hexdigest()
+    # O hash é o do manifesto de versionamento real, não uma fórmula paralela.
+    assert validar_handoff_chatgpt(p)["version_sha256"] == p["version_sha256"]
