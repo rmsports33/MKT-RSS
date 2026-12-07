@@ -3,15 +3,13 @@
   "status": "aguardando_revisao",
   "aprovacao_publicacao": false,
   "contrato_editorial": {
-    "veredito": "BLOQUEADO",
-    "motivos": [
-      "contrato_editorial_ausente"
-    ]
+    "veredito": "EVIDENCIAS_ESTRUTURADAS",
+    "motivos": [],
+    "claims": 8,
+    "fontes": 1
   },
   "rastreabilidade_claims": [],
-  "fontes_sem_vinculo_canonico": [
-    0
-  ],
+  "fontes_sem_vinculo_canonico": [],
   "revisao_factual_humana_pendente": true,
   "html": "output\\issue102_artefato\\monitor-viewfinity-s7-32-analise.html",
   "wordpress_body": "output\\issue102_artefato\\monitor-viewfinity-s7-32-analise.wordpress-body.html",
