@@ -187,6 +187,7 @@ def criar_versao_persistida(
     metadata: dict[str, Any] | None = None,
     version_id: str | None = None,
     version_sha256: str | None = None,
+    reutilizar_conteudo: bool = False,
 ) -> dict[str, Any]:
     """Cria e persiste uma nova versão em transação atômica.
 
@@ -230,6 +231,14 @@ def criar_versao_persistida(
             conn.execute(TRIGGER_NO_DELETE)
 
             ultima = _ultima_versao_artigo(conn, article_id)
+
+            # Idempotência opcional: se a última versão já tem exatamente este
+            # conteúdo, devolvê-la em vez de criar uma versão duplicada (o que
+            # quebraria a cadeia em reexecuções do pipeline). Metadados de
+            # revisão são gravados pelo chamador seguinte, não aqui.
+            if (reutilizar_conteudo and ultima is not None
+                    and ultima["content_sha256"] == content_sha):
+                return {k: v for k, v in ultima.items() if k != "content"}
 
             if ultima is None:
                 # Primeira versão: sem pai, número 1.

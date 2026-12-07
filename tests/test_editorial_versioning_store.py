@@ -87,6 +87,19 @@ def test_criacao_primeira_versao(tmp_path):
     assert buscada["version_number"] == 1
 
 
+def test_reutilizar_conteudo_e_idempotente_mas_conteudo_novo_cria_versao(tmp_path):
+    db_path = _setup_db(tmp_path)
+    v1 = criar_versao_persistida(ARTIGO_ID, MARKDOWN_V1, RUN_ID, db_path)
+    repetida = criar_versao_persistida(
+        ARTIGO_ID, MARKDOWN_V1, RUN_ID, db_path, reutilizar_conteudo=True)
+    assert repetida["version_id"] == v1["version_id"]
+    assert len(listar_versoes_artigo(db_path, ARTIGO_ID)) == 1
+    nova = criar_versao_persistida(
+        ARTIGO_ID, MARKDOWN_V2, RUN_ID, db_path, reutilizar_conteudo=True)
+    assert nova["version_number"] == 2
+    assert len(listar_versoes_artigo(db_path, ARTIGO_ID)) == 2
+
+
 # --- Teste 2: Criação da segunda versão ---
 def test_criacao_segunda_versao(tmp_path):
     db_path = _setup_db(tmp_path)
