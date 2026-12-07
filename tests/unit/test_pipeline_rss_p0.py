@@ -75,7 +75,10 @@ def test_publicado_rascunho_mockado(tmp_path, monkeypatch):
         monkeypatch.setenv("WP_USER", "tester")
         monkeypatch.setenv("WP_APP_PASSWORD", "test-only")
         r = P.processar_item(ITEM)
-        assert r["acao"] == "bloqueado" and r["escreveu"] is False
+        # Sem pacote de revisão no mock, o pipeline recusa criar rascunho:
+        # é o contrato atual, mais seguro que escrever texto não revisado.
+        assert r["acao"] == "falha" and r["motivo"] == "handoff_editorial_ausente"
+        assert r["escreveu"] is False
 
 
 def test_keywords_chegam_ao_rewriter(tmp_path, monkeypatch):
@@ -105,7 +108,10 @@ def test_keywords_chegam_ao_rewriter(tmp_path, monkeypatch):
         monkeypatch.setenv("WP_USER", "tester")
         monkeypatch.setenv("WP_APP_PASSWORD", "test-only")
         r = P.processar_item(ITEM)
-        assert r["acao"] == "bloqueado" and r["escreveu"] is False
+        # Sem pacote de revisão no mock, o pipeline recusa criar rascunho:
+        # é o contrato atual, mais seguro que escrever texto não revisado.
+        assert r["acao"] == "falha" and r["motivo"] == "handoff_editorial_ausente"
+        assert r["escreveu"] is False
         assert chamadas.get("keywords") == ["galaxy x preço"]
 
 
@@ -135,5 +141,8 @@ def test_keywords_falha_nao_trava(tmp_path, monkeypatch):
         monkeypatch.setenv("WP_USER", "tester")
         monkeypatch.setenv("WP_APP_PASSWORD", "test-only")
         r = P.processar_item(ITEM)
-        assert r["acao"] == "bloqueado" and r["escreveu"] is False
+        # Sem pacote de revisão no mock, o pipeline recusa criar rascunho:
+        # é o contrato atual, mais seguro que escrever texto não revisado.
+        assert r["acao"] == "falha" and r["motivo"] == "handoff_editorial_ausente"
+        assert r["escreveu"] is False
         assert chamadas.get("keywords") == []

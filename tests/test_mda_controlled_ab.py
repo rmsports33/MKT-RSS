@@ -1,6 +1,7 @@
 """No-cost controlled A/B: same inputs and hashes, one MDA-only prompt delta."""
 import hashlib
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -85,10 +86,11 @@ def test_private_preflight_has_no_approval_and_does_not_reuse_directory(tmp_path
     assert result["publication_authorized"] is False
     assert (out / "control.prompt.txt").exists()
     assert (out / "mda.prompt.txt").exists()
-    assert "LENTE EDITORIAL ADAPTATIVA" in (out / "mda.prompt.txt").read_text()
-    assert "LENTE EDITORIAL ADAPTATIVA" not in (out / "control.prompt.txt").read_text()
-    for path in out.iterdir():
-        assert path.stat().st_mode & 0o077 == 0
+    assert "LENTE EDITORIAL ADAPTATIVA" in (out / "mda.prompt.txt").read_text(encoding="utf-8")
+    assert "LENTE EDITORIAL ADAPTATIVA" not in (out / "control.prompt.txt").read_text(encoding="utf-8")
+    if os.name != "nt":  # permissões POSIX não se aplicam ao Windows
+        for path in out.iterdir():
+            assert path.stat().st_mode & 0o077 == 0
     with pytest.raises(FileExistsError):
         prepare_case(case(), out)
 
@@ -115,8 +117,8 @@ def test_blind_pair_separate_key_and_no_false_human_approval(tmp_path):
                    "de cada decisão, sem fabricar dados ou experiências. ") * 7
     first, second = tmp_path / "blind", tmp_path / "key"
     result = seal_pair(manifest, control_article, mda_article, first, second, coin=1)
-    blind = (first / "review_A_B.md").read_text()
-    key = json.loads((second / "mapping.private.json").read_text())
+    blind = (first / "review_A_B.md").read_text(encoding="utf-8")
+    key = json.loads((second / "mapping.private.json").read_text(encoding="utf-8"))
     assert result["human_review_completed"] is False
     assert "======== TEXTO A ========" in blind
     assert "======== TEXTO B ========" in blind
@@ -127,8 +129,9 @@ def test_blind_pair_separate_key_and_no_false_human_approval(tmp_path):
     assert key["mapping"] == {"A": "mda", "B": "control"}
     assert key["quality_improvement_demonstrated"] is False
     assert key["publication_authorized"] is False
-    assert (first / "review_A_B.md").stat().st_mode & 0o077 == 0
-    assert (second / "mapping.private.json").stat().st_mode & 0o077 == 0
+    if os.name != "nt":  # permissões POSIX não se aplicam ao Windows
+        assert (first / "review_A_B.md").stat().st_mode & 0o077 == 0
+        assert (second / "mapping.private.json").stat().st_mode & 0o077 == 0
     with pytest.raises(ValueError):
         seal_pair(manifest, control_article, mda_article,
                   tmp_path / "nested", tmp_path / "nested" / "key", coin=0)
@@ -176,7 +179,8 @@ def test_prepare_four_case_batch_without_provider_calls_or_public_manuscripts(tm
         assert (path / "control.prompt.txt").exists()
         assert (path / "mda.prompt.txt").exists()
         assert (path / "manifest.private.json").exists()
-        assert path.stat().st_mode & 0o077 == 0
+        if os.name != "nt":  # permissões POSIX não se aplicam ao Windows
+            assert path.stat().st_mode & 0o077 == 0
     duplicate = {"schema": "conexo-mda-ab-batch/1", "cases": [cases[0], cases[0]]}
     with pytest.raises(ValueError, match="duplicado"):
         prepare_batch(duplicate, tmp_path / "should-not-exist")

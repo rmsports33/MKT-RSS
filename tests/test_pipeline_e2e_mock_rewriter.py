@@ -2,7 +2,33 @@
 from unittest.mock import Mock
 import pipeline_rss
 from mkt_flow_p0 import content_filter, extractor, rewriter, seo, format as fmt
+from mkt_flow_p0.editorial_development import ReviewProviderFailure
+from mkt_flow_p0.editorial_identity import criar_handoff_chatgpt
 from test_post_ai_claim_coverage import dados
+
+
+URL = "https://example.org/source"
+
+
+def _isolado(monkeypatch, texto):
+    """Sem WordPress, sem rede de imagens e sem provedor real; devolve handoff."""
+    for var in ("WP_URL", "WP_USER", "WP_APP_PASSWORD",
+                "CONEXO_RSS_DRAFT", "CONEXO_RSS_DRAFT_STAGING"):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setattr("mkt_flow_p0.image_protocol.plan_image",
+                        lambda *a, **k: {"status": "PESQUISA_NAO_EXECUTADA"})
+    monkeypatch.setattr("mkt_flow_p0.image_protocol.reserve_image_candidate",
+                        lambda *a, **k: None)
+
+    def _review_indisponivel(*a, **k):
+        raise ReviewProviderFailure("PROVIDER_REVIEW_FAILED")
+
+    monkeypatch.setattr("mkt_flow_p0.editorial_development.review_with_provider",
+                        _review_indisponivel)
+    return criar_handoff_chatgpt(
+        {"titulo_seo": "Teste", "texto_markdown": texto,
+         "slug": "teste", "meta_description": "Descrição"},
+        url_fonte=URL, fonte_nome="Fonte Exemplo")
 
 
 TEST_EDITORIAL_BRIEF = {
@@ -18,6 +44,7 @@ TEST_EDITORIAL_BRIEF = {
 def test_mocked_rewriter_propagates_claims_and_never_calls_wp(monkeypatch):
     contract, captures = dados()
     generated = "The product got an update."
+    handoff = _isolado(monkeypatch, generated)
     events = []
     fake_wp = Mock(side_effect=AssertionError("WordPress must not be invoked"))
     # If any WordPress module is imported, the test must fail rather than fake success.
@@ -44,6 +71,7 @@ def test_mocked_rewriter_propagates_claims_and_never_calls_wp(monkeypatch):
         events.append("redator")
         return {
             "texto_markdown": generated, "titulo_seo": "Teste",
+            "editorial_handoff": handoff,
             "contrato_editorial": contract,
             "referencias_traducao": {"the product got an update.": ["c1"]},
         }
@@ -65,6 +93,8 @@ def test_mocked_rewriter_propagates_claims_and_never_calls_wp(monkeypatch):
 
 def test_no_mapping_from_mocked_rewriter_stays_blocked(monkeypatch):
     contract, captures = dados()
+    texto = "The product got an update."
+    handoff = _isolado(monkeypatch, texto)
     monkeypatch.setattr(content_filter, "filtrar_por_tema", lambda *a: {"veredito": "APROVADO"})
     monkeypatch.setattr(content_filter, "filtrar_item_rss", lambda *a: {"veredito": "APROVADO"})
     monkeypatch.setattr(content_filter, "filtrar_conteudo", lambda *a: {"veredito": "APROVADO"})
@@ -75,8 +105,9 @@ def test_no_mapping_from_mocked_rewriter_stays_blocked(monkeypatch):
     monkeypatch.setattr(fmt, "markdown_para_html", lambda *a: "<p>texto</p>")
     monkeypatch.setattr(rewriter, "adicionar_atribuicao", lambda texto, *a: texto)
     monkeypatch.setattr(rewriter, "reescrever_materia", lambda *a, **k: {
-        "texto_markdown": "The product got an update.",
+        "texto_markdown": texto,
         "titulo_seo": "Teste", "contrato_editorial": contract,
+        "editorial_handoff": handoff,
     })
     monkeypatch.delenv("GATE_PUBLICACAO_ENABLED", raising=False)
     result = pipeline_rss.processar_item({
