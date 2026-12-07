@@ -190,21 +190,23 @@ def test_cascata_modelo_ausente_tenta_proximo(monkeypatch):
     assert chamadas[1] == "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b"
 
 
-def test_cascata_para_em_erro_nao_catalogo(monkeypatch):
-    """Erro que nao seja catalogo (ex. timeout) nao gasta os demais candidatos."""
+def test_cascata_avanca_em_erro_intermitente(monkeypatch):
+    """Falha intermitente (timeout/exception) avanca para o proximo candidato."""
     chamadas = []
 
     def fake_tentar(provider_id, model_id, prompt, timeout):
         chamadas.append(model_id)
-        return {"erro": "Fallback OpenCode indisponivel (execucao).",
-                "error_code": "PROVIDER_TIMEOUT"}
+        if model_id == "a":
+            return {"erro": "Fallback OpenCode indisponivel (execucao).",
+                    "error_code": "PROVIDER_TIMEOUT"}
+        return {"ok": '{"genre":"noticia"}'}
 
     monkeypatch.setattr(oc, "modelos_candidatos", lambda: [
         ("nvidia", "a"), ("nvidia", "b")])
     monkeypatch.setattr(oc, "_tentar_modelo", fake_tentar)
     r = oc.chamar_via_opencode(messages=[{"role": "user", "content": "x"}])
-    assert r["error_code"] == "PROVIDER_TIMEOUT"
-    assert len(chamadas) == 1
+    assert "response" in r
+    assert chamadas == ["a", "b"]
 
 
 def test_review_retenta_transitorio(monkeypatch):

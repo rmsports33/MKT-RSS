@@ -148,10 +148,11 @@ def chamar_via_opencode(*, messages, max_tokens=0, timeout=TIMEOUT_PADRAO,
                         modelo=None, budget=None):
     """Geracao via OpenCode server com cascata de modelos.
 
-    Catalogos mudam: ModelNotFoundError tenta o proximo candidato; outros
-    erros param no primeiro falha (o erro original da Groq e preservado pelo
-    chamador). Tokens do fallback NAO entram no budget local: a janela TPM
-    protege a quota da Groq, e o gasto aqui e de outro provedor.
+    Catalogos mudam (ModelNotFoundError) e o servico local pode falhar de
+    forma intermitente (timeout/exception): ambos avancam para o proximo
+    candidato. O erro original da Groq e preservado pelo chamador quando
+    toda a cascata falha. Tokens do fallback NAO entram no budget local: a
+    janela TPM protege a quota da Groq, e o gasto aqui e de outro provedor.
     """
     prompt = _montar_prompt(messages)
     if not prompt.strip():
@@ -170,7 +171,9 @@ def chamar_via_opencode(*, messages, max_tokens=0, timeout=TIMEOUT_PADRAO,
             texto = resultado["ok"]
             return {"response": _RespostaShim(texto, max(1, len(prompt) // 4),
                                               max(1, len(texto) // 4))}
+        logger.warning("Fallback candidato falhou (%s/%s): %s", provider_id,
+                       model_id, resultado.get("error_code", "desconhecido"))
         ultimo = resultado
-        break
+        # Falha intermitente: avanca para o proximo candidato.
     return ultimo or {"erro": "Fallback OpenCode falhou.",
                       "error_code": "PROVIDER_EXCEPTION"}
