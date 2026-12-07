@@ -1,0 +1,16 @@
+{
+  "proveniencia": {
+    "evidence": {
+      "content_sha256": "73b6ade7f23dcc33dad6c8fb37bcc60f50332482b77f0bc5d8bab480eddaf439",
+      "generation_status": "PASS",
+      "modelo": "openai/gpt-oss-120b",
+      "prompt_sha256": "7cd03983ed1d16602489d2faf8959f8cac28c62100faff73089575e04d43da4e"
+    },
+    "kind": "QUEUED_RSS",
+    "producer": "mkt_rss",
+    "source_url": "https://www.samsung.com/br/monitors/high-resolution/viewfinity-s7-s70h-32-inch-4k-uhd-hdr10-ls32h700ealmzd",
+    "system": "MKT-RSS"
+  },
+  "review_status": "PENDING_HUMAN_REVIEW",
+  "handoff_version_sha256": "8204efd28769da0997a6f1aa524df7f2276015a1a4dfd09c4e42e55035f8338a"
+}
