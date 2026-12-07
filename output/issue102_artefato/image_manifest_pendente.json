@@ -1,27 +1,27 @@
 {
   "resource": {
-    "id": "unsplash-viewfinity-abstrata-visax",
-    "source_page": "https://unsplash.com/photos/an-abstract-blue-background-with-wavy-lines-XCT2NiGZwbw",
-    "image_url": "https://images.unsplash.com/photo-1683064325134-3acfdef9c6d7?fm=jpg&q=80&w=3000",
-    "author": "Visax",
+    "id": "unsplash-viewfinity-mockup-mediamodifier",
+    "source_page": "https://unsplash.com/photos/a-white-monitor-with-a-black-stand-9ixBVUCo6NU",
+    "image_url": "https://images.unsplash.com/photo-1666771410140-0573b232426e?fm=jpg&q=80&w=3000",
+    "author": "Mediamodifier",
     "license": "Unsplash License",
     "license_url": "https://unsplash.com/license",
-    "checked_at": "2026-12-07T15:46:24.574468+00:00",
-    "alt": "Abstracao geometrica com linhas onduladas em azul sobre fundo escuro",
-    "caption": "Ilustracao abstrata sobre precisao visual; nao representa o produto Samsung ViewFinity S7.",
-    "credit": "Arte: Visax / Unsplash",
+    "checked_at": "2026-12-07T17:14:46.547496+00:00",
+    "alt": "Monitor de computador generico com tela branca e suporte preto, sem marcas",
+    "caption": "Mockup ilustrativo generico; nao representa o produto Samsung ViewFinity S7.",
+    "credit": "Foto: Mediamodifier / Unsplash",
     "rights_review": "DOCUMENTED_SOURCE_CHECK"
   },
-  "original_sha256": "937bad7d4fd9fe8ea76250a36b88521d720617723119eb4d9ed05f491ab9436e",
+  "original_sha256": "59c0f71768bafb03851209c377ffee989f61360cdce7a713f19cc0d7fb6a9d15",
   "watermark": {
     "aplicado": true,
     "selo": "ConexoTech",
     "posicao": "inferior_direita",
     "tamanho_px": [
       3000,
-      2034
+      2250
     ],
-    "fonte_px": 65,
+    "fonte_px": 72,
     "marca_propria": true,
     "terceiros": false
   },
@@ -33,14 +33,14 @@
   "assets": {
     "desktop": {
       "path": "assets/cover-desktop.jpg",
-      "sha256": "d14bee66a6307e275710976df777f3d500c08bbfdd435d661961286a973030f3",
+      "sha256": "b5e4cf4b152a74c1274a78aee4b9dfe52c495ce3236925aefa82f4cbc941a210",
       "width": 1440,
       "height": 810,
       "mime_type": "image/jpeg"
     },
     "mobile": {
       "path": "assets/cover-mobile.jpg",
-      "sha256": "daa159aa20fd5d5c1f363ab6a9469199945df553a6d0d30c87f07c833f2081b7",
+      "sha256": "4358771faf954f4f0aac1e98b488fd8508869e99b3b81751982c58c8db14cc2b",
       "width": 390,
       "height": 219,
       "mime_type": "image/jpeg"

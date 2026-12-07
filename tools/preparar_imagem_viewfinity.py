@@ -23,11 +23,11 @@ sys.path.insert(0, str(ROOT))
 
 from mkt_flow_p0.image_protocol import prepare_assets  # noqa: E402
 
-URL = ("https://images.unsplash.com/photo-1683064325134-3acfdef9c6d7"
+URL = ("https://images.unsplash.com/photo-1666771410140-0573b232426e"
        "?fm=jpg&q=80&w=3000")
 PAGINA = ("https://unsplash.com/photos/"
-          "an-abstract-blue-background-with-wavy-lines-XCT2NiGZwbw")
-AUTOR = "Visax"
+          "a-white-monitor-with-a-black-stand-9ixBVUCo6NU")
+AUTOR = "Mediamodifier"
 
 
 def main() -> int:
@@ -40,16 +40,16 @@ def main() -> int:
     image_bytes = resposta.content
 
     resource = {
-        "id": "unsplash-viewfinity-abstrata-visax",
+        "id": "unsplash-viewfinity-mockup-mediamodifier",
         "source_page": PAGINA,
         "image_url": URL,
         "author": AUTOR,
         "license": "Unsplash License",
         "license_url": "https://unsplash.com/license",
         "checked_at": datetime.now(timezone.utc).isoformat(),
-        "alt": "Abstracao geometrica com linhas onduladas em azul sobre fundo escuro",
-        "caption": "Ilustracao abstrata sobre precisao visual; nao representa o produto Samsung ViewFinity S7.",
-        "credit": f"Arte: {AUTOR} / Unsplash",
+        "alt": "Monitor de computador generico com tela branca e suporte preto, sem marcas",
+        "caption": "Mockup ilustrativo generico; nao representa o produto Samsung ViewFinity S7.",
+        "credit": f"Foto: {AUTOR} / Unsplash",
         "rights_review": "DOCUMENTED_SOURCE_CHECK",
     }
 
