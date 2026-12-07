@@ -95,5 +95,184 @@
   "status": "aguardando_revisao",
   "title": "Monitor ViewFinity S7 32\": análise de recursos para criativo",
   "version_id": "6c0b2a81-d28d-4f36-8d1b-491607e28ed9",
-  "version_number": 3
+  "version_number": 3,
+  "contrato_editorial": {
+    "contract_version": "1.0",
+    "content_type": "noticia",
+    "status": "PASS",
+    "sources": [
+      {
+        "source_id": "samsung-viewfinity-s7",
+        "id": "samsung-viewfinity-s7",
+        "url": "https://www.samsung.com/br/monitors/high-resolution/viewfinity-s7-s70h-32-inch-4k-uhd-hdr10-ls32h700ealmzd",
+        "publisher": "Samsung Brasil",
+        "source_type": "pagina_oficial_fabricante",
+        "source_role": "primary_origin",
+        "published_at": "2026-11-16",
+        "reference_period": "2026-11",
+        "locator": "Características Gerais / Especificações",
+        "methodology": "Leitura direta da pagina oficial do produto; corpo integral capturado",
+        "limitations": "Especificacoes declaradas pelo fabricante; sem medicao independente, Delta E ou input lag",
+        "retrieved_at": "2026-12-07T14:05:51.736398+00:00",
+        "status": "PASS",
+        "pending": false,
+        "sha256_texto": "8e10141e0c8d916f5117399723659bb91791d2f4381442e9e0e86e6533158592",
+        "palavras": 912
+      }
+    ],
+    "claims": [
+      {
+        "id": "claim-resolucao",
+        "claim_id": "claim-resolucao",
+        "claim_text": "O 4K UHD do ViewFinity S7 entrega a nitidez e o espaço de tela",
+        "source_ids": [
+          "samsung-viewfinity-s7"
+        ],
+        "source_role": "primary_origin",
+        "verification_status": "ATRIBUIDA",
+        "evidence_ids": [
+          "samsung-viewfinity-s7"
+        ],
+        "evidence": "O 4K UHD do ViewFinity S7 entrega a nitidez e o espaço de tela",
+        "locator": "Características Gerais / Especificações",
+        "retrieved_at": "2026-12-07T14:05:51.736398+00:00",
+        "status": "PASS",
+        "pending": false,
+        "heuristic": false
+      },
+      {
+        "id": "claim-cores",
+        "claim_id": "claim-cores",
+        "claim_text": "Color Gamut (sRGB Coverage) 99 %",
+        "source_ids": [
+          "samsung-viewfinity-s7"
+        ],
+        "source_role": "primary_origin",
+        "verification_status": "ATRIBUIDA",
+        "evidence_ids": [
+          "samsung-viewfinity-s7"
+        ],
+        "evidence": "Color Gamut (sRGB Coverage) 99 %",
+        "locator": "Características Gerais / Especificações",
+        "retrieved_at": "2026-12-07T14:05:51.736398+00:00",
+        "status": "PASS",
+        "pending": false,
+        "heuristic": false
+      },
+      {
+        "id": "claim-hdr",
+        "claim_id": "claim-hdr",
+        "claim_text": "O HDR10 do ViewFinity S7 reproduz mais de 1 bilhão de cores",
+        "source_ids": [
+          "samsung-viewfinity-s7"
+        ],
+        "source_role": "primary_origin",
+        "verification_status": "ATRIBUIDA",
+        "evidence_ids": [
+          "samsung-viewfinity-s7"
+        ],
+        "evidence": "O HDR10 do ViewFinity S7 reproduz mais de 1 bilhão de cores",
+        "locator": "Características Gerais / Especificações",
+        "retrieved_at": "2026-12-07T14:05:51.736398+00:00",
+        "status": "PASS",
+        "pending": false,
+        "heuristic": false
+      },
+      {
+        "id": "claim-conectividade",
+        "claim_id": "claim-conectividade",
+        "claim_text": "Com portas HDMI e DP, o ViewFinity S7 conecta seus periféricos com facilidade",
+        "source_ids": [
+          "samsung-viewfinity-s7"
+        ],
+        "source_role": "primary_origin",
+        "verification_status": "ATRIBUIDA",
+        "evidence_ids": [
+          "samsung-viewfinity-s7"
+        ],
+        "evidence": "Com portas HDMI e DP, o ViewFinity S7 conecta seus periféricos com facilidade",
+        "locator": "Características Gerais / Especificações",
+        "retrieved_at": "2026-12-07T14:05:51.736398+00:00",
+        "status": "PASS",
+        "pending": false,
+        "heuristic": false
+      },
+      {
+        "id": "claim-conforto",
+        "claim_id": "claim-conforto",
+        "claim_text": "O Eye Saver Mode reduz a exposição à luz azul",
+        "source_ids": [
+          "samsung-viewfinity-s7"
+        ],
+        "source_role": "primary_origin",
+        "verification_status": "ATRIBUIDA",
+        "evidence_ids": [
+          "samsung-viewfinity-s7"
+        ],
+        "evidence": "O Eye Saver Mode reduz a exposição à luz azul",
+        "locator": "Características Gerais / Especificações",
+        "retrieved_at": "2026-12-07T14:05:51.736398+00:00",
+        "status": "PASS",
+        "pending": false,
+        "heuristic": false
+      },
+      {
+        "id": "claim-consumo",
+        "claim_id": "claim-consumo",
+        "claim_text": "Consumo de Energia (Máximo) 59 W",
+        "source_ids": [
+          "samsung-viewfinity-s7"
+        ],
+        "source_role": "primary_origin",
+        "verification_status": "ATRIBUIDA",
+        "evidence_ids": [
+          "samsung-viewfinity-s7"
+        ],
+        "evidence": "Consumo de Energia (Máximo) 59 W",
+        "locator": "Características Gerais / Especificações",
+        "retrieved_at": "2026-12-07T14:05:51.736398+00:00",
+        "status": "PASS",
+        "pending": false,
+        "heuristic": false
+      },
+      {
+        "id": "claim-angulo",
+        "claim_id": "claim-angulo",
+        "claim_text": "um ângulo amplo de visão de 178º",
+        "source_ids": [
+          "samsung-viewfinity-s7"
+        ],
+        "source_role": "primary_origin",
+        "verification_status": "ATRIBUIDA",
+        "evidence_ids": [
+          "samsung-viewfinity-s7"
+        ],
+        "evidence": "um ângulo amplo de visão de 178º",
+        "locator": "Características Gerais / Especificações",
+        "retrieved_at": "2026-12-07T14:05:51.736398+00:00",
+        "status": "PASS",
+        "pending": false,
+        "heuristic": false
+      },
+      {
+        "id": "claim-vesa",
+        "claim_id": "claim-vesa",
+        "claim_text": "Suporte de parede – VESA (mm) 100.0 x 100.0 mm",
+        "source_ids": [
+          "samsung-viewfinity-s7"
+        ],
+        "source_role": "primary_origin",
+        "verification_status": "ATRIBUIDA",
+        "evidence_ids": [
+          "samsung-viewfinity-s7"
+        ],
+        "evidence": "Suporte de parede – VESA (mm) 100.0 x 100.0 mm",
+        "locator": "Características Gerais / Especificações",
+        "retrieved_at": "2026-12-07T14:05:51.736398+00:00",
+        "status": "PASS",
+        "pending": false,
+        "heuristic": false
+      }
+    ]
+  }
 }
