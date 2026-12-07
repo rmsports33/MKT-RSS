@@ -293,7 +293,7 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
                 # Never retain the original handoff after the final Markdown changed.
                 # Otherwise a successful artifact could refer to a different article.
                 # Códigos do versionamento são seguros; conteúdo e segredos, não.
-                logger.warning("Handoff não versionado: %s", exc)
+                logger.warning("Handoff não versionado: %s", exc, exc_info=True)
                 return {"acao": "falha", "motivo": "handoff_version_update_failed",
                         "url": url_fonte, "escreveu": False}
             if rw["editorial_handoff"]["markdown"] != texto_final:
@@ -768,8 +768,8 @@ def main():
         if (args.editorial_package or args.queue_only or args.dry_run
                 or args.handoff_dir is None):
             ap.error("--handoff-only exige --handoff-dir e não combina com --editorial-package, --queue-only ou --dry-run")
-        if not args.fonte or args.limit != 1:
-            ap.error("--handoff-only requer --fonte NOME --limit 1 para limitar chamadas à IA")
+        if not args.pauta_id and (not args.fonte or args.limit != 1):
+            ap.error("--handoff-only requer --fonte NOME --limit 1 (ou --pauta-id) para limitar chamadas à IA")
     if args.featured_media_id is not None or args.confirm_media_rights:
         if (args.featured_media_id is None or args.featured_media_id <= 0
                 or not args.confirm_media_rights or not args.fonte or args.limit != 1
@@ -854,6 +854,16 @@ def main():
                                    handoff_only=args.handoff_only,
                                    origin_kind="QUEUED_RSS",
                                    core_root=args.core_root, actor_id=args.actor_id)
+        # Preservar o pacote editorial gerado quando solicitado, mesmo que a
+        # escrita no WordPress seja bloqueada depois.
+        handoff_salvo = None
+        if args.handoff_dir is not None and isinstance(resultado.get("editorial_handoff"), dict):
+            from mkt_flow_p0.editorial_identity import salvar_handoff_chatgpt
+            try:
+                handoff_salvo = str(salvar_handoff_chatgpt(
+                    resultado["editorial_handoff"], args.handoff_dir))
+            except (ValueError, OSError):
+                handoff_salvo = None
         destino = "BLOQUEADA" if resultado.get("acao") == "falha" or resultado.get("erro") else "EM_REVISAO"
         motivo = str(resultado.get("motivo") or "producao_explicita")[:500]
         try:
@@ -862,7 +872,8 @@ def main():
             destino = "TRANSICAO_PENDENTE"
         print(json.dumps({"pauta_id": pauta_id, "estado": destino,
                           "acao": resultado.get("acao"), "escreveu": resultado.get("escreveu", False),
-                          "motivo": resultado.get("motivo"), "post_id": resultado.get("post_id")},
+                          "motivo": resultado.get("motivo"), "post_id": resultado.get("post_id"),
+                          "handoff_salvo": handoff_salvo},
                          ensure_ascii=False))
         return 0
 

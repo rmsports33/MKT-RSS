@@ -22,6 +22,59 @@ def content_hash(markdown):
     return hashlib.sha256(markdown.encode("utf-8")).hexdigest()
 
 
+def _normalizacao_review(texto: str) -> str:
+    """Forma canônica para comparar trechos: aspas/tipografia/espaços."""
+    tabela = str.maketrans({
+        "\u201c": '"', "\u201d": '"', "\u2018": "'", "\u2019": "'",
+        "\u00a0": " ", "\u2013": "-", "\u2014": "-", "\u2026": "...",
+    })
+    texto = texto.translate(tabela)
+    texto = texto.replace("\r\n", "\n")
+    return re.sub(r"\s+", " ", texto).strip().casefold()
+
+
+def extrair_trecho_literal(markdown: str, excerpt: str) -> str | None:
+    """Resgata o trecho REAL do artigo correspondente ao excerpt do revisor.
+
+    Modelos parafraseiam pontuação/aspas/espaços sem mudar as palavras. Se a
+    forma normalizada do excerpt aparece no artigo normalizado, retorna o
+    substring ORIGINAL do markdown (o trecho continua auditável). Caso
+    contrário, retorna None e o excerpt permanece rejeitado.
+    """
+    if not isinstance(excerpt, str) or not 10 <= len(excerpt.strip()) <= 4000:
+        return None
+    normal_md = _normalizacao_review(markdown)
+    normal_ex = _normalizacao_review(excerpt)
+    if len(normal_ex) < 20 or normal_ex not in normal_md:
+        return None
+    # Mapear cada caractere normalizado de volta ao índice original.
+    tabela = str.maketrans({
+        "\u201c": '"', "\u201d": '"', "\u2018": "'", "\u2019": "'",
+        "\u00a0": " ", "\u2013": "-", "\u2014": "-", "\u2026": "...",
+    })
+    original = markdown.translate(tabela).replace("\r\n", "\n")
+    # Índices originais dos caracteres mantidos na normalização.
+    indices = []
+    ultimo_espaco = True  # leading strip
+    for i, ch in enumerate(original):
+        if ch.isspace():
+            if not ultimo_espaco:
+                indices.append(i)
+            ultimo_espaco = True
+            continue
+        ultimo_espaco = False
+        indices.append(i)
+    normal_chars = _normalizacao_review(markdown)
+    pos = normal_chars.find(normal_ex)
+    if pos < 0:
+        return None
+    inicio = indices[pos]
+    fim = indices[min(pos + len(normal_ex) - 1, len(indices) - 1)] + 1
+    trecho = markdown[inicio:fim]
+    # Confirma que o trecho resgatado é de fato literal.
+    return trecho if trecho in markdown else None
+
+
 def normalize_brief(value):
     fields = {"genre", "reader", "need", "angle", "contribution", "limits"}
     if not isinstance(value, dict) or set(value) != fields or value.get("genre") not in GENRES:

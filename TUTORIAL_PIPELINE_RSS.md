@@ -38,11 +38,50 @@ Crie ou edite o arquivo `.env` na raiz do projeto:
 WP_URL=https://conexotech.com.br
 WP_USER=seu_usuario_editor
 WP_APP_PASSWORD=sua_senha_de_aplicativo_wp
+GROQ_API_KEY=gsk_sua_chave_groq
+GROQ_MODEL=openai/gpt-oss-120b
+CONEXO_ACTOR_ID=4
 ```
 
 > O `WP_APP_PASSWORD` não é a senha de login normal do WordPress. É uma
 > "senha de aplicativo" gerada no painel do WordPress (Usuário → Seu perfil →
 > Senhas de Aplicativo).
+
+---
+
+## Fallback de IA (OpenCode + NVIDIA) — o site não para por falta de quota
+
+Quando a cota da Groq esgota (limite diário TPD de 200k tokens no plano
+gratuito) ou o serviço fica instável, o pipeline pode usar automaticamente o
+OpenCode server local como provedor de reserva, via NVIDIA:
+
+```ini
+CONEXO_OPENCODE_FALLBACK=1
+# opcional: modelo preferido (a cascata tenta o proximo se faltar)
+# OPENCODE_FALLBACK_MODEL=nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b
+```
+
+Como funciona (tudo fail-closed, nunca vira PASS automático):
+
+1. Groq direto primeiro (modelo preferido + retentativa com backoff).
+2. 429/provider_error persistente → **fallback OpenCode** (server local
+   `127.0.0.1:28894` autenticado pelo CLI `opencode api`).
+3. Cascata de modelos: `nemotron-3.5-super` → `glm-5.3-flash` →
+   `nemotron-3.5-lightning` → `deepseek-v4.1-flash` → `minimax-m3.1-flash` →
+   `qwen3.8-27b`. Modelos ausentes no catálogo (`ModelNotFoundError`) avançam
+   automaticamente.
+4. Excerpts da revisão que vierem parafraseados são **resgatados** para o
+   trecho literal real do artigo (auditável); sem correspondência, rejeitados.
+5. O DIAGNÓSTICO é sanitizado: `Revisão rejeitada: criterion:excerpt-nao-literal`.
+
+Diagnóstico detalhado (apenas para investigação local):
+
+```ini
+CONEXO_DEBUG_FALLBACK=1
+```
+
+Requisitos: OpenCode instalado (`opencode --version`) e o serviço ativo
+(`opencode service status`), com provedor NVIDIA autenticado (`/connect`).
 
 ---
 

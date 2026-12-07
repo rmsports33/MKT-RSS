@@ -6,11 +6,13 @@ silently spends tokens or claims to have rewritten it. No new publisher.
 import copy
 import json
 import logging
+import re
 
 logger = logging.getLogger("mkt_flow_p0.editorial_development")
 
 from mkt_flow_p0.editorial_substance import (
-    RUBRIC, assess_substance, brief_hash, content_hash, normalize_brief,
+    RUBRIC, assess_substance, brief_hash, content_hash, extrair_trecho_literal,
+    normalize_brief,
 )
 
 
@@ -63,6 +65,47 @@ class ReviewProviderFailure(ValueError):
         super().__init__(self.code)
 
 
+def _frases_numeradas(markdown, *, maximo=200):
+    """Numera frases do artigo preservando o substring original de cada uma.
+
+    O revisor indica apenas o ID da frase; o excerpt auditavel e extraido
+    deterministicamente daqui pelo codigo, nunca copiado pelo modelo.
+    Retorna lista de (id, texto_exibido, trecho_original).
+    """
+    if not isinstance(markdown, str) or not markdown.strip():
+        return []
+    frases = []
+    for m in re.finditer(r"[^.!?\n][^.!?]*[.!?]+", markdown):
+        inicio, fim = m.start(), m.end()
+        while inicio < fim and markdown[inicio] in " \t\r\n#>*`-_0123456789.":
+            # Apara marcadores de markdown/espacos do inicio; o restante
+            # continua substring exato do artigo.
+            if markdown[inicio] == "." and inicio + 1 < fim and markdown[inicio + 1].isdigit():
+                break  # nao aparar ponto decimal interno
+            inicio += 1
+        trecho = markdown[inicio:fim].strip()
+        if 30 <= len(trecho) <= 1500:
+            frases.append((f"S{len(frases) + 1:03d}", trecho, trecho))
+        if len(frases) >= maximo:
+            break
+    return frases
+
+
+def _excerpt_por_sentence_id(mapa, item):
+    """Resolve sentence_id (ou o primeiro de sentence_ids) para o trecho literal."""
+    if not isinstance(item, dict):
+        return None
+    candidatos = []
+    if isinstance(item.get("sentence_id"), str):
+        candidatos.append(item["sentence_id"].strip())
+    if isinstance(item.get("sentence_ids"), (list, tuple)):
+        candidatos.extend(str(s).strip() for s in item["sentence_ids"] if isinstance(s, str))
+    for sid in candidatos:
+        if sid in mapa:
+            return mapa[sid]
+    return None
+
+
 def _review_uma_tentativa(markdown, brief):
     """Uma chamada de revisao assistida; sem retentativa interna."""
     from mkt_flow_p0.editorial_voice_adapter import surface_style_signals, argumentation_review_questions
@@ -74,6 +117,8 @@ def _review_uma_tentativa(markdown, brief):
         if error:
             raise ReviewProviderFailure("CLIENT_UNAVAILABLE")
         modelo = modelo_disponivel(client, _modelo())
+        frases = _frases_numeradas(markdown)
+        mapa_frases = {sid: original for sid, _exibido, original in frases}
         chamada = chamar_json(client, model=modelo, temperature=0,
             max_tokens=2400, timeout=60, budget=BUDGET,
             messages=[
@@ -97,13 +142,16 @@ def _review_uma_tentativa(markdown, brief):
                     "a força da pesquisa. Critique o texto efetivo, não suas intenções ou beleza formal. "
                     "Sinais superficiais de estilo são pistas para revisar, não prova semântica de falha. "
                     "Retorne JSON {criteria:{nome:{score:inteiro,reason:justificativa específica de 30 a 1500 "
-                    "caracteres,excerpt:trecho literal de 30 a 1500 caracteres}}}. Todos os critérios são obrigatórios. "
-                    "O excerpt deve ser COPIADO VERBATIM do artigo fornecido, caractere por caractere "
-                    "(incluindo acentos, aspas, asteriscos e pontuação exatamente como aparecem no markdown); "
-                    "nunca parafraseie, nunca invente nem normalize o trecho. "
-                    "Não invente trechos nem aprove fatos. Critérios: " + json.dumps(RUBRIC, ensure_ascii=False))},
+                    "caracteres,sentence_id:\"S001\"}}}. Todos os critérios são obrigatórios. "
+                    "NÃO copie trechos: indique exatamente um sentence_id da lista numerada "
+                    "fornecida no payload, correspondente a uma frase real do artigo. "
+                    "O sistema extrai o trecho literal a partir do ID; nunca invente IDs nem frases. "
+                    "Não aprove fatos. Critérios: " + json.dumps(RUBRIC, ensure_ascii=False))},
                 {"role": "user", "content": json.dumps({
                     "brief": brief, "article": markdown,
+                    "numbered_sentences": [
+                        {"id": sid, "text": exibido} for sid, exibido, _orig in frases
+                    ],
                     "non_approving_style_signals": surface_style_signals(markdown),
                     "non_approving_argumentation_questions": argumentation_review_questions(brief)
                 }, ensure_ascii=False)},
@@ -123,33 +171,59 @@ def _review_uma_tentativa(markdown, brief):
                      "content_sha256": content_hash(markdown),
                      "brief_sha256": brief_hash(brief),
                      "criteria": result.get("criteria")}
+        # O revisor indica a frase pelo ID; o excerpt auditavel vem do
+        # substring original mapeado aqui, nunca de copia do modelo.
+        if isinstance(candidate.get("criteria"), dict):
+            for _item in candidate["criteria"].values():
+                _trecho = _excerpt_por_sentence_id(mapa_frases, _item)
+                if _trecho is not None:
+                    _item["excerpt"] = _trecho
         if not assess_substance(markdown, brief, candidate)["review_valid"]:
-            # Diagnostico sanitizado: apenas chaves e tamanhos, sem conteudo.
+            # Resgate auditavel: modelos parafraseiam pontuacao/espacos sem
+            # mudar as palavras. Se o trecho normalizado existe no artigo,
+            # substitui pelo substring ORIGINAL (continua literal e auditavel).
+            resgatados = 0
             checks = candidate.get("criteria")
-            if not isinstance(checks, dict):
-                logger.warning("Revisao fora do formato: criteria nao-dict (%s)",
-                               type(checks).__name__)
-            else:
-                detalhes = []
-                for chave, item in sorted(checks.items()):
+            if isinstance(checks, dict) and markdown:
+                for item in checks.values():
                     if not isinstance(item, dict):
-                        detalhes.append(chave + ":nao-dict")
                         continue
-                    score = item.get("score")
-                    reason = item.get("reason")
                     excerpt = item.get("excerpt")
-                    if type(score) is not int or not 0 <= score <= 4:
-                        detalhes.append(chave + ":score-invalido")
-                    if not isinstance(reason, str) or not 30 <= len(reason.strip()) <= 1500:
-                        detalhes.append(chave + ":reason-tamanho-" + str(len(str(reason))))
-                    if (not isinstance(excerpt, str)
-                            or not 30 <= len(excerpt) <= 1500):
-                        detalhes.append(chave + ":excerpt-tamanho-" + str(len(str(excerpt))))
-                    elif excerpt not in markdown:
-                        detalhes.append(chave + ":excerpt-nao-literal")
-                logger.warning("Revisao rejeitada: %s",
-                               "; ".join(detalhes) or "estrutura-desconhecida")
-            raise ReviewProviderFailure("RESPONSE_INVALID_CRITERIA")
+                    if (isinstance(excerpt, str)
+                            and (excerpt not in markdown
+                                 or not 30 <= len(excerpt) <= 1500)):
+                        trecho = extrair_trecho_literal(markdown, excerpt)
+                        if trecho is not None and 30 <= len(trecho) <= 1500:
+                            item["excerpt"] = trecho
+                            resgatados += 1
+            if resgatados:
+                logger.info("Revisao: %d excerpt(s) normalizados para trecho literal.", resgatados)
+            if not assess_substance(markdown, brief, candidate)["review_valid"]:
+                # Diagnostico sanitizado: apenas chaves e tamanhos, sem conteudo.
+                if not isinstance(checks, dict):
+                    logger.warning("Revisao fora do formato: criteria nao-dict (%s)",
+                                   type(checks).__name__)
+                else:
+                    detalhes = []
+                    for chave, item in sorted(checks.items()):
+                        if not isinstance(item, dict):
+                            detalhes.append(chave + ":nao-dict")
+                            continue
+                        score = item.get("score")
+                        reason = item.get("reason")
+                        excerpt = item.get("excerpt")
+                        if type(score) is not int or not 0 <= score <= 4:
+                            detalhes.append(chave + ":score-invalido")
+                        if not isinstance(reason, str) or not 30 <= len(reason.strip()) <= 1500:
+                            detalhes.append(chave + ":reason-tamanho-" + str(len(str(reason))))
+                        if (not isinstance(excerpt, str)
+                                or not 30 <= len(excerpt) <= 1500):
+                            detalhes.append(chave + ":excerpt-tamanho-" + str(len(str(excerpt))))
+                        elif excerpt not in markdown:
+                            detalhes.append(chave + ":excerpt-nao-literal")
+                    logger.warning("Revisao rejeitada: %s",
+                                   "; ".join(detalhes) or "estrutura-desconhecida")
+                raise ReviewProviderFailure("RESPONSE_INVALID_CRITERIA")
         return candidate
     except ReviewProviderFailure:
         raise
