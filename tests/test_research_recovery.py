@@ -3,6 +3,7 @@ import json
 import sqlite3
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
@@ -44,14 +45,15 @@ class QueueRecoveryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             p = Path(folder)
             original, snapshot, restored = p/"queue.db", p/"snapshot.db", p/"restored.db"
-            with sqlite3.connect(original) as db:
-                db.execute("CREATE TABLE rss_pautas(id TEXT, estado TEXT)")
-                db.execute("INSERT INTO rss_pautas VALUES ('pauta-1','DESCOBERTA')")
+            with closing(sqlite3.connect(original)) as db:
+                with db:
+                    db.execute("CREATE TABLE rss_pautas(id TEXT, estado TEXT)")
+                    db.execute("INSERT INTO rss_pautas VALUES ('pauta-1','DESCOBERTA')")
             export_queue(original, snapshot)
             original.unlink()  # Disposable fixture only: simulate executor loss.
             result = restore_queue(snapshot, restored, str(snapshot)+".json")
             self.assertEqual(result["status"], "RESTAURADO")
-            with sqlite3.connect(restored) as db:
+            with closing(sqlite3.connect(restored)) as db:
                 self.assertEqual(db.execute("SELECT * FROM rss_pautas").fetchall(), [("pauta-1", "DESCOBERTA")])
             before = hashlib.sha256(restored.read_bytes()).hexdigest()
             with self.assertRaises(ValueError):
@@ -62,8 +64,9 @@ class QueueRecoveryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             p = Path(folder)
             original, snapshot, restored = p/"queue.db", p/"snapshot.db", p/"restored.db"
-            with sqlite3.connect(original) as db:
-                db.execute("CREATE TABLE sample(value TEXT)")
+            with closing(sqlite3.connect(original)) as db:
+                with db:
+                    db.execute("CREATE TABLE sample(value TEXT)")
             export_queue(original, snapshot)
             with snapshot.open("ab") as f:
                 f.write(b"corrupted")

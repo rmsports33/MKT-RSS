@@ -46,11 +46,34 @@ def _preparar_handoff(payload, *, producer="external", origin_kind="EXTERNAL_CON
 
 
 def importar_artigo_para_handoff(payload, output_dir):
-    """Low-level envelope import, NOT completion of the operational pipeline."""
+    """Envelope import idempotente por conteúdo; NÃO conclui o pipeline."""
     handoff = _preparar_handoff(payload)
+    assinatura = _assinatura_import(handoff)
+    for existente in sorted(Path(output_dir).glob("*.json")):
+        try:
+            salvo = json.loads(existente.read_text(encoding="utf-8"))
+            validado = validar_handoff_chatgpt(salvo)
+        except (OSError, ValueError, json.JSONDecodeError):
+            continue
+        if _assinatura_import(salvo) == assinatura:
+            return {**validado, "handoff_path": str(existente),
+                    "wordpress_written": False, "provider_called": False}
     path = salvar_handoff_chatgpt(handoff, output_dir)
     return {**validar_handoff_chatgpt(handoff), "handoff_path": path,
             "wordpress_written": False, "provider_called": False}
+
+
+_CAMPOS_VOLATEIS = ("version_id", "version_number", "parent_version_id",
+                    "parent_version_sha256", "content_sha256", "run_id", "created_at")
+
+
+def _assinatura_import(handoff):
+    """Fingerprint estável: ignora id, número, hash e data da versão."""
+    metadata = handoff.get("metadata") or {}
+    return json.dumps(
+        {"metadata": {k: v for k, v in metadata.items() if k not in _CAMPOS_VOLATEIS},
+         "markdown": handoff.get("markdown")},
+        sort_keys=True, ensure_ascii=False, separators=(",", ":"))
 
 
 def processar_artigo_importado(payload, output_dir, *, genero="guia", image_manifest=None, image_base=None, offline=True, image_fit_review=None, development_receipt=None,

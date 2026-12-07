@@ -63,7 +63,8 @@ class DemandEvidenceTests(unittest.TestCase):
     def test_private_exclusive_file_survives_fresh_process_without_dependencies(self):
         with tempfile.TemporaryDirectory() as folder:
             path=Path(folder)/'private.json';save_file(self.bundle(),path)
-            self.assertEqual(path.stat().st_mode & 0o777,0o600)
+            if sys.platform != 'win32':  # permissões POSIX não se aplicam ao Windows
+                self.assertEqual(path.stat().st_mode & 0o777,0o600)
             before=path.read_bytes()
             with self.assertRaises(FileExistsError):save_file(self.bundle(),path)
             self.assertEqual(before,path.read_bytes())
