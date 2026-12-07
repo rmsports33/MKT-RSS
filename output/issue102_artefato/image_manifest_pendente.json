@@ -1,0 +1,54 @@
+{
+  "resource": {
+    "id": "unsplash-viewfinity-monitor-desk-teddy-gr",
+    "source_page": "https://unsplash.com/photos/a-computer-monitor-sitting-on-top-of-a-white-desk-gVpXbCGG6jI",
+    "image_url": "https://images.unsplash.com/photo-1639413665566-2f75adf7b7ca?fm=jpg&q=80&w=3000",
+    "author": "Teddy GR",
+    "license": "Unsplash License",
+    "license_url": "https://unsplash.com/license",
+    "checked_at": "2026-12-07T14:43:02.584294+00:00",
+    "alt": "Monitor de computador sem marca sobre mesa clara, com teclado e planta",
+    "caption": "Imagem ilustrativa generica; nao representa o produto Samsung ViewFinity S7.",
+    "credit": "Foto: Teddy GR / Unsplash",
+    "rights_review": "DOCUMENTED_SOURCE_CHECK"
+  },
+  "original_sha256": "9ee8bd27204d77a7260374c835a9d611918a2a2770bd5fb9465df08dc545a360",
+  "watermark": {
+    "aplicado": true,
+    "selo": "ConexoTech",
+    "posicao": "inferior_direita",
+    "tamanho_px": [
+      3000,
+      2000
+    ],
+    "fonte_px": 64,
+    "marca_propria": true,
+    "terceiros": false
+  },
+  "visual_review": "PENDENTE_MARCAS_TERCEIROS",
+  "content_fit_review": "PENDENTE_MARCAS_TERCEIROS",
+  "third_party_branding_review": "PENDENTE_MARCAS_TERCEIROS",
+  "visible_third_party_branding": true,
+  "marcas_observadas": [
+    "BenQ na moldura inferior esquerda do monitor",
+    "SAINT LAURENT PARIS na garrafa",
+    "barra de navegador com abas na tela (interface de terceiros)"
+  ],
+  "inspecao": "Leitura direta dos cortes desktop e mobile em 07/12/2026",
+  "assets": {
+    "desktop": {
+      "path": "assets/cover-desktop.jpg",
+      "sha256": "b97a4b5a24a1fe351284f7b1af2dba1efa6156a4e0369a14662cd8475492d79f",
+      "width": 1440,
+      "height": 810,
+      "mime_type": "image/jpeg"
+    },
+    "mobile": {
+      "path": "assets/cover-mobile.jpg",
+      "sha256": "306b9cdfad4f37b57c742df8b09d21ef99ea137ef8e9d9dec927bb8098b465f9",
+      "width": 390,
+      "height": 219,
+      "mime_type": "image/jpeg"
+    }
+  }
+}
