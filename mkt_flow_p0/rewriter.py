@@ -42,7 +42,7 @@ def _ensure_env():
 
 
 def _modelo() -> str:
-    return os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+    return os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 
 
 def _custos() -> tuple:
@@ -168,6 +168,29 @@ def _parse_json_resposta(raw: str) -> dict:
     return json.loads(raw)
 
 
+_NUMERO_RE = re.compile(r"\d+(?:[.,]\d+)*")
+
+
+def _numeros_sem_lastro(origem: str, saida: str) -> list:
+    """Números citados na saída que não aparecem literalmente no insumo.
+
+    Heurística de revisão, não certificação: conversões legítimas (milhar,
+    moeda, unidade) podem mudar a grafia. Serve para o revisor conferir
+    preço, data e especificação antes de publicar.
+    """
+    origem = origem or ""
+    origem_compacta = origem.replace(".", "").replace(",", "")
+    ausentes = []
+    for token in _NUMERO_RE.findall(saida or ""):
+        base = token.replace(".", "").replace(",", "")
+        if len(base) < 2 or base in ausentes:
+            continue
+        if token in origem or base in origem_compacta:
+            continue
+        ausentes.append(base)
+    return ausentes
+
+
 def _estimar_custo(prompt_tok: int, completion_tok: int) -> float:
     cin, cout = _custos()
     return round(prompt_tok / 1000 * cin + completion_tok / 1000 * cout, 6)
@@ -195,7 +218,7 @@ def reescrever_materia(
     Reescreve 1 matéria. Gate de entrada: texto <100 palavras = {"erro"}
     (não reescreve excerpt — mesma trava do fiscal AINP manual).
     Retorna dict com titulo_seo/meta_description/slug/tags/texto_markdown/
-    palavras/modelo/uso_tokens/custo_usd_estimado ou {"erro":...}.
+    palavras/modelo/uso_tokens/custo_usd_estimado/pendencias ou {"erro":...}.
     Atribuição de fonte é adicionada pelo chamador no WP (não no corpo).
     """
     palavras_in = len(re.findall(r"\S+", texto_original or ""))
@@ -246,18 +269,61 @@ def reescrever_materia(
         uso = getattr(resp, "usage", None)
         pt = int(getattr(uso, "prompt_tokens", 0) or 0)
         ct = int(getattr(uso, "completion_tokens", 0) or 0)
-        dados = _parse_json_resposta(raw)
-    except Exception as e:
+        try:
+            dados = _parse_json_resposta(raw)
+        except Exception:
+            # Uma única redação de reparo, no mesmo orçamento. O corpo do
+            # provedor nunca entra na mensagem de erro final.
+            logger.warning("Resposta Groq fora do JSON; tentando um reparo.")
+            reparo = chamar_json(
+                client, model=modelo,
+                messages=messages + [
+                    {"role": "assistant", "content": raw[:12000]},
+                    {"role": "user", "content":
+                     "A resposta anterior não é um JSON válido. Responda novamente "
+                     "somente com o objeto JSON completo, sem cercas de código e sem texto extra."},
+                ],
+                temperature=0, max_tokens=max_tokens, timeout=timeout, budget=BUDGET)
+            if "response" not in reparo:
+                return {**reparo, "modelo": modelo}
+            resp = reparo["response"]
+            raw = resp.choices[0].message.content or ""
+            uso2 = getattr(resp, "usage", None)
+            pt += int(getattr(uso2, "prompt_tokens", 0) or 0)
+            ct += int(getattr(uso2, "completion_tokens", 0) or 0)
+            if uso is None:
+                uso = uso2
+            dados = _parse_json_resposta(raw)
+    except Exception:
         return {"erro": "Resposta IA fora do JSON esperado (detalhes privados omitidos)"}
 
+    if not isinstance(dados, dict):
+        return {"erro": "Resposta IA fora do JSON esperado (detalhes privados omitidos)"}
+
+    pendencias = []
+    if uso is None:
+        pendencias.append("uso de tokens ausente no retorno do provedor; custo não estimado")
     titulo_seo = str(dados.get("titulo_seo") or titulo_original)[:META_TITULO_MAX]
-    meta = str(dados.get("meta_description") or "")[:META_DESC_MAX]
+    meta = str(dados.get("meta_description") or "").strip()
+    if len(meta) > META_DESC_MAX:
+        corte = meta[:META_DESC_MAX]
+        meta = (corte.rsplit(" ", 1)[0].rstrip() if " " in corte else corte)
+    if not meta:
+        return {"erro": "Resposta sem meta_description; preservar insumo e revisar a geração."}
+    if len(meta) < META_DESC_MIN:
+        pendencias.append(
+            f"meta_description curta ({len(meta)} chars, alvo {META_DESC_MIN}-{META_DESC_MAX})")
     slug = gerar_slug(str(dados.get("slug") or titulo_seo))
-    tags = [str(t).lower().strip()[:30] for t in (dados.get("tags") or []) if str(t).strip()][:5]
+    tags = list(dict.fromkeys(
+        str(t).lower().strip()[:30] for t in (dados.get("tags") or []) if str(t).strip()))[:5]
     texto = str(dados.get("texto_markdown") or "").strip()
     palavras_out = len(re.findall(r"\S+", texto))
     if palavras_out < 200:
         return {"erro": f"Reescrita curta demais ({palavras_out} palavras) — rode de novo."}
+    numeros_sem_lastro = _numeros_sem_lastro(texto_original, texto)
+    if numeros_sem_lastro:
+        pendencias.append(
+            "números sem lastro literal no insumo: " + ", ".join(numeros_sem_lastro[:10]))
     # Fail closed before producing a WordPress draft, without retrying a model
     # or concealing the rejected manuscript as a successful review.
     from mkt_flow_p0.editorial_voice_adapter import editorial_placeholder_signals
@@ -340,7 +406,9 @@ def reescrever_materia(
         "provider_budget": dict(BUDGET.status()),
         "prompt_sha256": prompt_sha256,
         "uso_tokens": {"prompt": pt, "completion": ct, "total": pt + ct},
-        "custo_usd_estimado": _estimar_custo(pt, ct),
+        "uso_tokens_disponivel": uso is not None,
+        "custo_usd_estimado": _estimar_custo(pt, ct) if uso is not None else None,
+        "pendencias": pendencias,
     }
 
 

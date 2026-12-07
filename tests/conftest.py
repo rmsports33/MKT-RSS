@@ -28,3 +28,16 @@ def _editorial_test_identity(monkeypatch):
     from mkt_flow_p0 import editorial_identity_provider as identity
     from tests._identity_test_support import TEST_AUTHENTICATOR
     monkeypatch.setattr(identity, "_configured_authenticator", TEST_AUTHENTICATOR)
+
+
+@pytest.fixture(autouse=True)
+def _isolated_provider_budget():
+    """O BUDGET é singleton de processo; sem reset, tokens acumulados de um
+    teste fazem o seguinte dormir de verdade na janela de TPM."""
+    from mkt_flow_p0 import provider_budget
+    budget = provider_budget.BUDGET
+    with budget._lock:
+        budget._inicio, budget._usados = None, 0
+        budget.espera_total = 0.0
+        budget.ultimo_escopo, budget.modelo = None, None
+    yield

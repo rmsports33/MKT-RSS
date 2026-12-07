@@ -96,13 +96,43 @@ def test_limite_de_minuto_nao_vaza_corpo_do_provedor():
     resultado = chamar_json(_client(create=create), model="qwen/qwen3.8-27b",
                             messages=[{"role": "user", "content": "ok"}],
                             temperature=0, max_tokens=50, timeout=5,
-                            budget=ProviderBudget(limite_tpm=8000))
+                            budget=ProviderBudget(limite_tpm=8000, sleep=lambda s: None))
     assert resultado["error_code"] == "PROVIDER_RATE_LIMIT"
     assert resultado["limit_scope"] == "tokens_per_minute"
     assert resultado["retry_after_seconds"] == 12
     assert "SEGREDO_PROVEDOR" not in json.dumps(resultado, ensure_ascii=False)
     assert escopo_do_limite(ErroLimite()) == "tokens_per_minute"
     assert retry_after_exportado(ErroLimite()) == 12
+
+
+def test_limite_de_minuto_espera_uma_vez_por_tentativa():
+    esperas = []
+
+    def create(**kwargs):
+        raise ErroLimite()
+
+    chamar_json(_client(create=create), model="qwen/qwen3.8-27b",
+                messages=[{"role": "user", "content": "ok"}],
+                temperature=0, max_tokens=50, timeout=5,
+                budget=ProviderBudget(limite_tpm=8000, sleep=esperas.append))
+    # Três tentativas, uma espera de 12 s cada (antes do fix eram duas por tentativa).
+    assert esperas == [12.0, 12.0, 12.0]
+
+
+def test_budget_compartilhado_preserva_contagem_sob_concorrencia():
+    import threading
+    b = ProviderBudget(limite_tpm=1_000_000)
+
+    def worker():
+        for _ in range(200):
+            b.registrar(tokens=1)
+
+    threads = [threading.Thread(target=worker) for _ in range(4)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert b.status()["tokens_na_janela"] == 800
 
 
 def test_falha_de_provedor_gera_pacote_pendente_sem_descartar_texto(tmp_path, monkeypatch, capsys):

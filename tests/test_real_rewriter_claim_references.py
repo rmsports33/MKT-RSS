@@ -38,6 +38,7 @@ def test_rewriter_preserves_optional_references_without_any_network(monkeypatch)
 
 def test_rewriter_invalid_references_are_not_passed(monkeypatch):
     payload = {
+        "meta_description": "Descrição",
         "texto_markdown": " ".join(["Texto válido."] * 210),
         "referencias_traducao": {"texto válido.": ["c1", 2], "": ["c1"]},
     }
@@ -62,7 +63,8 @@ def test_only_supplied_claim_ids_reach_output_and_prompt(monkeypatch):
             return original_create(**kwargs)
         client.chat.completions.create = invoke
         return client
-    output = {"texto_markdown": " ".join(["Texto traduzido."] * 210),
+    output = {"meta_description": "Descrição",
+              "texto_markdown": " ".join(["Texto traduzido."] * 210),
               "referencias_traducao": {"texto traduzido.": ["c1"],
                                       "alegação inventada.": ["fake"]}}
     monkeypatch.setattr(rewriter, "_get_client", lambda: (capture_client(output), ""))
@@ -95,7 +97,8 @@ def test_snapshot_preserved_but_translation_not_automatically_certified(monkeypa
                     "status": "PASS", "evidence_ids": ["s1"]}],
     }
     translated = "A atualização foi anunciada."
-    output = {"texto_markdown": " ".join([translated] * 210),
+    output = {"meta_description": "Descrição",
+              "texto_markdown": " ".join([translated] * 210),
               "referencias_traducao": {translated.casefold(): ["c1"]}}
     monkeypatch.setattr(rewriter, "_get_client", lambda: (fake_client(output), ""))
     result = rewriter.reescrever_materia("Teste", " ".join(["origem"] * 110),
@@ -124,7 +127,8 @@ def test_provider_error_is_redacted_from_return_and_public_logs(monkeypatch, cap
     assert "erro" in result
     assert secret not in str(result)
     assert secret not in caplog.text
-    assert "provider_error" in result["erro"]
+    assert "PROVIDER_EXCEPTION" in result["erro"]
+    assert "detalhes privados omitidos" in result["erro"]
 
 
 def test_malformed_provider_json_never_leaks_response_body(monkeypatch):
