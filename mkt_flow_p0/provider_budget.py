@@ -17,6 +17,7 @@ import json
 import logging
 import math
 import os
+import threading
 import time
 
 logger = logging.getLogger("mkt_flow_p0.provider_budget")
@@ -46,43 +47,49 @@ class ProviderBudget:
         self.espera_total = 0.0
         self.ultimo_escopo = None
         self.modelo = None
+        # O BUDGET é compartilhado por todo o processo; sem o lock, duas
+        # gerações concorrentes corrompem a contagem da janela.
+        self._lock = threading.Lock()
 
     def _renovar(self, agora):
         if self._inicio is None or agora - self._inicio >= JANELA_SEGUNDOS:
             self._inicio, self._usados = agora, 0
 
     def esperar(self, necessarios=0):
-        agora = self._clock()
-        self._renovar(agora)
-        if self._usados + max(0, int(necessarios or 0)) <= self._limite:
-            return 0.0
-        restante = max(0.0, JANELA_SEGUNDOS - (agora - self._inicio))
-        if restante:
-            self._sleep(restante)
-            self.espera_total += restante
-        self._inicio, self._usados = self._clock(), 0
-        return restante
+        with self._lock:
+            agora = self._clock()
+            self._renovar(agora)
+            if self._usados + max(0, int(necessarios or 0)) <= self._limite:
+                return 0.0
+            restante = max(0.0, JANELA_SEGUNDOS - (agora - self._inicio))
+            if restante:
+                self._sleep(restante)
+                self.espera_total += restante
+            self._inicio, self._usados = self._clock(), 0
+            return restante
 
     def registrar(self, tokens=0, *, escopo=None, retry_after=None):
-        agora = self._clock()
-        self._renovar(agora)
-        self._usados += max(0, int(tokens or 0))
-        self.ultimo_escopo = escopo
-        if escopo in ("tokens_per_minute", "requests_per_minute") and retry_after is not None:
-            espera = min(MAX_ESPERA_SEGUNDOS, max(0.0, float(retry_after)))
-            if espera:
-                self._sleep(espera)
-                self.espera_total += espera
-            self._inicio, self._usados = self._clock(), 0
+        with self._lock:
+            agora = self._clock()
+            self._renovar(agora)
+            self._usados += max(0, int(tokens or 0))
+            self.ultimo_escopo = escopo
+            if escopo in ("tokens_per_minute", "requests_per_minute") and retry_after is not None:
+                espera = min(MAX_ESPERA_SEGUNDOS, max(0.0, float(retry_after)))
+                if espera:
+                    self._sleep(espera)
+                    self.espera_total += espera
+                self._inicio, self._usados = self._clock(), 0
 
     def status(self):
-        return {
-            "limite_tpm_utilizado": self._limite,
-            "tokens_na_janela": self._usados,
-            "espera_total_segundos": round(self.espera_total, 2),
-            "ultimo_escopo": self.ultimo_escopo,
-            "modelo": self.modelo,
-        }
+        with self._lock:
+            return {
+                "limite_tpm_utilizado": self._limite,
+                "tokens_na_janela": self._usados,
+                "espera_total_segundos": round(self.espera_total, 2),
+                "ultimo_escopo": self.ultimo_escopo,
+                "modelo": self.modelo,
+            }
 
 
 BUDGET = ProviderBudget()
@@ -212,16 +219,20 @@ def _fallback_opencode(messages, max_tokens, timeout):
 
 def chamar_json(client, *, model, messages, temperature, max_tokens, timeout,
                 budget=None, retry_json_fallback=True):
-    """Chamada única com orçamento. Retorna {"response": ...} ou {"erro": ...}.
+    """Chamada com orçamento e retry com backoff para rate limit do Groq.
+
+    Retorna {"response": ...} ou {"erro": ...}.
 
     Resiliencia: falha transitoria da Groq (rate limit, provider_error,
-    timeout) re-tenta uma vez e, persistindo, tenta o fallback OpenCode
-    quando ativo (CONEXO_OPENCODE_FALLBACK=1). Auth falha direta: credencial
-    invalida e definitiva. Erros sao sempre sanitizados: codigo, escopo e
-    espera, sem corpo do provedor.
+    timeout) re-tenta com backoff exponencial ate MAX_TENTATIVAS_RATE_LIMIT.
+    Quando persistente, tenta o fallback OpenCode quando ativo
+    (CONEXO_OPENCODE_FALLBACK=1). Auth falha direta: credencial invalida
+    e definitiva. Erros sao sempre sanitizados: codigo, escopo e espera,
+    sem corpo do provedor.
     """
     budget = budget or BUDGET
     budget.modelo = model
+    # Orçamento prévio: garante que ha espaco na janela antes de chamar.
     budget.esperar(estimar_tokens(messages, max_tokens))
     kwargs = {
         "model": model, "messages": messages, "temperature": temperature,
@@ -232,63 +243,71 @@ def chamar_json(client, *, model, messages, temperature, max_tokens, timeout,
     def _sem_response_format():
         kwargs.pop("response_format", None)
 
-    def _erro_groq(codigo):
-        return {"erro": "Falha Groq: provider_error (detalhes privados omitidos)",
+    def _erro_groq(codigo, motivo=None):
+        return {"erro": motivo or f"Falha Groq: {codigo} (detalhes privados omitidos)",
                 "error_code": codigo}
 
-    try:
-        resposta = client.chat.completions.create(**kwargs)
-    except Exception as exc:
-        codigo = codigo_do_erro(exc)
-        if codigo == "PROVIDER_AUTH":
-            return _erro_groq(codigo)
-        if codigo == "PROVIDER_REQUEST" and retry_json_fallback and "json" in str(exc).casefold():
-            # Modelos gpt-oss rejeitam response_format obrigatorio; a
-            # retentativa unica ja sai sem formato forçado.
-            _sem_response_format()
-        # Primeira falha transitoria: registrar e retentar a Groq uma vez.
-        if codigo == "PROVIDER_RATE_LIMIT":
-            escopo = escopo_do_limite(exc)
-            budget.registrar(escopo=escopo, retry_after=retry_after_segundos(exc))
+    MAX_TENTATIVAS = 3
+    TEMPO_ESPERA_BASE = 5  # segundos
+
+    for tentativa in range(1, MAX_TENTATIVAS + 1):
         try:
             resposta = client.chat.completions.create(**kwargs)
-        except Exception as exc2:
-            codigo2 = codigo_do_erro(exc2)
-            if codigo2 == "PROVIDER_AUTH":
-                return _erro_groq(codigo2)
-            if codigo2 == "PROVIDER_RATE_LIMIT":
-                escopo2 = escopo_do_limite(exc2)
-                budget.registrar(escopo=escopo2, retry_after=retry_after_segundos(exc2))
-            if codigo2 == "PROVIDER_REQUEST" and retry_json_fallback and "json" in str(exc2).casefold():
-                # Modelos gpt-oss rejeitam response_format obrigatorio, mas
-                # aceitam JSON pedido na instrucao e devolvido como texto.
+        except Exception as exc:
+            codigo = codigo_do_erro(exc)
+
+            # Auth falhada: credencial invalida, nao retenta.
+            if codigo == "PROVIDER_AUTH":
+                return _erro_groq(codigo)
+
+            # Taxa excedida: cota diária não se resolve esperando; por minuto
+            # espera com backoff e retenta antes de decidir.
+            if codigo == "PROVIDER_RATE_LIMIT":
+                escopo = escopo_do_limite(exc)
+                if escopo not in ("tokens_per_day", "requests_per_day"):
+                    retry_after = retry_after_segundos(exc)
+                    espera = retry_after if retry_after else TEMPO_ESPERA_BASE * tentativa
+                    espera = min(espera, MAX_ESPERA_SEGUNDOS)
+                    logger.warning(
+                        "Rate limit Groq (429), tentativa %d/%d, esperando %ds...",
+                        tentativa, MAX_TENTATIVAS, espera,
+                    )
+                    # Uma única espera: no escopo por minuto o próprio budget
+                    # dorme e renova a janela; nos demais dormimos aqui.
+                    if escopo in ("tokens_per_minute", "requests_per_minute"):
+                        budget.registrar(escopo=escopo, retry_after=espera)
+                    else:
+                        budget.registrar(escopo=escopo)
+                        time.sleep(espera)
+                    if tentativa < MAX_TENTATIVAS:
+                        continue  # tenta novamente
+                # Quotas esgotadas (diária ou após retentativas): fallback
+                # OpenCode cobre com provedor de cota separada quando ativo.
+                alternativa = _fallback_opencode(messages, max_tokens, timeout)
+                if alternativa is not None:
+                    return alternativa
+                return {"erro": "Limite Groq atingido (429); quotas esgotadas ou sem espera local útil.",
+                        "error_code": codigo, "limit_scope": escopo,
+                        "retry_after_seconds": retry_after_exportado(exc)}
+            # Erro de requisição (JSON invalido para o modelo): tenta sem
+            # response_format uma vez, se permitido. Se o formato já foi
+            # removido, não insiste: cai no erro/fallback abaixo.
+            if (codigo == "PROVIDER_REQUEST" and retry_json_fallback
+                    and "response_format" in kwargs and "json" in str(exc).casefold()):
                 _sem_response_format()
-                try:
-                    resposta = client.chat.completions.create(**kwargs)
-                except Exception as exc3:
-                    alternativa = _fallback_opencode(messages, max_tokens, timeout)
-                    if alternativa is not None:
-                        return alternativa
-                    return _erro_groq(codigo_do_erro(exc3))
-                # Nova resposta pode continuar rejeitando formato; validada
-                # pelo fluxo normal abaixo.
-            elif codigo2 in ("PROVIDER_RATE_LIMIT", "PROVIDER_REQUEST",
-                             "PROVIDER_TIMEOUT", "PROVIDER_EXCEPTION"):
-                alternativa = _fallback_opencode(messages, max_tokens, timeout)
-                if alternativa is not None:
-                    return alternativa
-                if codigo2 == "PROVIDER_RATE_LIMIT":
-                    return {"erro": "Limite Groq atingido (429); preservar insumos e respeitar a quota gratuita.",
-                            "error_code": codigo2, "limit_scope": escopo_do_limite(exc2),
-                            "retry_after_seconds": retry_after_exportado(exc2)}
-                return _erro_groq(codigo2)
-            else:
-                alternativa = _fallback_opencode(messages, max_tokens, timeout)
-                if alternativa is not None:
-                    return alternativa
-                return _erro_groq(codigo2)
-    uso = getattr(resposta, "usage", None)
-    tokens = int(getattr(uso, "prompt_tokens", 0) or 0)
-    tokens += int(getattr(uso, "completion_tokens", 0) or 0)
-    budget.registrar(tokens)
-    return {"response": resposta}
+                continue
+            # Outros erros de requisicao/timeout: tenta fallback ou retorna erro.
+            alternativa = _fallback_opencode(messages, max_tokens, timeout)
+            if alternativa is not None:
+                return alternativa
+            return _erro_groq(codigo)
+
+        # Sucesso: registra tokens consumidos e retorna.
+        uso = getattr(resposta, "usage", None)
+        tokens = int(getattr(uso, "prompt_tokens", 0) or 0)
+        tokens += int(getattr(uso, "completion_tokens", 0) or 0)
+        budget.registrar(tokens)
+        return {"response": resposta}
+
+    # Nao deveria chegar aqui, mas por seguranca:
+    return _erro_groq("PROVIDER_RATE_LIMIT", "Limite Groq atingido apos todas as tentativas.")

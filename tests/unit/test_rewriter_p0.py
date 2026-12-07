@@ -2,13 +2,16 @@
 Testes P0 — rewriter (mockado, sem custo de API)
 pytest tests/test_rewriter_p0.py -v
 """
+import json
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 sys.path.insert(0, str(Path(__file__).parent.parent))
 from mkt_flow_p0.rewriter import (
     gerar_slug,
     adicionar_atribuicao,
     reescrever_materia,
+    _numeros_sem_lastro,
     _parse_json_resposta,
 )
 
@@ -93,3 +96,95 @@ def test_atribuicao():
     t = adicionar_atribuicao("texto", "Adrenaline", "https://adrenaline.com.br/x")
     assert "Fonte original" in t and "adrenaline.com.br/x" in t
     assert adicionar_atribuicao("texto", "", "") == "texto"
+
+
+TEXTO_ORIGEM = "origem sem números inventados " * 110
+
+
+def _client(payload, calls=None, usage=True):
+    conteudo = payload if isinstance(payload, str) else json.dumps(payload)
+    resposta = SimpleNamespace(
+        choices=[SimpleNamespace(message=SimpleNamespace(content=conteudo))],
+        usage=SimpleNamespace(prompt_tokens=10, completion_tokens=20) if usage else None,
+    )
+
+    def create(**kwargs):
+        if calls is not None:
+            calls.append(kwargs)
+        return resposta
+
+    return SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+
+
+def test_meta_ausente_falha_fechado(monkeypatch):
+    import mkt_flow_p0.rewriter as R
+    monkeypatch.setattr(R, "_get_client", lambda: (
+        _client({"texto_markdown": "texto " * 300}), ""))
+    r = R.reescrever_materia("T", TEXTO_ORIGEM, editorial_brief=TEST_EDITORIAL_BRIEF)
+    assert "erro" in r and "meta_description" in r["erro"]
+
+
+def test_meta_curta_vira_pendencia_sem_descartar_texto(monkeypatch):
+    import mkt_flow_p0.rewriter as R
+    monkeypatch.setattr(R, "_get_client", lambda: (
+        _client({"meta_description": "curta", "texto_markdown": "texto " * 300}), ""))
+    r = R.reescrever_materia("T", TEXTO_ORIGEM, editorial_brief=TEST_EDITORIAL_BRIEF)
+    assert "erro" not in r
+    assert any("meta_description curta" in p for p in r["pendencias"])
+
+
+def test_numero_sem_lastro_vira_pendencia(monkeypatch):
+    import mkt_flow_p0.rewriter as R
+    monkeypatch.setattr(R, "_get_client", lambda: (
+        _client({"meta_description": "Descrição",
+                 "texto_markdown": "O preço seria R$ 9.999. " * 100}), ""))
+    r = R.reescrever_materia("T", TEXTO_ORIGEM, editorial_brief=TEST_EDITORIAL_BRIEF)
+    assert "erro" not in r
+    assert any("9999" in p for p in r["pendencias"])
+
+
+def test_numeros_presentes_no_insumo_nao_sao_pendencia():
+    assert _numeros_sem_lastro("preço 1.299 em 2026-12-06", "custava 1.299 em 2026") == []
+    assert _numeros_sem_lastro("nada", "R$ 4.500") == ["4500"]
+
+
+def test_uso_ausente_nao_estima_custo(monkeypatch):
+    import mkt_flow_p0.rewriter as R
+    monkeypatch.setattr(R, "_get_client", lambda: (
+        _client({"meta_description": "Descrição", "texto_markdown": "texto " * 300},
+                usage=False), ""))
+    r = R.reescrever_materia("T", TEXTO_ORIGEM, editorial_brief=TEST_EDITORIAL_BRIEF)
+    assert r["uso_tokens_disponivel"] is False
+    assert r["custo_usd_estimado"] is None
+    assert any("custo" in p for p in r["pendencias"])
+
+
+def test_tags_normalizadas_e_deduplicadas(monkeypatch):
+    import mkt_flow_p0.rewriter as R
+    monkeypatch.setattr(R, "_get_client", lambda: (
+        _client({"meta_description": "Descrição", "texto_markdown": "texto " * 300,
+                 "tags": ["Tech", "tech", "TECH", "ia"]}), ""))
+    r = R.reescrever_materia("T", TEXTO_ORIGEM, editorial_brief=TEST_EDITORIAL_BRIEF)
+    assert r["tags"] == ["tech", "ia"]
+
+
+def test_json_invalido_tenta_um_unico_reparo(monkeypatch):
+    import mkt_flow_p0.rewriter as R
+    chamadas = []
+    respostas = iter([
+        "isto não é json",
+        json.dumps({"meta_description": "Descrição", "texto_markdown": "texto " * 300}),
+    ])
+
+    def create(**kwargs):
+        chamadas.append(kwargs)
+        return SimpleNamespace(
+            choices=[SimpleNamespace(message=SimpleNamespace(content=next(respostas)))],
+            usage=SimpleNamespace(prompt_tokens=5, completion_tokens=5))
+
+    cliente = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+    monkeypatch.setattr(R, "_get_client", lambda: (cliente, ""))
+    r = R.reescrever_materia("T", TEXTO_ORIGEM, editorial_brief=TEST_EDITORIAL_BRIEF)
+    assert "erro" not in r
+    assert len(chamadas) == 2
+    assert chamadas[1]["temperature"] == 0
