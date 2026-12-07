@@ -282,5 +282,30 @@
         "heuristic": false
       }
     ]
+  },
+  "image_resource": {
+    "id": "unsplash-viewfinity-abstrata-visax",
+    "source_page": "https://unsplash.com/photos/an-abstract-blue-background-with-wavy-lines-XCT2NiGZwbw",
+    "image_url": "https://images.unsplash.com/photo-1683064325134-3acfdef9c6d7?fm=jpg&q=80&w=3000",
+    "author": "Visax",
+    "license": "Unsplash License",
+    "license_url": "https://unsplash.com/license",
+    "checked_at": "2026-12-07T15:46:24.574468+00:00",
+    "alt": "Abstracao geometrica com linhas onduladas em azul sobre fundo escuro",
+    "caption": "Ilustracao abstrata sobre precisao visual; nao representa o produto Samsung ViewFinity S7.",
+    "credit": "Arte: Visax / Unsplash",
+    "rights_review": "DOCUMENTED_SOURCE_CHECK",
+    "preview_assets": {
+      "desktop": "assets/cover-desktop.jpg",
+      "mobile": "assets/cover-mobile.jpg"
+    },
+    "asset_sha256": {
+      "desktop": "d14bee66a6307e275710976df777f3d500c08bbfdd435d661961286a973030f3",
+      "mobile": "daa159aa20fd5d5c1f363ab6a9469199945df553a6d0d30c87f07c833f2081b7"
+    },
+    "visual_review": "ASSISTED_VISUAL_CHECK_COMPLETED",
+    "content_fit_review": "PASS",
+    "third_party_branding_review": "PASS_NO_THIRD_PARTY_BRANDING",
+    "visible_third_party_branding": false
   }
 }

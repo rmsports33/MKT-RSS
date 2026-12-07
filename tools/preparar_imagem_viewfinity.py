@@ -23,11 +23,11 @@ sys.path.insert(0, str(ROOT))
 
 from mkt_flow_p0.image_protocol import prepare_assets  # noqa: E402
 
-URL = ("https://images.unsplash.com/photo-1639413665566-2f75adf7b7ca"
+URL = ("https://images.unsplash.com/photo-1683064325134-3acfdef9c6d7"
        "?fm=jpg&q=80&w=3000")
 PAGINA = ("https://unsplash.com/photos/"
-          "a-computer-monitor-sitting-on-top-of-a-white-desk-gVpXbCGG6jI")
-AUTOR = "Teddy GR"
+          "an-abstract-blue-background-with-wavy-lines-XCT2NiGZwbw")
+AUTOR = "Visax"
 
 
 def main() -> int:
@@ -40,16 +40,16 @@ def main() -> int:
     image_bytes = resposta.content
 
     resource = {
-        "id": "unsplash-viewfinity-monitor-desk-teddy-gr",
+        "id": "unsplash-viewfinity-abstrata-visax",
         "source_page": PAGINA,
         "image_url": URL,
         "author": AUTOR,
         "license": "Unsplash License",
         "license_url": "https://unsplash.com/license",
         "checked_at": datetime.now(timezone.utc).isoformat(),
-        "alt": "Monitor de computador sem marca sobre mesa clara, com teclado e planta",
-        "caption": "Imagem ilustrativa generica; nao representa o produto Samsung ViewFinity S7.",
-        "credit": f"Foto: {AUTOR} / Unsplash",
+        "alt": "Abstracao geometrica com linhas onduladas em azul sobre fundo escuro",
+        "caption": "Ilustracao abstrata sobre precisao visual; nao representa o produto Samsung ViewFinity S7.",
+        "credit": f"Arte: {AUTOR} / Unsplash",
         "rights_review": "DOCUMENTED_SOURCE_CHECK",
     }
 
@@ -60,18 +60,12 @@ def main() -> int:
         "resource": preparado["resource"],
         "original_sha256": preparado["original_sha256"],
         "watermark": preparado["watermark"],
-        # Inspecao visual REAL executada em 07/12/2026 nos ampliadores
-        # teddy-monitor-zoom.png e teddy-garrafa-zoom.png.
-        "visual_review": "PENDENTE_MARCAS_TERCEIROS",
-        "content_fit_review": "PENDENTE_MARCAS_TERCEIROS",
-        "third_party_branding_review": "PENDENTE_MARCAS_TERCEIROS",
-        "visible_third_party_branding": True,
-        "marcas_observadas": [
-            "BenQ na moldura inferior esquerda do monitor",
-            "SAINT LAURENT PARIS na garrafa",
-            "barra de navegador com abas na tela (interface de terceiros)",
-        ],
-        "inspecao": "Leitura direta dos cortes desktop e mobile em 07/12/2026",
+        # Laudo so pode ser assinado DEPOIS de inspecionar os cortes finais.
+        "visual_review": "PENDENTE_INSPECAO_REAL",
+        "content_fit_review": "PENDENTE_INSPECAO_REAL",
+        "third_party_branding_review": "PENDENTE_INSPECAO_REAL",
+        "visible_third_party_branding": None,
+        "inspecao": "Aguardando leitura dos cortes desktop e mobile",
         "assets": {},
     }
     for nome, item in preparado["assets"].items():

@@ -16,11 +16,9 @@
   "wordpress_written": false,
   "factual_review": "NAO_VERIFICADO",
   "seo_preflight": {
-    "status": "REVISAR",
-    "avisos": [
-      "sem_imagem"
-    ],
-    "palavras": 820,
+    "status": "SEM_ALERTAS",
+    "avisos": [],
+    "palavras": 839,
     "subtitulos_h2": 9,
     "imagens_sem_alt": 0,
     "links_internos": 3,
