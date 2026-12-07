@@ -18,13 +18,12 @@
   "seo_preflight": {
     "status": "REVISAR",
     "avisos": [
-      "sem_imagem",
-      "menos_de_tres_links_internos"
+      "sem_imagem"
     ],
-    "palavras": 799,
+    "palavras": 820,
     "subtitulos_h2": 9,
     "imagens_sem_alt": 0,
-    "links_internos": 1,
+    "links_internos": 3,
     "observacao": "Avaliacao editorial do fragmento; metadados finais sao gerados no WordPress."
   },
   "seo_native_contract": {
