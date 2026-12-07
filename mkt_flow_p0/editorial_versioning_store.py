@@ -187,7 +187,7 @@ def criar_versao_persistida(
     metadata: dict[str, Any] | None = None,
     version_id: str | None = None,
     version_sha256: str | None = None,
-    reutilizar_conteudo: bool = False,
+    created_at: str | None = None,
 ) -> dict[str, Any]:
     """Cria e persiste uma nova versão em transação atômica.
 
@@ -232,14 +232,6 @@ def criar_versao_persistida(
 
             ultima = _ultima_versao_artigo(conn, article_id)
 
-            # Idempotência opcional: se a última versão já tem exatamente este
-            # conteúdo, devolvê-la em vez de criar uma versão duplicada (o que
-            # quebraria a cadeia em reexecuções do pipeline). Metadados de
-            # revisão são gravados pelo chamador seguinte, não aqui.
-            if (reutilizar_conteudo and ultima is not None
-                    and ultima["content_sha256"] == content_sha):
-                return {k: v for k, v in ultima.items() if k != "content"}
-
             if ultima is None:
                 # Primeira versão: sem pai, número 1.
                 if parent_version_id is not None or parent_version_sha256 is not None:
@@ -248,6 +240,7 @@ def criar_versao_persistida(
                     article_id, content_markdown, run_id,
                     metadata=metadata,
                     version_id=version_id,
+                    created_at=created_at,
                 )
                 # Sempre recalcular version_sha256 a partir do manifesto
                 # canônico construído internamente. Quando version_sha256 é
@@ -295,7 +288,7 @@ def criar_versao_persistida(
                 # Constrói a versão filha manualmente (sem depender do content do pai,
                 # que não está armazenado na tabela).
                 nova_version_id = version_id or str(uuid.uuid4())
-                nova_created_at = datetime.now(timezone.utc).isoformat()
+                nova_created_at = created_at or datetime.now(timezone.utc).isoformat()
 
                 versao = {
                     "schema": SCHEMA,
