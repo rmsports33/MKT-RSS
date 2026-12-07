@@ -288,9 +288,11 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
                     rw["editorial_handoff"], texto_final, related_articles=relacionados,
                     featured_media_id=featured_media_id,
                     media_rights_confirmed=media_rights_confirmed)
-            except ValueError:
+            except ValueError as exc:
                 # Never retain the original handoff after the final Markdown changed.
                 # Otherwise a successful artifact could refer to a different article.
+                # Códigos do versionamento são seguros; conteúdo e segredos, não.
+                logger.warning("Handoff não versionado: %s", exc)
                 return {"acao": "falha", "motivo": "handoff_version_update_failed",
                         "url": url_fonte, "escreveu": False}
             if rw["editorial_handoff"]["markdown"] != texto_final:

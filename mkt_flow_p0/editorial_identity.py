@@ -426,6 +426,19 @@ def validar_handoff_chatgpt(handoff):
 
 
 
+_CAMPOS_VERSAO_PERSISTIDA = ("version_id", "version_number", "parent_version_id",
+                            "parent_version_sha256", "content_sha256", "run_id",
+                            "created_at")
+
+
+def _adotar_versao_persistida(result, versao_persistida):
+    """Alinha o handoff ao registro efetivamente gravado (inclusive idempotência)."""
+    for campo in _CAMPOS_VERSAO_PERSISTIDA:
+        result["metadata"][campo] = versao_persistida[campo]
+    result["version_sha256"] = versao_persistida["version_sha256"]
+    return result
+
+
 def atualizar_handoff_revisao(handoff, markdown_final, *, related_articles=None,
                              featured_media_id=None, media_rights_confirmed=False, image_resource=None,
                               db_path=None):
@@ -528,12 +541,11 @@ def atualizar_handoff_revisao(handoff, markdown_final, *, related_articles=None,
             metadata={k: v for k, v in result["metadata"].items()
                       if k not in ("version_id", "version_number", "parent_version_id",
                                    "parent_version_sha256", "content_sha256", "run_id", "created_at")},
+            reutilizar_conteudo=True,
         )
-        # Usar o version_sha256 e created_at do banco para manter consistência
-        # entre o handoff e o registro persistido (criar_versao_persistida pode
-        # gerar um created_at diferente do criado por criar_proxima_versao).
-        result["version_sha256"] = versao_persistida["version_sha256"]
-        result["metadata"]["created_at"] = versao_persistida["created_at"]
+        # Usa o registro do banco (ou a versão idêntica já existente) para
+        # manter handoff e persistência consistentes.
+        _adotar_versao_persistida(result, versao_persistida)
 
     validar_handoff_chatgpt(result)
     return result
@@ -596,9 +608,8 @@ def vincular_avaliacao_substantiva(handoff, brief, review, db_path=None):
                       if k not in ("version_id", "version_number", "parent_version_id",
                                    "parent_version_sha256", "content_sha256", "run_id", "created_at")},
         )
-        # Usar o version_sha256 e created_at do banco para manter consistência
-        result["version_sha256"] = versao_persistida["version_sha256"]
-        result["metadata"]["created_at"] = versao_persistida["created_at"]
+        # Usa o registro do banco para manter handoff e persistência consistentes.
+        _adotar_versao_persistida(result, versao_persistida)
 
     validar_handoff_chatgpt(result)
     return result

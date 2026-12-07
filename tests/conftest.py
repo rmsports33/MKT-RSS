@@ -41,3 +41,10 @@ def _isolated_provider_budget():
         budget.espera_total = 0.0
         budget.ultimo_escopo, budget.modelo = None, None
     yield
+
+
+@pytest.fixture(autouse=True)
+def _isolated_pipeline_db(tmp_path, monkeypatch):
+    """Testes nunca escrevem no mkt_flow_p0.db real do workspace."""
+    import pipeline_rss
+    monkeypatch.setattr(pipeline_rss, "DB_PATH", tmp_path / "pipeline.db")
