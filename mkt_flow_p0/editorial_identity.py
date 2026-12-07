@@ -528,20 +528,48 @@ def atualizar_handoff_revisao(handoff, markdown_final, *, related_articles=None,
     # Persistir versão no banco quando db_path for fornecido.
     if db_path is not None:
         from mkt_flow_p0.editorial_versioning_store import (
-            criar_versao_persistida, inicializar_esquema)
+            criar_versao_persistida, inicializar_esquema, listar_versoes_artigo)
         inicializar_esquema(db_path)
+        versoes = listar_versoes_artigo(db_path, parent_version["article_id"])
+        # Semear a versão inicial quando o banco ainda não tem a corrente:
+        # reproduz o manifesto original (mesma data, run_id e id) para que o
+        # hash do pai bata. Sem isso a primeira persistência sempre falha.
+        if (not versoes
+                and parent_version["version_number"] == 1
+                and parent_version["parent_version_id"] is None
+                and parent_version.get("run_id")
+                and parent_version.get("created_at")):
+            criar_versao_persistida(
+                article_id=parent_version["article_id"],
+                content_markdown=parent_version["content"],
+                run_id=parent_version["run_id"],
+                db_path=db_path,
+                metadata=parent_version["metadata"],
+                version_id=parent_version["version_id"],
+                version_sha256=parent_version["version_sha256"],
+                created_at=parent_version["created_at"],
+            )
+            versoes = listar_versoes_artigo(db_path, parent_version["article_id"])
+        pai_id = nova_versao["parent_version_id"]
+        pai_hash = nova_versao["parent_version_sha256"]
+        if (versoes
+                and parent_version["version_number"] == 1
+                and parent_version["parent_version_id"] is None):
+            # Handoff recém-gerado (ex.: segunda tentativa do pipeline): a
+            # corrente persistida é a linhagem real; não abrir uma paralela.
+            pai_id = versoes[-1]["version_id"]
+            pai_hash = versoes[-1]["version_sha256"]
         versao_persistida = criar_versao_persistida(
             article_id=nova_versao["article_id"],
             content_markdown=markdown_final,
             run_id=nova_versao["run_id"],
             db_path=db_path,
-            parent_version_id=nova_versao["parent_version_id"],
-            parent_version_sha256=nova_versao["parent_version_sha256"],
+            parent_version_id=pai_id,
+            parent_version_sha256=pai_hash,
             version_id=nova_versao["version_id"],
             metadata={k: v for k, v in result["metadata"].items()
                       if k not in ("version_id", "version_number", "parent_version_id",
                                    "parent_version_sha256", "content_sha256", "run_id", "created_at")},
-            reutilizar_conteudo=True,
         )
         # Usa o registro do banco (ou a versão idêntica já existente) para
         # manter handoff e persistência consistentes.

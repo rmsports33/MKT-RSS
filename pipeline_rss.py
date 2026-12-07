@@ -287,7 +287,8 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
                 rw["editorial_handoff"] = atualizar_handoff_revisao(
                     rw["editorial_handoff"], texto_final, related_articles=relacionados,
                     featured_media_id=featured_media_id,
-                    media_rights_confirmed=media_rights_confirmed)
+                    media_rights_confirmed=media_rights_confirmed,
+                    db_path=str(DB_PATH) if DB_PATH else None)
             except ValueError as exc:
                 # Never retain the original handoff after the final Markdown changed.
                 # Otherwise a successful artifact could refer to a different article.
@@ -310,7 +311,8 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
                 review = review_with_provider(texto_final, brief)
                 review_stage = "attach_review"
                 rw["editorial_handoff"] = vincular_avaliacao_substantiva(
-                    rw["editorial_handoff"], brief, review)
+                    rw["editorial_handoff"], brief, review,
+                    db_path=str(DB_PATH) if DB_PATH else None)
                 review_diagnostic = "REVIEW_ATTACHED"
             except ValueError as exc:
                 if review_stage == "provider_review" and isinstance(exc, ReviewProviderFailure):
@@ -850,14 +852,17 @@ def main():
                       "fonte": fonte_pauta or "fila", "resumo": ""}
         resultado = processar_item(item_pauta, dry_run=args.dry_run,
                                    handoff_only=args.handoff_only,
-                                   origin_kind="QUEUED_RSS")
+                                   origin_kind="QUEUED_RSS",
+                                   core_root=args.core_root, actor_id=args.actor_id)
         destino = "BLOQUEADA" if resultado.get("acao") == "falha" or resultado.get("erro") else "EM_REVISAO"
+        motivo = str(resultado.get("motivo") or "producao_explicita")[:500]
         try:
-            fila_pautas.mudar_estado(pauta_id, destino, "producao_explicita")
+            fila_pautas.mudar_estado(pauta_id, destino, motivo)
         except (ValueError, RuntimeError, KeyError):
             destino = "TRANSICAO_PENDENTE"
         print(json.dumps({"pauta_id": pauta_id, "estado": destino,
-                          "acao": resultado.get("acao"), "escreveu": resultado.get("escreveu", False)},
+                          "acao": resultado.get("acao"), "escreveu": resultado.get("escreveu", False),
+                          "motivo": resultado.get("motivo"), "post_id": resultado.get("post_id")},
                          ensure_ascii=False))
         return 0
 

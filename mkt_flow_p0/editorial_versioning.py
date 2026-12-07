@@ -125,13 +125,21 @@ def criar_primeira_versao(
     metadata: dict[str, Any] | None = None,
     version_id: str | None = None,
     version_sha256: str | None = None,
+    created_at: str | None = None,
 ) -> dict[str, Any]:
     """Cria a primeira versão de um artigo (version_number = 1, sem pai).
+
+    `created_at` permite reproduzir um manifesto já existente (ex.: semear no
+    banco a versão inicial de um handoff). O hash é recalculado e comparado.
 
     Retorna um dicionário com todos os campos obrigatórios do contrato.
     """
     _validar_article_id(article_id)
     content_sha = calcular_content_sha256(content_markdown)
+    if created_at is None:
+        created_at = _timestamp_utc()
+    else:
+        _validar_created_at(created_at)
 
     versao: dict[str, Any] = {
         "schema": SCHEMA,
@@ -143,7 +151,7 @@ def criar_primeira_versao(
         "content_sha256": content_sha,
         "version_sha256": "",  # preenchido abaixo
         "run_id": run_id,
-        "created_at": _timestamp_utc(),
+        "created_at": created_at,
         "metadata": metadata if isinstance(metadata, dict) else {},
         "content": content_markdown,
         "editorial_approved": False,
