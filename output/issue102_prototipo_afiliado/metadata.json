@@ -58,7 +58,7 @@
   },
   "origin": {
     "evidence": {
-      "content_sha256": "7484a12d584f315bca7fbaa419eaa44dfcc7860d67a815b721bdd70de996100e",
+      "content_sha256": "73b6ade7f23dcc33dad6c8fb37bcc60f50332482b77f0bc5d8bab480eddaf439",
       "generation_status": "PASS",
       "modelo": "openai/gpt-oss-120b",
       "prompt_sha256": "7cd03983ed1d16602489d2faf8959f8cac28c62100faff73089575e04d43da4e"
@@ -313,6 +313,9 @@
     "parent_content_sha256": "73b6ade7f23dcc33dad6c8fb37bcc60f50332482b77f0bc5d8bab480eddaf439",
     "content_sha256": "7484a12d584f315bca7fbaa419eaa44dfcc7860d67a815b721bdd70de996100e",
     "alteracao": "acrescimo do bloco 'Onde comprar' ao final; corpo analitico inalterado",
+    "autor_bloco": "OpenCode (agente) — escrita manual, NAO gerada pelo motor MKT-RSS",
+    "bloco_gerado_pelo_motor": false,
+    "corpo_gerado_por": "mkt_rss via Groq, modelo openai/gpt-oss-120b (conforme origin.evidence)",
     "revisao_substantiva_reexecutada": false,
     "revisao_substantiva_hash": "73b6ade7f23dcc33dad6c8fb37bcc60f50332482b77f0bc5d8bab480eddaf439",
     "publicacao_autorizada": false,
