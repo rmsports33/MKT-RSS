@@ -74,14 +74,18 @@ def main() -> int:
     dest_md.write_text(novo_markdown, encoding="utf-8")
 
     prototipo = metadata
+    # Hash top-level must match the Markdown actually on disk (processar checks it).
     prototipo["content_sha256"] = novo_hash
-    if isinstance(prototipo.get("origin"), dict) and isinstance(prototipo["origin"].get("evidence"), dict):
-        prototipo["origin"]["evidence"]["content_sha256"] = novo_hash
+    # origin.evidence must KEEP the hash of the text Groq actually generated:
+    # the appended block was written by this agent, not by the motor.
     prototipo["prototipo_afiliado"] = {
         "status": "PROTOTIPO_FORMATO_AGUARDANDO_AVALIACAO",
         "parent_content_sha256": hash_antigo,
         "content_sha256": novo_hash,
         "alteracao": "acrescimo do bloco 'Onde comprar' ao final; corpo analitico inalterado",
+        "autor_bloco": "OpenCode (agente) — escrita manual, NAO gerada pelo motor MKT-RSS",
+        "bloco_gerado_pelo_motor": False,
+        "corpo_gerado_por": "mkt_rss via Groq, modelo openai/gpt-oss-120b (conforme origin.evidence)",
         "revisao_substantiva_reexecutada": False,
         "revisao_substantiva_hash": (
             metadata.get("editorial_substance_review", {}).get("content_sha256") or hash_antigo
