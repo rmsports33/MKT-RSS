@@ -65,6 +65,10 @@ def main() -> int:
     if destino.exists():
         shutil.rmtree(destino)
     shutil.copytree(origem, destino)
+    # copytree apaga um .gitignore local; recria para nao versionar pesquisas.
+    (destino / ".gitignore").write_text(
+        "# Imagens candidatas da pesquisa de capa — material local, nao versionar.\n"
+        "candidatos/\n", encoding="utf-8")
 
     novo_markdown = markdown + BLOCO
     novo_hash = calcular_content_sha256(novo_markdown)
