@@ -53,10 +53,6 @@ Acompanhe lançamentos de benchmarks de cor e testes de latência realizados por
 
 ## Onde comprar
 
-[LINK AFILIADO: loja — ViewFinity S7 32" 4K]
+Para adquirir o Samsung ViewFinity S7 32" visite a loja indicada abaixo. [LINK AFILIADO: loja — produto] – a ConexoTech pode receber comissão se o leitor comprar por esse link. Essa indicação não altera o veredito, os contras ou as ressalvas já apresentados no artigo.
 
-A ConexoTech pode receber comissão se você comprar por este link. Isso não
-altera nada do que foi dito acima: os contras e as ressalvas continuam válidos.
-Não há preço oficial divulgado pela fabricante até a data deste texto —
-confirme o valor e a variante na loja antes de comprar. Sem medição própria
-do produto.
+Até o momento não há preço oficial divulgado pela fabricante; recomendamos conferir o valor e a variante disponíveis na loja. Ressaltamos que não realizamos medições próprias do produto.

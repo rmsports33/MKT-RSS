@@ -18,7 +18,7 @@
   "seo_preflight": {
     "status": "SEM_ALERTAS",
     "avisos": [],
-    "palavras": 903,
+    "palavras": 912,
     "subtitulos_h2": 10,
     "imagens_sem_alt": 0,
     "links_internos": 3,
@@ -51,7 +51,7 @@
     "delivery_status": "not_written",
     "approved_for_publication": false
   },
-  "content_sha256": "7484a12d584f315bca7fbaa419eaa44dfcc7860d67a815b721bdd70de996100e",
+  "content_sha256": "4e99ff0345d7a680aef6497780c7d29e7e4f81690afa5f7e1615bac5508bf281",
   "version_id": "6c0b2a81-d28d-4f36-8d1b-491607e28ed9",
   "version_number": 3,
   "parent_version_id": "4a54a03d-57e8-4088-abfb-9594dff13f76",
