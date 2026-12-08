@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Cria um PROTOTIPO separado do artefato ViewFinity com bloco de indicacao.
+
+Uso:
+  python tools/adicionar_bloco_indicacao.py \
+      --dir output/issue102_artefato \
+      --out output/issue102_prototipo_afiliado
+
+Nao publica, nao chama IA, nao gera URL real de afiliado e NAO altera o
+artefato canonico. Copia todos os arquivos (incluindo assets), acrescenta
+o bloco ao Markdown, recalcula o content_sha256 e registra explicitamente
+que a revisao substantiva anterior nao foi refeita.
+
+O processar() le o metadata.json do disco e preserva campos enriquecidos
+(contrato, capa, links relacionados). Por isso NAO usamos o handoff aqui.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from mkt_flow_p0.editorial_core_offline import processar  # noqa: E402
+from mkt_flow_p0.editorial_versioning import calcular_content_sha256  # noqa: E402
+
+BLOCO = """
+
+---
+
+## Onde comprar
+
+[LINK AFILIADO: loja — ViewFinity S7 32" 4K]
+
+A ConexoTech pode receber comissão se você comprar por este link. Isso não
+altera nada do que foi dito acima: os contras e as ressalvas continuam válidos.
+Não há preço oficial divulgado pela fabricante até a data deste texto —
+confirme o valor e a variante na loja antes de comprar. Sem medição própria
+do produto.
+"""
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Prototipo de bloco de indicacao afiliada")
+    ap.add_argument("--dir", type=Path, required=True, help="artefato canonico (somente leitura)")
+    ap.add_argument("--out", type=Path, required=True, help="diretorio do prototipo")
+    args = ap.parse_args()
+
+    origem, destino = args.dir, args.out
+    meta_path = origem / "metadata.json"
+    md_path = origem / "artigo.md"
+    metadata = json.loads(meta_path.read_text(encoding="utf-8"))
+    markdown = md_path.read_text(encoding="utf-8")
+
+    if "## Onde comprar" in markdown:
+        print("BLOCO_JA_PRESENTE_NO_CANONICO")
+        return 1
+
+    hash_antigo = metadata["content_sha256"]
+
+    if destino.exists():
+        shutil.rmtree(destino)
+    shutil.copytree(origem, destino)
+
+    novo_markdown = markdown + BLOCO
+    novo_hash = calcular_content_sha256(novo_markdown)
+
+    dest_meta = destino / "metadata.json"
+    dest_md = destino / "artigo.md"
+    dest_md.write_text(novo_markdown, encoding="utf-8")
+
+    prototipo = metadata
+    prototipo["content_sha256"] = novo_hash
+    if isinstance(prototipo.get("origin"), dict) and isinstance(prototipo["origin"].get("evidence"), dict):
+        prototipo["origin"]["evidence"]["content_sha256"] = novo_hash
+    prototipo["prototipo_afiliado"] = {
+        "status": "PROTOTIPO_FORMATO_AGUARDANDO_AVALIACAO",
+        "parent_content_sha256": hash_antigo,
+        "content_sha256": novo_hash,
+        "alteracao": "acrescimo do bloco 'Onde comprar' ao final; corpo analitico inalterado",
+        "revisao_substantiva_reexecutada": False,
+        "revisao_substantiva_hash": (
+            metadata.get("editorial_substance_review", {}).get("content_sha256") or hash_antigo
+        ),
+        "publicacao_autorizada": False,
+        "wordpress_escrito": False,
+        "link": "placeholder [LINK AFILIADO: loja — produto]; nenhuma URL real gerada",
+        "disclosure": "visível, junto do link",
+        "foto_produto": "PENDENTE_API — nao incluida neste prototipo",
+        "aprovacao_humana_pendente": True,
+    }
+    dest_meta.write_text(json.dumps(prototipo, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    manifest = processar(dest_meta, dest_md, destino)
+    print(json.dumps({
+        "status": "PROTOTIPO_CRIADO",
+        "destino": str(destino),
+        "hash_canonico_preservado": hash_antigo,
+        "content_sha256": manifest.get("content_sha256"),
+        "contrato_editorial": manifest.get("contrato_editorial"),
+        "seo_preflight": manifest.get("seo_preflight"),
+        "review_status": prototipo.get("review"),
+        "aprovacao_publicacao": manifest.get("aprovacao_publicacao"),
+        "wordpress_written": manifest.get("wordpress_written"),
+        "campos_preservados": {
+            "contrato_editorial": "contrato_editorial" in prototipo,
+            "image_resource": bool(prototipo.get("image_resource")),
+            "related_articles": len(prototipo.get("related_articles", [])),
+            "editorial_substance_review": bool(prototipo.get("editorial_substance_review")),
+            "sources": len(prototipo.get("sources", [])),
+        },
+        "disclosure_presente": "ConexoTech pode receber comissão" in novo_markdown,
+        "link_placeholder": "[LINK AFILIADO: loja — ViewFinity S7 32\" 4K]" in novo_markdown,
+        "sem_url_real_no_bloco": "http" not in BLOCO,
+    }, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

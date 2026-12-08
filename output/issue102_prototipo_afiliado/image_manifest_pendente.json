@@ -1,0 +1,49 @@
+{
+  "resource": {
+    "id": "unsplash-viewfinity-mockup-mediamodifier",
+    "source_page": "https://unsplash.com/photos/a-white-monitor-with-a-black-stand-9ixBVUCo6NU",
+    "image_url": "https://images.unsplash.com/photo-1666771410140-0573b232426e?fm=jpg&q=80&w=3000",
+    "author": "Mediamodifier",
+    "license": "Unsplash License",
+    "license_url": "https://unsplash.com/license",
+    "checked_at": "2026-12-07T17:14:46.547496+00:00",
+    "alt": "Monitor de computador generico com tela branca e suporte preto, sem marcas",
+    "caption": "Mockup ilustrativo generico; nao representa o produto Samsung ViewFinity S7.",
+    "credit": "Foto: Mediamodifier / Unsplash",
+    "rights_review": "DOCUMENTED_SOURCE_CHECK"
+  },
+  "original_sha256": "59c0f71768bafb03851209c377ffee989f61360cdce7a713f19cc0d7fb6a9d15",
+  "watermark": {
+    "aplicado": true,
+    "selo": "ConexoTech",
+    "posicao": "inferior_direita",
+    "tamanho_px": [
+      3000,
+      2250
+    ],
+    "fonte_px": 72,
+    "marca_propria": true,
+    "terceiros": false
+  },
+  "visual_review": "ASSISTED_VISUAL_CHECK_COMPLETED",
+  "content_fit_review": "PASS",
+  "third_party_branding_review": "PASS_NO_THIRD_PARTY_BRANDING",
+  "visible_third_party_branding": false,
+  "inspecao": "Leitura direta de assets/cover-desktop.jpg (1440x810) e assets/cover-mobile.jpg (390x219) em 07/12/2026: abstracao azul, sem marcas, sem texto, sem produto e sem interface.",
+  "assets": {
+    "desktop": {
+      "path": "assets/cover-desktop.jpg",
+      "sha256": "b5e4cf4b152a74c1274a78aee4b9dfe52c495ce3236925aefa82f4cbc941a210",
+      "width": 1440,
+      "height": 810,
+      "mime_type": "image/jpeg"
+    },
+    "mobile": {
+      "path": "assets/cover-mobile.jpg",
+      "sha256": "4358771faf954f4f0aac1e98b488fd8508869e99b3b81751982c58c8db14cc2b",
+      "width": 390,
+      "height": 219,
+      "mime_type": "image/jpeg"
+    }
+  }
+}

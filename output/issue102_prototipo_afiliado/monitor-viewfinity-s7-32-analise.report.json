@@ -1,0 +1,69 @@
+{
+  "article_id": "rss_3aa93138a01bac7f88522425",
+  "status": "aguardando_revisao",
+  "aprovacao_publicacao": false,
+  "contrato_editorial": {
+    "veredito": "EVIDENCIAS_ESTRUTURADAS",
+    "motivos": [],
+    "claims": 8,
+    "fontes": 1
+  },
+  "rastreabilidade_claims": [],
+  "fontes_sem_vinculo_canonico": [],
+  "revisao_factual_humana_pendente": true,
+  "html": "output\\issue102_prototipo_afiliado\\monitor-viewfinity-s7-32-analise.html",
+  "wordpress_body": "output\\issue102_prototipo_afiliado\\monitor-viewfinity-s7-32-analise.wordpress-body.html",
+  "wordpress_written": false,
+  "factual_review": "NAO_VERIFICADO",
+  "seo_preflight": {
+    "status": "SEM_ALERTAS",
+    "avisos": [],
+    "palavras": 903,
+    "subtitulos_h2": 10,
+    "imagens_sem_alt": 0,
+    "links_internos": 3,
+    "observacao": "Avaliacao editorial do fragmento; metadados finais sao gerados no WordPress."
+  },
+  "seo_native_contract": {
+    "schema_version": "1.0",
+    "provider": "native",
+    "plugin_required": false,
+    "canonical": "https://conexotech.com.br/monitor-viewfinity-s7-32-analise/",
+    "title": "Monitor ViewFinity S7 32\": análise de recursos para criativo",
+    "description": "Descubra se o monitor Samsung ViewFinity S7 32\" entrega a precisão de cor, ergonomia e conectividade exigidas por designers, editores e arquitetos, com base em",
+    "robots": "noindex,nofollow",
+    "og": {
+      "type": "article",
+      "title": "Monitor ViewFinity S7 32\": análise de recursos para criativo",
+      "description": "Descubra se o monitor Samsung ViewFinity S7 32\" entrega a precisão de cor, ergonomia e conectividade exigidas por designers, editores e arquitetos, com base em"
+    },
+    "schema_type": "NewsArticle",
+    "schema_status": "pending_editorial_review",
+    "delivery_status": "not_written",
+    "approved_for_publication": false
+  },
+  "seo_wp_staging": {
+    "schema_version": "1.0",
+    "provider": "native",
+    "title": "Monitor ViewFinity S7 32\": análise de recursos para criativo",
+    "description": "Descubra se o monitor Samsung ViewFinity S7 32\" entrega a precisão de cor, ergonomia e conectividade exigidas por designers, editores e arquitetos, com base em",
+    "canonical": "https://conexotech.com.br/monitor-viewfinity-s7-32-analise/",
+    "delivery_status": "not_written",
+    "approved_for_publication": false
+  },
+  "content_sha256": "7484a12d584f315bca7fbaa419eaa44dfcc7860d67a815b721bdd70de996100e",
+  "version_id": "6c0b2a81-d28d-4f36-8d1b-491607e28ed9",
+  "version_number": 3,
+  "parent_version_id": "4a54a03d-57e8-4088-abfb-9594dff13f76",
+  "parent_version_sha256": "9c03540783e073ffed7117cd87a1b3eaaf3c6547e1385a5b7a3c6796dbe0027a",
+  "version_sha256": null,
+  "run_id": "5ba5c352-59fa-4050-8f9b-32f9e97bf442",
+  "created_at": "2026-12-07T13:09:33.664809+00:00",
+  "versioning_classification": null,
+  "seo": {
+    "description": "Descubra se o monitor Samsung ViewFinity S7 32\" entrega a precisão de cor, ergonomia e conectividade exigidas por designers, editores e arquitetos, com base em",
+    "slug": "monitor-viewfinity-s7-32-analise",
+    "title": "Monitor ViewFinity S7 32\": análise de recursos para criativo"
+  },
+  "source_count": 1
+}
