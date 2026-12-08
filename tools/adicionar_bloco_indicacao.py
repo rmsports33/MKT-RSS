@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Cria um PROTOTIPO separado do artefato ViewFinity com bloco de indicacao.
+"""Cria um PROTOTIPO separado do artefato ViewFinity com bloco gerado pelo motor.
 
 Uso:
   python tools/adicionar_bloco_indicacao.py \
       --dir output/issue102_artefato \
       --out output/issue102_prototipo_afiliado
 
-Nao publica, nao chama IA, nao gera URL real de afiliado e NAO altera o
-artefato canonico. Copia todos os arquivos (incluindo assets), acrescenta
-o bloco ao Markdown, recalcula o content_sha256 e registra explicitamente
-que a revisao substantiva anterior nao foi refeita.
+O texto do bloco vem de mkt_flow_p0.affiliate_block (Groq pela pilha do
+motor), NAO da escrita manual do agente. Falha de provedor ou validacao
+bloqueia a operacao sem apagar o prototipo existente.
 
+Nao publica, nao gera URL real de afiliado e NAO altera o artefato canonico.
 O processar() le o metadata.json do disco e preserva campos enriquecidos
 (contrato, capa, links relacionados). Por isso NAO usamos o handoff aqui.
 """
@@ -25,43 +25,44 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from mkt_flow_p0.affiliate_block import gerar_bloco  # noqa: E402
 from mkt_flow_p0.editorial_core_offline import processar  # noqa: E402
 from mkt_flow_p0.editorial_versioning import calcular_content_sha256  # noqa: E402
 
-BLOCO = """
-
----
-
-## Onde comprar
-
-[LINK AFILIADO: loja — ViewFinity S7 32" 4K]
-
-A ConexoTech pode receber comissão se você comprar por este link. Isso não
-altera nada do que foi dito acima: os contras e as ressalvas continuam válidos.
-Não há preço oficial divulgado pela fabricante até a data deste texto —
-confirme o valor e a variante na loja antes de comprar. Sem medição própria
-do produto.
-"""
-
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Prototipo de bloco de indicacao afiliada")
+    ap = argparse.ArgumentParser(description="Prototipo de bloco gerado pelo motor")
     ap.add_argument("--dir", type=Path, required=True, help="artefato canonico (somente leitura)")
     ap.add_argument("--out", type=Path, required=True, help="diretorio do prototipo")
     args = ap.parse_args()
 
     origem, destino = args.dir, args.out
-    meta_path = origem / "metadata.json"
-    md_path = origem / "artigo.md"
-    metadata = json.loads(meta_path.read_text(encoding="utf-8"))
-    markdown = md_path.read_text(encoding="utf-8")
+    metadata = json.loads((origem / "metadata.json").read_text(encoding="utf-8"))
+    markdown = (origem / "artigo.md").read_text(encoding="utf-8")
 
     if "## Onde comprar" in markdown:
         print("BLOCO_JA_PRESENTE_NO_CANONICO")
         return 1
 
-    hash_antigo = metadata["content_sha256"]
+    # 1) Geracao pelo motor ANTES de tocar no destino — falha nao destri nada.
+    gerado = gerar_bloco(
+        titulo=metadata["title"],
+        briefing=metadata.get("editorial_brief", {}),
+        limits=metadata.get("editorial_brief", {}).get("limits", ""),
+        fonte_nome=(metadata.get("sources") or [{}])[0].get("name", ""),
+        url_fonte=(metadata.get("sources") or [{}])[0].get("url", ""),
+    )
+    if gerado.get("status") != "PASS":
+        print(json.dumps({"status": "BLOQUEADO", "motivo": gerado},
+                         ensure_ascii=False, indent=2))
+        return 2
 
+    bloco = "\n\n---\n\n" + gerado["texto_markdown"].strip() + "\n"
+    hash_antigo = metadata["content_sha256"]
+    novo_markdown = markdown + bloco
+    novo_hash = calcular_content_sha256(novo_markdown)
+
+    # 2) So agora copia e grava.
     if destino.exists():
         shutil.rmtree(destino)
     shutil.copytree(origem, destino)
@@ -70,9 +71,6 @@ def main() -> int:
         "# Imagens candidatas da pesquisa de capa — material local, nao versionar.\n"
         "candidatos/\n", encoding="utf-8")
 
-    novo_markdown = markdown + BLOCO
-    novo_hash = calcular_content_sha256(novo_markdown)
-
     dest_meta = destino / "metadata.json"
     dest_md = destino / "artigo.md"
     dest_md.write_text(novo_markdown, encoding="utf-8")
@@ -80,15 +78,22 @@ def main() -> int:
     prototipo = metadata
     # Hash top-level must match the Markdown actually on disk (processar checks it).
     prototipo["content_sha256"] = novo_hash
-    # origin.evidence must KEEP the hash of the text Groq actually generated:
-    # the appended block was written by this agent, not by the motor.
+    # origin.evidence KEEP o hash do texto realmente gerado pelo Groq no corpo;
+    # o bloco tem proveniencia propria, registrada abaixo.
     prototipo["prototipo_afiliado"] = {
         "status": "PROTOTIPO_FORMATO_AGUARDANDO_AVALIACAO",
         "parent_content_sha256": hash_antigo,
         "content_sha256": novo_hash,
         "alteracao": "acrescimo do bloco 'Onde comprar' ao final; corpo analitico inalterado",
-        "autor_bloco": "OpenCode (agente) — escrita manual, NAO gerada pelo motor MKT-RSS",
-        "bloco_gerado_pelo_motor": False,
+        "bloco_gerado_pelo_motor": True,
+        "bloco_proveniencia": {
+            "generation_status": gerado.get("generation_status"),
+            "modelo": gerado.get("modelo"),
+            "prompt_sha256": gerado.get("prompt_sha256"),
+            "content_sha256": gerado.get("content_sha256"),
+            "validacao": gerado.get("validacao"),
+            "provider_budget": gerado.get("provider_budget"),
+        },
         "corpo_gerado_por": "mkt_rss via Groq, modelo openai/gpt-oss-120b (conforme origin.evidence)",
         "revisao_substantiva_reexecutada": False,
         "revisao_substantiva_hash": (
@@ -107,6 +112,9 @@ def main() -> int:
     print(json.dumps({
         "status": "PROTOTIPO_CRIADO",
         "destino": str(destino),
+        "bloco_gerado_por": gerado.get("modelo"),
+        "bloco_prompt_sha256": gerado.get("prompt_sha256"),
+        "bloco_content_sha256": gerado.get("content_sha256"),
         "hash_canonico_preservado": hash_antigo,
         "content_sha256": manifest.get("content_sha256"),
         "contrato_editorial": manifest.get("contrato_editorial"),
@@ -121,9 +129,9 @@ def main() -> int:
             "editorial_substance_review": bool(prototipo.get("editorial_substance_review")),
             "sources": len(prototipo.get("sources", [])),
         },
-        "disclosure_presente": "ConexoTech pode receber comissão" in novo_markdown,
-        "link_placeholder": "[LINK AFILIADO: loja — ViewFinity S7 32\" 4K]" in novo_markdown,
-        "sem_url_real_no_bloco": "http" not in BLOCO,
+        "disclosure_presente": "comiss" in novo_markdown.casefold(),
+        "link_placeholder": "[LINK AFILIADO:" in novo_markdown,
+        "sem_url_real_no_bloco": "http" not in bloco,
     }, ensure_ascii=False, indent=2))
     return 0
 

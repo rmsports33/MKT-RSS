@@ -1,7 +1,7 @@
 {
   "article_id": "rss_3aa93138a01bac7f88522425",
   "claims": [],
-  "content_sha256": "7484a12d584f315bca7fbaa419eaa44dfcc7860d67a815b721bdd70de996100e",
+  "content_sha256": "4e99ff0345d7a680aef6497780c7d29e7e4f81690afa5f7e1615bac5508bf281",
   "created_at": "2026-12-07T13:09:33.664809+00:00",
   "editorial_brief": {
     "angle": "Análise prática das especificações do ViewFinity S7 – 4K UHD, HDR10, mais de 1 bilhão de cores, ângulo de visão de 178°, modos Eye Saver e Flicker‑Free, e múltiplas portas HDMI/DP – destacando como esses atributos atendem às demandas de precisão de cor, ergonomia e conectividade de profissionais criativos e equipes de TI.",
@@ -311,10 +311,26 @@
   "prototipo_afiliado": {
     "status": "PROTOTIPO_FORMATO_AGUARDANDO_AVALIACAO",
     "parent_content_sha256": "73b6ade7f23dcc33dad6c8fb37bcc60f50332482b77f0bc5d8bab480eddaf439",
-    "content_sha256": "7484a12d584f315bca7fbaa419eaa44dfcc7860d67a815b721bdd70de996100e",
+    "content_sha256": "4e99ff0345d7a680aef6497780c7d29e7e4f81690afa5f7e1615bac5508bf281",
     "alteracao": "acrescimo do bloco 'Onde comprar' ao final; corpo analitico inalterado",
-    "autor_bloco": "OpenCode (agente) — escrita manual, NAO gerada pelo motor MKT-RSS",
-    "bloco_gerado_pelo_motor": false,
+    "bloco_gerado_pelo_motor": true,
+    "bloco_proveniencia": {
+      "generation_status": "PASS",
+      "modelo": "openai/gpt-oss-120b",
+      "prompt_sha256": "0e457b9335c66ae601d4a828ba0ef9e09828800857465496f7cf367c0ab65e14",
+      "content_sha256": "28b2cd7b7fcee56b5bfbd1347e7d26eb5efe0e8fe44e7ba7a053402c060c09b3",
+      "validacao": {
+        "valido": true,
+        "erros": []
+      },
+      "provider_budget": {
+        "limite_tpm_utilizado": 6800,
+        "tokens_na_janela": 1234,
+        "espera_total_segundos": 0.0,
+        "ultimo_escopo": null,
+        "modelo": "openai/gpt-oss-120b"
+      }
+    },
     "corpo_gerado_por": "mkt_rss via Groq, modelo openai/gpt-oss-120b (conforme origin.evidence)",
     "revisao_substantiva_reexecutada": false,
     "revisao_substantiva_hash": "73b6ade7f23dcc33dad6c8fb37bcc60f50332482b77f0bc5d8bab480eddaf439",
