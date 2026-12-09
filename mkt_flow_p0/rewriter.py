@@ -213,6 +213,7 @@ def reescrever_materia(
     *,
     origin_kind: str = "RSS_LIVE",
     producer: str = "mkt_rss",
+    incluir_bloco_afiliado: bool = False,
 ) -> dict:
     """
     Reescreve 1 matéria. Gate de entrada: texto <100 palavras = {"erro"}
@@ -332,6 +333,23 @@ def reescrever_materia(
         return {"erro": "Reescrita contém marcadores editoriais pendentes.",
                 "pendencias": integrity["signals"]}
 
+    # Bloco de indicacao afiliada: gerado pelo mesmo motor, sob demanda.
+    # Falha de provedor/validacao bloqueia o artigo — nunca texto escrito a mao.
+    bloco_afiliado = None
+    if incluir_bloco_afiliado:
+        from mkt_flow_p0.affiliate_block import gerar_bloco
+        bloco = gerar_bloco(
+            titulo=titulo_seo, briefing=editorial_brief,
+            limits=(editorial_brief or {}).get("limits", ""),
+            fonte_nome=fonte_nome, url_fonte=url_fonte)
+        if bloco.get("status") != "PASS":
+            return {"erro": "bloco_afiliado_nao_gerado", "bloco_afiliado": bloco,
+                    "modelo": modelo}
+        texto = texto + "\n\n---\n\n" + bloco["texto_markdown"].strip() + "\n"
+        bloco_afiliado = {k: bloco.get(k) for k in (
+            "generation_status", "modelo", "prompt_sha256", "content_sha256",
+            "validacao", "provider_budget")}
+
     # C19: o rewriter nao possui evidencias aprovadas por claim.
     # Nunca atribuir PASS a partir de um JSON gerado pela propria IA.
     contrato_editorial = None
@@ -408,6 +426,7 @@ def reescrever_materia(
         "uso_tokens": {"prompt": pt, "completion": ct, "total": pt + ct},
         "uso_tokens_disponivel": uso is not None,
         "custo_usd_estimado": _estimar_custo(pt, ct) if uso is not None else None,
+        "bloco_afiliado": bloco_afiliado,
         "pendencias": pendencias,
     }
 
