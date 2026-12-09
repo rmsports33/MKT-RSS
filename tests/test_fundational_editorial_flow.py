@@ -45,6 +45,7 @@ def test_source_to_final_html_keeps_wp_blocked(monkeypatch, extra, expected):
         return SimpleNamespace(
             choices=[SimpleNamespace(message=SimpleNamespace(content=json.dumps({
                 "titulo_seo": "Notebook recebe atualização",
+                "meta_description": "O notebook recebeu uma atualização documentada que amplia a compatibilidade dos aplicativos; veja o que muda e como avaliar antes de instalar.",
                 "texto_markdown": generated, "tags": ["notebook"],
             })))],
             usage=SimpleNamespace(prompt_tokens=0, completion_tokens=0),

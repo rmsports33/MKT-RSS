@@ -4,6 +4,7 @@ Chamadas de rede são inteiramente mockadas. Nenhuma escrita real no WordPress.
 """
 from unittest.mock import MagicMock, patch
 
+from mkt_flow_p0 import editorial_transport
 from mkt_flow_p0 import wp_publisher as wp
 
 
@@ -15,11 +16,16 @@ def _response(status, data):
 
 
 def test_new_support_page_stays_draft():
-    with patch.object(wp.requests, "get", return_value=_response(200, [])), \
-         patch.object(wp.requests, "post", return_value=_response(201, {"id": 7, "link": "x", "status": "draft"})) as post:
-        result = wp.publicar_pagina("Página", "<p>texto</p>", "pagina", "https://conexotech.com.br", "u", "p")
+    with patch.object(wp.requests, "get", side_effect=[
+             _response(200, []),
+             _response(200, {"id": 7, "status": "draft", "link": "x"}),
+         ]), \
+         patch.object(editorial_transport, "publish_package",
+                      return_value={"post_id": 7, "link": "x"}) as publish:
+        result = wp.publicar_pagina("Página", "<p>texto</p>", "pagina", "https://conexotech.com.br", "u", "p",
+                                    core_root="/fake/core", actor_id=4)
     assert result["page_id"] == 7
-    assert post.call_args.kwargs["json"]["status"] == "draft"
+    assert publish.call_args.kwargs["intent"] == "stage"
 
 
 def test_existing_published_page_is_not_modified():
