@@ -8,6 +8,7 @@ Estes testes validam a integração ponta-a-ponta das etapas 4D.1 a 4D.4:
 - Bloqueio por identidade do operador ausente/incompleta
 - Falhas parciais resultam em bloqueio, nunca falso sucesso
 """
+import hashlib
 import os
 import sqlite3
 import tempfile
@@ -41,6 +42,18 @@ from mkt_flow_p0.editorial_approval_store import (
 from mkt_flow_p0.editorial_transport import publish_package
 from mkt_flow_p0.wp_draft_staging import stage_rss_draft
 from mkt_flow_p0.wp_publisher import publicar_pagina
+
+
+def _mkt_origin(content):
+    """Proveniencia sintetica do motor MKT-RSS para pacotes de teste."""
+    return {
+        "producer": "mkt_rss",
+        "kind": "RSS_LIVE",
+        "evidence": {
+            "generation_status": "PASS",
+            "content_sha256": hashlib.sha256(content.encode("utf-8")).hexdigest(),
+        },
+    }
 
 
 # Fixtures
@@ -182,6 +195,7 @@ def test_versao_sem_aprovacao_bloqueia_transporte(db_path, versao_v1_nao_aprovad
                 "categories": [10],
             },
             "content": markdown_v1,
+            "origin": _mkt_origin(markdown_v1),
             "article_id": versao_v1_nao_aprovada["article_id"],
             "version_id": versao_v1_nao_aprovada["version_id"],
             "version_sha256": versao_v1_nao_aprovada["version_sha256"],
@@ -235,6 +249,7 @@ def test_identidade_operador_ausente_bloqueia(db_path, versao_v1_aprovada, markd
                 "categories": [10],
             },
             "content": markdown_v1,
+            "origin": _mkt_origin(markdown_v1),
             "article_id": versao_v1_aprovada["article_id"],
             "version_id": versao_v1_aprovada["version_id"],
             "version_sha256": versao_v1_aprovada["version_sha256"],
@@ -288,6 +303,7 @@ def test_identidade_operador_incompleta_bloqueia(db_path, versao_v1_aprovada, ma
                 "categories": [10],
             },
             "content": markdown_v1,
+            "origin": _mkt_origin(markdown_v1),
             "article_id": versao_v1_aprovada["article_id"],
             "version_id": versao_v1_aprovada["version_id"],
             "version_sha256": versao_v1_aprovada["version_sha256"],
@@ -610,6 +626,7 @@ def test_publish_package_bloqueia_sem_requisitos_editoriais(db_path, versao_v1_a
                 "categories": [10],
             },
             "content": markdown_v1,
+            "origin": _mkt_origin(markdown_v1),
             "article_id": versao_v1_aprovada["article_id"],
             "version_id": "version_id_inexistente",  # Não existe no banco
             "version_sha256": versao_v1_aprovada["version_sha256"],
@@ -674,6 +691,7 @@ def test_transporte_cadeia_invalida_bloqueia(db_path, versao_v1_aprovada, markdo
         "payload": {
             "wordpress": {"post_id": 0, "title": "Teste", "content": markdown_v1, "slug": "s", "featured_media": 0, "categories": [10]},
             "content": markdown_v1,
+            "origin": _mkt_origin(markdown_v1),
             "article_id": versao_v1_aprovada["article_id"],
             "version_id": "version_id_com_pai_inexistente",  # Não existe no banco
             "version_sha256": "hash_invalido",

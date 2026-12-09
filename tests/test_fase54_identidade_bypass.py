@@ -6,6 +6,7 @@ credencial real, nenhuma chamada remota e nenhuma publicação real.
 """
 import base64
 import copy
+import hashlib
 import json
 import os
 import sqlite3
@@ -69,6 +70,14 @@ def _package(*, with_hashes=True):
         "wordpress": {"post_id": 0, "title": "Teste", "content": CONTENT,
                       "slug": "teste-fase54"},
         "content": CONTENT,
+        "origin": {
+            "producer": "mkt_rss",
+            "kind": "RSS_LIVE",
+            "evidence": {
+                "generation_status": "PASS",
+                "content_sha256": hashlib.sha256(CONTENT.encode("utf-8")).hexdigest(),
+            },
+        },
         "article_id": "art_fase54",
         "version_id": "v1_fase54",
         "version_number": 1,
