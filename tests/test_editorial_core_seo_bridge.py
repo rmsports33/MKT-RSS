@@ -55,7 +55,8 @@ def test_manifest_seo_and_review_still_pending(tmp_path):
     assert manifest["status"] == "aguardando_revisao"
     assert manifest["factual_review"] == "NAO_VERIFICADO"
     assert "seo_preflight" in manifest
-    assert "menos_de_tres_links_internos" in manifest["seo_preflight"]["avisos"]
+    assert "menos_de_tres_links_internos" not in manifest["seo_preflight"]["avisos"]
+    assert "links_internos" in manifest["seo_preflight"]
     assert Path(manifest["html"]).is_file()
     assert Path(manifest["wordpress_body"]).is_file()
     assert "noindex" not in Path(manifest["wordpress_body"]).read_text(encoding="utf-8")

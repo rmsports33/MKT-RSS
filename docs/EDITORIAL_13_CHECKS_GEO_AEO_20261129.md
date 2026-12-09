@@ -65,7 +65,7 @@ Gate V1 e ASVE com sidecar já possuem evidência própria em `docs/CLOSURE_RECO
 - Lista dos 13 checks aparece em pelo menos quatro lugares no código e testes — concentrar no contrato é trabalho futuro, sem remoção agora.
 - Gate V2 tem 16 checks incompatíveis e descontinuado — preservado, não ativo.
 - Score 0–100 tem 9 verificações com nomes sobrepostos (`seo`, `links_internos`, `imagem_direitos`) — camada diagnóstica separada.
-- `mkt_flow_p0/seo.py:227-228` ainda emite aviso `menos_de_tres_links_internos`; teste versionado espera esse aviso. Correção exige decisão e atualização de teste — não feita aqui.
+- ~~`mkt_flow_p0/seo.py:227-228` ainda emite aviso `menos_de_tres_links_internos`; teste versionado espera esse aviso.~~ **Corrigido em 08/12/2026:** o aviso foi removido por contrariar o contrato v1.1 (links internos sem quota), e o teste passou a exigir sua ausência.
 - Workflows que chamam `conexotech_seo_*.py` e três arquivos `.mjs` apontam para arquivos ausentes neste checkout — preservados para decisão.
 - GEO/AEO ainda **não têm caminho automatizado** até o dossiê ASVE nem até o Revisor Único.
 

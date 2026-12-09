@@ -224,8 +224,8 @@ def validar_artigo_wordpress(titulo: str, conteudo_html: str, *, tem_capa=False)
         avisos.append("sem_imagem")
     if p.sem_alt:
         avisos.append("imagem_sem_alt")
-    if len(p.links_internos) < 3:
-        avisos.append("menos_de_tres_links_internos")
+    # Links internos nao tem quota minima ou maxima no contrato v1.1:
+    # a contagem e informativa e a pertinencia e revisada por humano.
     return {
         "status": "REVISAR" if avisos else "SEM_ALERTAS",
         "avisos": avisos,
