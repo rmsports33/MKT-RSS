@@ -57,9 +57,14 @@ class _Credenciais:
             "app_id": os.getenv("MERCADOLIVRE_APP_ID", "").strip(),
             "client_secret": os.getenv("MERCADOLIVRE_CLIENT_SECRET", "").strip(),
         }
+        # Variaveis de ambiente têm precedência; na ausência, arquivo privado.
+        from mkt_flow_p0.shopee_credentials import carregar as carregar_shopee
+        duraveis = carregar_shopee()
         self.shopee = {
-            "partner_id": os.getenv("SHOPEE_PARTNER_ID", "").strip(),
-            "partner_key": os.getenv("SHOPEE_PARTNER_KEY", "").strip(),
+            "partner_id": (os.getenv("SHOPEE_PARTNER_ID", "").strip()
+                           or (duraveis[0] if duraveis else "")),
+            "partner_key": (os.getenv("SHOPEE_PARTNER_KEY", "").strip()
+                            or (duraveis[1] if duraveis else "")),
         }
     
     def tem_amazon(self) -> bool:

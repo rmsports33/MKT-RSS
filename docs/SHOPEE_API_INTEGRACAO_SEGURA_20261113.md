@@ -71,3 +71,17 @@ python3 scripts/shopee_readonly_preflight.py --item-id 58217601055 --shop-id 728
 ```
 
 NÃO executar `--save-evidence` antes de confirmar que a pasta é privada e de auditar que `~/.local/share/mkt-rss` está fora da raiz web. A gravação e o readback **ainda precisam ser comprovados no SSH real**; alterações estão no GitHub, não implantadas automaticamente. Embora privado, SQLite local não é o mesmo que Turso ou Drive; selecionar e homologar sincronização com banco persistente existente antes de declarar automação permanente. Python 3.6 está obsoleto e não deve ser executor definitivo. Não publicar preços automaticamente nem executar GitHub Actions.
+
+## Atualização — credenciais duráveis (08/12/2026)
+
+O proprietário decidiu que digitar as chaves a cada preflight não é sustentável e autorizou guardá-las em **arquivo privado no executor Hostinger (SSH)**. Variáveis de ambiente continuam com precedência; o arquivo é usado apenas quando elas estão ausentes.
+
+- Código: `mkt_flow_p0/shopee_credentials.py` lê `SHOPEE_CREDENTIALS_FILE` ou `~/.local/share/mkt-rss/shopee.json`.
+- Formato: `{"partner_id": "...", "partner_key": "..."}`.
+- Segurança: diretório `0700`, arquivo `0600`; em POSIX, arquivo legível por grupo/outros é recusado. App ID não numérico, chave vazia, JSON inválido ou arquivo ausente => nenhuma credencial (fail closed).
+- Nunca imprime valores, não grava no repositório, não cria cron, não aciona Actions.
+- Configuração única pelo proprietário: `python tools/configurar_credenciais_shopee.py` no terminal SSH, com `getpass` e readback sem exibir valores.
+- O preflight usa o arquivo automaticamente quando presente e reporta `origem_credencial=arquivo_privado`; se ausente, mantém o prompt antigo com TTY.
+- `productOfferV2` foi homologado no Explorer com campo `imageUrl` (verificado em 08/12/2026); a imagem é aceita **somente como figura interna do review**, nunca capa (`data/image-rights-registry.json`, chave `affiliate_sources` e licença `Programa de Afiliados Shopee` com `use=figure_only`).
+
+Nenhuma credencial real foi fornecida, lida ou gravada neste repositório. A implantação no SSH depende do proprietário.

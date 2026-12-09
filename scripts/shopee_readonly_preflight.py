@@ -27,14 +27,21 @@ def main(argv=None):
     if not (args.item_id.isdecimal() and args.shop_id.isdecimal()):
         print("BLOQUEADO: IDs devem ser numéricos")
         return 2
-    if not (sys.stdin.isatty() and sys.stderr.isatty()):
-        print("BLOQUEADO: requer terminal interativo (não cole segredos em pipelines)")
-        return 2
-
     # O módulo importa requests, mas NÃO executa rede no import.
     from mkt_flow_p0 import price_collector as pc
-    app_id = getpass.getpass("App ID Shopee (não aparece no terminal): ").strip()
-    secret = getpass.getpass("Senha API Shopee (não aparece no terminal): ").strip()
+    from mkt_flow_p0.shopee_credentials import carregar as carregar_credenciais
+
+    duraveis = carregar_credenciais()
+    if duraveis:
+        app_id, secret = duraveis
+        origem_credencial = "arquivo_privado"
+    else:
+        if not (sys.stdin.isatty() and sys.stderr.isatty()):
+            print("BLOQUEADO: requer terminal interativo ou arquivo privado de credenciais")
+            return 2
+        app_id = getpass.getpass("App ID Shopee (não aparece no terminal): ").strip()
+        secret = getpass.getpass("Senha API Shopee (não aparece no terminal): ").strip()
+        origem_credencial = "digitada"
     if not app_id.isdecimal() or not secret:
         print("BLOQUEADO: credenciais ausentes ou App ID inválido")
         return 2
@@ -89,6 +96,7 @@ def main(argv=None):
     # Apenas campos públicos da oferta, sem header, senha ou token.
     print(json.dumps({
         "resultado":"API_SHOPEE_READBACK_OK",
+        "origem_credencial":origem_credencial,
         "origem":response.get("origem"),"item_id":response.get("item_id"),
         "shop_id":response.get("shop_id"),"produto":response.get("nome"),
         "vendedor":response.get("vendedor"),"preco":response.get("preco"),
