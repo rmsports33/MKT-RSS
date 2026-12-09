@@ -1,0 +1,47 @@
+{
+  "review": {
+    "method": "assisted",
+    "reviewer": "groq:openai/gpt-oss-120b",
+    "content_sha256": "ea3710fbe3a35b307934ca1c54439877786eb71263b081cee77692d50eadabf8",
+    "brief_sha256": "6281c077795268909c7174297ba7726749b1d635825294cf5b61ee77cfdab890",
+    "criteria": {
+      "reader_need": {
+        "score": 3,
+        "reason": "A abertura do texto já indica claramente o público‑alvo (profissionais de tecnologia, investidores e gestores de produto) e a questão central que eles precisam responder – se a tese da Meta de um agente de IA em hardware diminuto se sustenta no uso cotidiano ou se trata apenas de um acessório nostálgico. Essa definição de problema concreto está presente na frase que destaca a dúvida do leitor, atendendo ao briefing de necessidade informacional.",
+        "sentence_id": "S005",
+        "excerpt": "Para profissionais de tecnologia, investidores e gestores de produto, a questão central é se essa tese se sustenta no uso cotidiano ou se o Muse Charm é apenas um acessório de apelo nostálgico com utilidade limitada."
+      },
+      "editorial_angle": {
+        "score": 3,
+        "reason": "O artigo segue uma sequência lógica de movimentos: anúncio da Meta, análise da ficha técnica, avaliação do público‑alvo, lição do caso Rabbit R1, estratégia de independência de plataformas, contexto brasileiro e pontos críticos para decisão. Cada seção acrescenta evidência ou consequência, evitando mera enumeração de fontes, o que demonstra um recorte editorial próprio e progressão útil.",
+        "sentence_id": "S018",
+        "excerpt": "Para quem o aparelho vende\n\nAnalistas apontam que câmeras digitais, celulares dobráveis e tocadores de MP3 voltam à moda com apelo nostálgico, e que usuários mais jovens tratam assistentes de IA como companheiros ou parceiros de conversa, em vez de meras ferramentas de busca."
+      },
+      "decision_support": {
+        "score": 3,
+        "reason": "O texto interpreta as declarações de Zuckerberg, as avaliações de analistas e as limitações técnicas, distinguindo cenários (aparelho como porta de entrada vs. substituto), apontando trade‑offs (necessidade de funções exclusivas, dependência de nuvem) e listando critérios decisórios (preço, privacidade, integração, testes independentes). Não extrapola além das evidências disponíveis, oferecendo ao leitor elementos concretos para avaliar o produto.",
+        "sentence_id": "S039",
+        "excerpt": "O que decidirá o caso\n\n- Preço e disponibilidade comercial em qualquer mercado;\n- Política de privacidade e tratamento de dados do usuário;\n- Integração com óculos inteligentes e outros produtos da Meta;\n- Confirmação técnica da execução local de modelos de linguagem;\n- Resultados de testes independentes de desempenho e confiabilidade."
+      },
+      "voice": {
+        "score": 3,
+        "reason": "A voz do texto permanece informativa e baseada em fontes, sem adotar persona de especialista ou usar fechos decorativos. O ritmo acompanha a complexidade das ideias, alternando entre descrição factual e análise crítica, cumprindo o requisito de voz fundamentada e proporcional ao conteúdo.",
+        "sentence_id": "S014",
+        "excerpt": "Não há dados oficiais confirmados sobre processador, memória, autonomia de bateria ou capacidade real de executar modelos de linguagem localmente."
+      },
+      "source_limits": {
+        "score": 4,
+        "reason": "O artigo deixa explícito o que é documentação oficial (ex.: ficha técnica em S013‑S014), o que são inferências de analistas (S015) e o que ainda falta (processador, autonomia, testes independentes em S029). Também aponta a ausência de fonte para os números de downloads (S011‑S012) e a falta de preço em reais, demonstrando transparência sobre lacunas e limites das informações disponíveis.",
+        "sentence_id": "S011",
+        "excerpt": "A empresa não identifica a fonte dos números nem o método de apuração, e a afirmação segue pendente de verificação."
+      },
+      "brazil_context": {
+        "score": 3,
+        "reason": "A seção dedicada ao Brasil informa que o agente Muse já funciona em português, descreve a indisponibilidade do Charm no país, traz preço em dólares e ressalta a diferença de justificativa de custo para o leitor brasileiro. Essa contextualização está ancorada em fontes locais (SpaceMoney) e cumpre o requisito de implicação brasileira sustentada.",
+        "sentence_id": "S034",
+        "excerpt": "A página brasileira do produto exibe “Não disponível”, e a Meta não anunciou preço nem data para o aparelho no Brasil."
+      }
+    }
+  },
+  "substance_status": "PASS"
+}
