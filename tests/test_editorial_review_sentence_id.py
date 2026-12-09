@@ -26,7 +26,8 @@ MARKDOWN = (
     "A disputa pela conectividade via satelite entra em nova fase no Brasil.\n"
 )
 
-CRITERIA = ("reader_need", "editorial_angle", "decision_support", "voice", "source_limits")
+CRITERIA = ("reader_need", "editorial_angle", "decision_support", "voice", "source_limits",
+            "brazil_context")
 
 
 def _resposta_provider(criteria):
