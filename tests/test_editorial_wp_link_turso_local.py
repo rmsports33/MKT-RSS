@@ -7,16 +7,11 @@ Turso) é simulada, via injeção de dependência no módulo sob teste.
 Nenhum `sys.modules` é alterado em tempo de coleta — evita vazamento para
 outros arquivos de teste. Nenhuma credencial ou acesso remoto.
 """
-import os
 import sys
 import uuid as _uuid
 import hashlib
 
 import pytest
-
-os.environ["TURSO_DATABASE_URL"] = "libsql://mkt-rss-homolog-rmsports33.aws-ap-northeast-1.turso.io"
-os.environ["TURSO_AUTH_TOKEN"] = "test-token"
-os.environ["CONEXO_TRACE_TURSO_ALLOWED_HOST"] = "mkt-rss-homolog-rmsports33.aws-ap-northeast-1.turso.io"
 
 from tests._sqlite_turso_transport import SQLiteTursoTransport
 
