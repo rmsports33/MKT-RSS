@@ -42,7 +42,7 @@ def revisao_valida(texto=TEXTO, brief=BRIEF):
         "criteria": {
             nome: {"score": 4, "reason": "Justificativa com evidência literal no texto para revisão.",
                    "excerpt": "eficiência sozinha não garante economia. Em síntese, a conclusão depende da política adotada."}
-            for nome in ("reader_need", "editorial_angle", "decision_support", "voice", "source_limits")
+            for nome in ("reader_need", "editorial_angle", "decision_support", "voice", "source_limits", "brazil_context")
         },
     }
 

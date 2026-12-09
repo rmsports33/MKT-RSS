@@ -54,7 +54,8 @@ def audit_artifact(archive):
         manifest.get("review_method") in {"assisted", "human"}
         and isinstance(manifest.get("substantive_scores"), dict)
         and set(manifest["substantive_scores"]) ==
-            {"reader_need", "editorial_angle", "decision_support", "voice", "source_limits"}
+            {"reader_need", "editorial_angle", "decision_support", "voice", "source_limits",
+             "brazil_context"}
         and all(type(v) is int and v >= 3 for v in manifest["substantive_scores"].values())
     )
     complete_claim = manifest.get("quality_status") == "PRONTO_PARA_REVISAO_HUMANA"

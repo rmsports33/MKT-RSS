@@ -33,7 +33,7 @@ def _optimistic_review(article):
                 "excerpt": excerpts[0],
             }
             for name in ("reader_need", "editorial_angle", "decision_support",
-                         "voice", "source_limits")
+                         "voice", "source_limits", "brazil_context")
         },
     }
 

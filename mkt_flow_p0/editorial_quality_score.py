@@ -200,7 +200,11 @@ def _nota_assistida(review, brief, markdown):
         return 0, {}, "invalida"
     criterios = {k: int(v["score"]) for k, v in (review.get("criteria") or {}).items()
                  if isinstance(v, dict) and isinstance(v.get("score"), int)}
-    return sum(min(4, max(0, s)) * 5 for s in criterios.values()), criterios, "valida"
+    if not criterios:
+        return 0, {}, "invalida"
+    # Normaliza pelo número de critérios: todos com nota 4 = 100, independente do total.
+    nota = round(100 * sum(min(4, max(0, s)) for s in criterios.values()) / (4 * len(criterios)))
+    return nota, criterios, "valida"
 
 
 def avaliar_artigo(markdown, *, brief=None, review=None, sources=None,

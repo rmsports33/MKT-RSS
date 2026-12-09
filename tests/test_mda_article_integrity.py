@@ -116,7 +116,7 @@ def test_no_automated_score_can_turn_placeholder_into_ready():
                 "reason": "Revisão sintética para provar que a nota não supera defeito estrutural.",
                 "excerpt": sample[:100],
             }
-            for key in ("reader_need", "editorial_angle", "decision_support", "voice", "source_limits")
+            for key in ("reader_need", "editorial_angle", "decision_support", "voice", "source_limits", "brazil_context")
         },
     }
     result = assess_substance(sample, briefing(), review)

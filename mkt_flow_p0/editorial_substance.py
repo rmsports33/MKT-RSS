@@ -8,13 +8,15 @@ import json
 import re
 
 GENRES = {"noticia", "guia", "analise", "comparativo", "review", "nota_breve"}
-CRITERIA = ("reader_need", "editorial_angle", "decision_support", "voice", "source_limits")
+CRITERIA = ("reader_need", "editorial_angle", "decision_support", "voice", "source_limits",
+            "brazil_context")
 RUBRIC = {
     "reader_need": "O início atende um problema concreto do leitor definido no briefing.",
     "editorial_angle": "Há progressão com movimentos úteis e recorte próprio, não sequência de fontes ou seções sem função.",
     "decision_support": "Interpreta evidências, distingue cenários e tensões reais, preserva limites e auxilia a decidir; sem extrapolar.",
     "voice": "A voz decorre de escolhas fundamentadas e ritmo proporcional à ideia, sem persona encenada ou fechos decorativos.",
     "source_limits": "O texto distingue documentação, inferência e experiência; explicita limites relevantes.",
+    "brazil_context": "Em tema global, há implicação brasileira sustentada por fonte, tema semelhante já coberto no Brasil ou prognóstico sobre o Brasil; sem material, o recorte global é justificado. Nunca inventa contexto local.",
 }
 
 
