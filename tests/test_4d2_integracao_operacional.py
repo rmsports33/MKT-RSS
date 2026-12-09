@@ -11,6 +11,7 @@ Verifica:
 8. A linha de base imutável da 4D.1 permanece preservada.
 """
 
+import hashlib
 import uuid
 from pathlib import Path
 import os
@@ -141,6 +142,14 @@ def _criar_pacote(versao):
                 "categories": [10],
             },
             "content": "<p>Conteúdo</p>",
+            "origin": {
+                "producer": "mkt_rss",
+                "kind": "RSS_LIVE",
+                "evidence": {
+                    "generation_status": "PASS",
+                    "content_sha256": hashlib.sha256("<p>Conteúdo</p>".encode("utf-8")).hexdigest(),
+                },
+            },
             "article_id": versao["article_id"],
             "version_id": versao["version_id"],
             "version_sha256": versao["version_sha256"],
