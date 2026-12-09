@@ -187,9 +187,10 @@ def test_subprocess_envia_e_recebe_resposta():
 
 # --- fail-closed -----------------------------------------------------------
 
-def test_sem_modo_teste_e_sem_caminho_bloqueia_toda_emissao():
+def test_sem_modo_teste_e_sem_caminho_bloqueia_toda_emissao(monkeypatch):
     """For fora do modo de teste e sem caminho, nenhuma identidade emitida."""
     # Este cenário é coberto por test_servidor_bloqueia_sem_replay_store_path,
     # mas valida aqui que o servidor não consegue sequer iniciar.
+    monkeypatch.delenv("CONEXO_IDENTITY_REPLAY_STORE_PATH", raising=False)
     with pytest.raises(ValueError):
         IdentityExecutorServer(policy=_policy())
