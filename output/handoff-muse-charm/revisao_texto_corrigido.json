@@ -1,0 +1,41 @@
+{
+  "review": {
+    "method": "assisted",
+    "reviewer": "groq:openai/gpt-oss-120b",
+    "content_sha256": "9f7ca0f07457c50a8347898e105a0b84dd3342fae9575a104113e94c1eec5077",
+    "brief_sha256": "6281c077795268909c7174297ba7726749b1d635825294cf5b61ee77cfdab890",
+    "criteria": {
+      "reader_need": {
+        "score": 3,
+        "reason": "A frase S004 apresenta a questão central para o público‑alvo – se o Muse Charm avança a “superinteligência pessoal” ou é apenas um acessório nostálgico – alinhando‑se diretamente ao problema concreto descrito no briefing e orientando o leitor sobre o que precisa entender.",
+        "sentence_id": "S004",
+        "excerpt": "Para profissionais de tecnologia, investidores e gestores de produto, a questão central é saber se o dispositivo representa um passo real em direção à chamada “superinteligência pessoal” ou apenas um acessório de apelo nostálgico com utilidade limitada."
+      },
+      "editorial_angle": {
+        "score": 2,
+        "reason": "O texto segue uma sequência lógica (anúncio, especificações, apelo ao jovem, lição do Rabbit R1, estratégia de independência), porém partes como S011 apenas repetem a ficha técnica divulgada sem acrescentar análise ou nova perspectiva, resultando em um ângulo editorial que avança parcialmente, mas contém trechos de mera enumeração.",
+        "sentence_id": "S011",
+        "excerpt": "Especificações conhecidas e o que não se pode confirmar\n\nA ficha técnica divulgada pela empresa inclui tela de aproximadamente 2 polegadas e suporte a internet 5G, mas nenhuma capacidade de fazer chamadas."
+      },
+      "decision_support": {
+        "score": 3,
+        "reason": "Ao combinar comentários de analistas (S015‑S017) com a ausência de dados técnicos confirmados (S012‑S013) e listar lacunas críticas (S024‑S025), o artigo permite ao leitor avaliar riscos de adoção e implicações estratégicas, oferecendo suporte à decisão embora sem quantificar impactos ou propor cenários alternativos detalhados.",
+        "sentence_id": "S016",
+        "excerpt": "Ela alerta, porém, que, a menos que o Muse Charm ofereça funções exclusivas que smartphones, relógios, fones de ouvido ou óculos inteligentes não consigam substituir facilmente, o mais provável é que continue sendo um dispositivo “legal de se ter” para os primeiros usuários, e não um produto de massa."
+      },
+      "voice": {
+        "score": 3,
+        "reason": "A redação mantém um tom objetivo, citando especialistas e fatos sem adotar uma persona ou linguagem excessivamente decorativa; a passagem S015 exemplifica esse estilo analítico, apresentando a opinião de Linda Sui de forma direta e proporcional ao conteúdo.",
+        "sentence_id": "S015",
+        "excerpt": "Linda Sui, fundadora da Smart Analytics Global, afirma que a combinação entre IA, moda e personalização pode atrair esse público."
+      },
+      "source_limits": {
+        "score": 4,
+        "reason": "O texto diferencia claramente declarações da Meta (S009‑S010) de informações não verificadas, aponta a falta de especificações oficiais (S012‑S013) e enumera as evidências ainda ausentes (S025), deixando explícitos os limites das fontes e evitando inferências não sustentadas.",
+        "sentence_id": "S010",
+        "excerpt": "A empresa não identifica a fonte dos números nem o método de apuração, e a afirmação segue pendente de verificação."
+      }
+    }
+  },
+  "substance_status": "PENDING"
+}

@@ -1,0 +1,41 @@
+{
+  "review": {
+    "method": "assisted",
+    "reviewer": "groq:openai/gpt-oss-120b",
+    "content_sha256": "1c0fcaa0b7b109b883a9237ea7a4dad348f2733f1bd3ffc928dd6cc08fb55172",
+    "brief_sha256": "6281c077795268909c7174297ba7726749b1d635825294cf5b61ee77cfdab890",
+    "criteria": {
+      "reader_need": {
+        "score": 3,
+        "reason": "A abertura (S005) identifica claramente o público‑alvo (profissionais de tecnologia, investidores e gestores de produto) e formula a questão central sobre a viabilidade prática do Muse Charm, atendendo ao problema concreto descrito no briefing.",
+        "sentence_id": "S005",
+        "excerpt": "Para profissionais de tecnologia, investidores e gestores de produto, a questão central é se essa tese se sustenta no uso cotidiano ou se o Muse Charm é apenas um acessório de apelo nostálgico com utilidade limitada."
+      },
+      "editorial_angle": {
+        "score": 3,
+        "reason": "O texto segue uma sequência lógica – anúncio, lacunas técnicas, análise de mercado, lição histórica (Rabbit R1) e implicações estratégicas – demonstrando um recorte próprio e não apenas uma enumeração de fontes, embora alguns trechos repitam ideias.",
+        "sentence_id": "S027",
+        "excerpt": "A aposta real: independência de plataformas\n\nO Muse Charm se insere na estratégia da Meta de reduzir sua dependência em relação à Apple e ao Google."
+      },
+      "decision_support": {
+        "score": 3,
+        "reason": "Ao listar fatores decisivos (preço, privacidade, integração, execução local, testes independentes) em S032 e ao reconhecer a ausência de dados de desempenho e adoção (S030), o artigo oferece ao leitor elementos concretos para avaliar o produto sem extrapolar as evidências disponíveis.",
+        "sentence_id": "S032",
+        "excerpt": "O que decidirá o caso\n\n- Preço e disponibilidade comercial em qualquer mercado;\n- Política de privacidade e tratamento de dados do usuário;\n- Integração com óculos inteligentes e outros produtos da Meta;\n- Confirmação técnica da execução local de modelos de linguagem;\n- Resultados de testes independentes de desempenho e confiabilidade."
+      },
+      "voice": {
+        "score": 2,
+        "reason": "Embora o texto seja em geral informativo, inclui comparações estilizadas como a alusão a Steve Jobs (S006) e outras frases de efeito que introduzem um tom mais decorativo que uma voz puramente analítica.",
+        "sentence_id": "S006",
+        "excerpt": "O anúncio: um agente em busca de corpo\n\nZuckerberg comparou o momento à revelação de Steve Jobs e posicionou o Muse Charm como parte da aposta em “superinteligência pessoal”, depois de a empresa redirecionar a atenção que antes concentrava no metaverso."
+      },
+      "source_limits": {
+        "score": 3,
+        "reason": "A distinção entre especificações confirmadas e informações não verificadas está clara (ex.: ausência de dados sobre processador e bateria em S014) e o artigo sinaliza explicitamente as limitações de fontes, como a falta de números de vendas e testes independentes (S030).",
+        "sentence_id": "S014",
+        "excerpt": "Não há dados oficiais confirmados sobre processador, memória, autonomia de bateria ou capacidade real de executar modelos de linguagem localmente."
+      }
+    }
+  },
+  "substance_status": "PENDING"
+}
