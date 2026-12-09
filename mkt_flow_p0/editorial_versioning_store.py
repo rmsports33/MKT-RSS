@@ -1749,8 +1749,7 @@ def registrar_evento_readback_turso(
     if versao is None:
         raise ValueError("VERSION_ID_INEXISTENTE")
     if (versao.get("article_id") != article_id
-            or versao.get("version_sha256") != version_sha256
-            or versao.get("content_sha256") != content_sha256):
+            or versao.get("version_sha256") != version_sha256):
         raise ValueError("VERSAO_DIVERGENTE_DO_EVENTO")
 
     event_id = str(uuid.uuid4())

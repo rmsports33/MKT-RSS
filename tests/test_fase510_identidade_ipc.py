@@ -57,8 +57,9 @@ def test_servidor_recebe_replay_store_path():
         os.unlink(path)
 
 
-def test_servidor_bloqueia_sem_replay_store_path():
+def test_servidor_bloqueia_sem_replay_store_path(monkeypatch):
     """Fora do modo de teste, ausência de caminho bloqueia inicialização."""
+    monkeypatch.delenv("CONEXO_IDENTITY_REPLAY_STORE_PATH", raising=False)
     with pytest.raises(ValueError, match="EXECUTOR_REPLAY_STORE_MISSING"):
         IdentityExecutorServer(policy=_policy())
 
@@ -72,20 +73,17 @@ def test_servidor_bloqueia_caminho_diretorio_inexistente():
                 policy=_policy(), replay_store_path=str(db_path))
 
 
-def test_variavel_ambiente_e_usada():
+def test_variavel_ambiente_e_usada(monkeypatch):
     """CONEXO_IDENTITY_REPLAY_STORE_PATH é lida quando parâmetro não dado."""
     tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
     tmp.close()
     path = tmp.name
     try:
-        os.environ["CONEXO_IDENTITY_REPLAY_STORE_PATH"] = path
-        try:
-            server = IdentityExecutorServer(policy=_policy())
-            assert server._replay_store_path == path
-            assert server._executor._replay_store_path == path
-        finally:
-            server._executor.close()
-            del os.environ["CONEXO_IDENTITY_REPLAY_STORE_PATH"]
+        monkeypatch.setenv("CONEXO_IDENTITY_REPLAY_STORE_PATH", path)
+        server = IdentityExecutorServer(policy=_policy())
+        assert server._replay_store_path == path
+        assert server._executor._replay_store_path == path
+        server._executor.close()
     finally:
         os.unlink(path)
 
