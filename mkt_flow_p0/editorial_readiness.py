@@ -148,6 +148,12 @@ def avaliar_prontidao_editorial(handoff, *, html="", genero="noticia",
         pendencias.append("imagem_destacada_com_direitos_pendente")
     if not isinstance(desc, str) or not 100 <= len(desc.strip()) <= 170:
         pendencias.append("descricao_seo_revisar")
+    # Contrato de qualidade: tema global exige implicação brasileira sustentada
+    # ou justificativa explícita do recorte global. Sem menção afirmativa ao
+    # Brasil, a decisão fica registrada como pendência humana - nunca silenciosa.
+    from mkt_flow_p0.editorial_quality_score import _br_afirmativo
+    if genero != "nota_breve" and not _br_afirmativo(markdown):
+        pendencias.append("contexto_brasileiro_nao_avaliado")
     return {
         "status": "PRONTO_PARA_REVISAO_HUMANA" if not pendencias else "ENRIQUECIMENTO_PENDENTE",
         "pendencias": pendencias, "avisos": avisos,

@@ -49,7 +49,13 @@
 - Apresentar ao proprietário o artigo completo e o manifesto correspondente; nunca perguntar se os módulos devem ser usados. A revisão humana do conteúdo e a autorização de publicação continuam separadas.
 - Detalhes: `docs/EDITORIAL_ORCHESTRATION_GATE_20261110.md`.
 
-## Precedencia do usuario — 08/11/2026
+## Contexto brasileiro em pauta global - 08/12/2026
+
+- Em todo artigo sobre assunto sem vertente brasileira direta, procurar temas semelhantes já cobertos no Brasil ou prognósticos/dados sobre o tema para o Brasil, sempre com fonte rastreável; nunca inventar contexto local.
+- Se não houver material brasileiro, justificar explicitamente o recorte global. A prontidão editorial registra `contexto_brasileiro_nao_avaliado` quando o texto não menciona o Brasil.
+- A pesquisa complementar por RSS (`CONEXO_RSS_RESEARCH_FEEDS=1`) fornece candidatos de outras fontes; candidatos continuam não verificados e exigem apuração.
+
+## Precedencia do usuario - 08/11/2026
 
 MKT-RSS e o motor completo e unico publicador do fluxo RSS. ChatGPT e apoio opcional: nao exigir conversa, sessao Work ou servico Conexo OS em execucao para operar. O validador Conexo OS fixado por hash continua dependencia de codigo, nao outro publicador. Uma identidade WordPress de editor de servico MKT-RSS basta; revisao e aprovacao humanas continuam independentes e vinculadas a versao. Contrato preparado: `docs/MKT_PRIMARY_PUBLISHER_20261108.md`. Instalacao/configuracao real e aprovacao de artigo sao etapas distintas da integracao de codigo.
 
