@@ -551,7 +551,7 @@ def test_imutabilidade_versao_editorial_turso():
         version_id=v1["version_id"],
         version_sha256=v1["version_sha256"],
         content_sha256=v1["content_sha256"],
-        wp_content_sha256="g" * 64,
+        wp_content_sha256="7" * 64,
         hash_match=False,
         wp_status="publish",
         divergence_reason="conteudo_wp_alterado",
@@ -598,7 +598,7 @@ def test_historico_readback_nao_sobrescrito_turso():
         version_id=v1["version_id"],
         version_sha256=v1["version_sha256"],
         content_sha256=v1["content_sha256"],
-        wp_content_sha256="h" * 64,
+        wp_content_sha256="9" * 64,
         hash_match=True,
         wp_status="publish",
     )
@@ -610,7 +610,7 @@ def test_historico_readback_nao_sobrescrito_turso():
         version_id=v1["version_id"],
         version_sha256=v1["version_sha256"],
         content_sha256=v1["content_sha256"],
-        wp_content_sha256="i" * 64,
+        wp_content_sha256="8" * 64,
         hash_match=False,
         wp_status="publish",
         divergence_reason="conteudo_wp_alterado",
@@ -623,7 +623,7 @@ def test_historico_readback_nao_sobrescrito_turso():
         version_id=v1["version_id"],
         version_sha256=v1["version_sha256"],
         content_sha256=v1["content_sha256"],
-        wp_content_sha256="h" * 64,
+        wp_content_sha256="9" * 64,
         hash_match=True,
         wp_status="publish",
     )
@@ -706,7 +706,7 @@ def test_rollback_evento_readback_falha_turso():
         version_id=v1["version_id"],
         version_sha256=v1["version_sha256"],
         content_sha256=v1["content_sha256"],
-        wp_content_sha256="j" * 64,
+        wp_content_sha256="6" * 64,
         hash_match=True,
         wp_status="publish",
     )
@@ -723,7 +723,7 @@ def test_rollback_evento_readback_falha_turso():
             version_id="00000000-0000-0000-0000-000000000000",  # UUID inválido para versão
             version_sha256=v1["version_sha256"],
             content_sha256=v1["content_sha256"],
-            wp_content_sha256="k" * 64,
+            wp_content_sha256="5" * 64,
             hash_match=True,
             wp_status="publish",
         )
@@ -772,7 +772,7 @@ def test_falha_persistencia_nao_e_sucesso_turso():
             version_id=v1["version_id"],
             version_sha256=v1["version_sha256"],
             content_sha256=v1["content_sha256"],
-            wp_content_sha256="l" * 64,
+            wp_content_sha256="4" * 64,
             hash_match=True,
             wp_status="publish",
         )
@@ -841,7 +841,7 @@ def test_compatibilidade_fluxo_4d2_turso():
         version_id=v1["version_id"],
         version_sha256=v1["version_sha256"],
         content_sha256=v1["content_sha256"],
-        wp_content_sha256="m" * 64,  # Hash diferente
+        wp_content_sha256="3" * 64,  # Hash diferente
         hash_match=False,
         wp_status="publish",
         divergence_reason="conteudo_wp_alterado",

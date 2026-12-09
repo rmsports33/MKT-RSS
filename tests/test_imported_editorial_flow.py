@@ -42,17 +42,18 @@ class ImportedEditorialFlowTests(unittest.TestCase):
             if os.name == 'posix':
                 self.assertEqual(Path(result['preview_path']).stat().st_mode & 0o777,0o600)
 
-    def test_primary_cli_works_with_python_S_and_no_provider_or_wp_dependencies(self):
+    def test_primary_cli_runs_with_python_S_and_blocks_external_import(self):
         with tempfile.TemporaryDirectory() as folder:
             p=Path(folder);(p/'input.json').write_text(json.dumps(payload()))
             env=dict(os.environ,GROQ_API_KEY='',WP_APP_PASSWORD='',WP_URL='',WP_USER='')
             run=subprocess.run([sys.executable,'-S',str(ROOT/'pipeline_rss.py'),'--import-article',str(p/'input.json'),
-                '--handoff-only','--handoff-dir',str(p/'out'),'--genero','guia','--offline'],cwd=folder,env=env,text=True,capture_output=True,check=True)
-            summary=json.loads(run.stdout)
-            self.assertFalse(summary['provider_called']);self.assertFalse(summary['wordpress_written'])
-            self.assertNotIn(payload()['article']['texto_markdown'][:50],run.stdout)
+                '--handoff-only','--handoff-dir',str(p/'out'),'--genero','guia','--offline'],cwd=folder,env=env,text=True,capture_output=True)
+            self.assertNotEqual(run.returncode,0)
+            saida=json.loads(run.stdout)
+            self.assertEqual(saida['status'],'BLOQUEADO')
+            self.assertEqual(saida['motivo'],'importacao_externa_desabilitada')
             self.assertFalse((p/'mkt_flow_p0.db').exists())
-            self.assertTrue((p/'out/pipeline-report.json').is_file())
+            self.assertFalse((p/'out').exists())
 
     def test_imported_display_title_is_not_duplicated_in_preview_or_wp_body(self):
         value=payload();title=value['article']['titulo_seo']

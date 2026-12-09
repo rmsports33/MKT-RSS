@@ -1208,7 +1208,13 @@ def criar_versao_persistida_turso(
 
 def buscar_versao_turso(version_id: str) -> dict[str, Any] | None:
     """Busca uma versão pelo version_id no Turso. Retorna None se não existir."""
-    return _buscar_versao_por_id_turso(version_id)
+    dado = _buscar_versao_por_id_turso(version_id)
+    if dado is not None and dado.get("version_number") is not None:
+        try:
+            dado["version_number"] = int(dado["version_number"])
+        except (TypeError, ValueError):
+            dado["version_number"] = None
+    return dado
 
 
 def listar_versoes_artigo_turso(article_id: str) -> list[dict[str, Any]]:
@@ -1594,6 +1600,17 @@ def registrar_vinculo_wp_versao_turso(
     }
 
 
+def _normalizar_vinculo_wp(dado: dict[str, Any]) -> dict[str, Any]:
+    """Turso devolve INTEGER como texto; restaura o tipo declarado no schema."""
+    for campo in ("post_id", "version_number"):
+        if dado.get(campo) is not None:
+            try:
+                dado[campo] = int(dado[campo])
+            except (TypeError, ValueError):
+                pass
+    return dado
+
+
 def buscar_vinculo_wp_por_post_turso(post_id: int) -> dict[str, Any] | None:
     """Busca o vínculo mais recente para um post WordPress no Turso."""
     if not _turso_allowed():
@@ -1619,7 +1636,7 @@ def buscar_vinculo_wp_por_post_turso(post_id: int) -> dict[str, Any] | None:
         "wp_status", "wp_link", "wp_content_sha256", "created_at", "updated_at",
         "operator_id", "operator_name", "notes",
     ]
-    return dict(zip(colunas, rows[0]))
+    return _normalizar_vinculo_wp(dict(zip(colunas, rows[0])))
 
 
 def listar_vinculos_wp_por_artigo_turso(article_id: str) -> list[dict[str, Any]]:
@@ -1643,7 +1660,7 @@ def listar_vinculos_wp_por_artigo_turso(article_id: str) -> list[dict[str, Any]]
         "wp_status", "wp_link", "wp_content_sha256", "created_at", "updated_at",
         "operator_id", "operator_name", "notes",
     ]
-    return [dict(zip(colunas, row)) for row in rows]
+    return [_normalizar_vinculo_wp(dict(zip(colunas, row))) for row in rows]
 
 
 def listar_vinculos_wp_por_versao_turso(version_id: str) -> list[dict[str, Any]]:
@@ -1667,7 +1684,7 @@ def listar_vinculos_wp_por_versao_turso(version_id: str) -> list[dict[str, Any]]
         "wp_status", "wp_link", "wp_content_sha256", "created_at", "updated_at",
         "operator_id", "operator_name", "notes",
     ]
-    return [dict(zip(colunas, row)) for row in rows]
+    return [_normalizar_vinculo_wp(dict(zip(colunas, row))) for row in rows]
 
 
 def listar_vinculos_wp_por_post_turso(post_id: int) -> list[dict[str, Any]]:
@@ -1693,7 +1710,7 @@ def listar_vinculos_wp_por_post_turso(post_id: int) -> list[dict[str, Any]]:
         "wp_status", "wp_link", "wp_content_sha256", "created_at", "updated_at",
         "operator_id", "operator_name", "notes",
     ]
-    return [dict(zip(colunas, row)) for row in rows]
+    return [_normalizar_vinculo_wp(dict(zip(colunas, row))) for row in rows]
 
 
 def registrar_evento_readback_turso(
@@ -1727,6 +1744,14 @@ def registrar_evento_readback_turso(
     _validar_hash64_local_turso(wp_content_sha256, "WP_CONTENT_SHA256")
     if wp_status not in {"draft", "pending", "future", "publish"}:
         raise ValueError("WP_STATUS_INVALIDO")
+
+    versao = buscar_versao_turso(version_id)
+    if versao is None:
+        raise ValueError("VERSION_ID_INEXISTENTE")
+    if (versao.get("article_id") != article_id
+            or versao.get("version_sha256") != version_sha256
+            or versao.get("content_sha256") != content_sha256):
+        raise ValueError("VERSAO_DIVERGENTE_DO_EVENTO")
 
     event_id = str(uuid.uuid4())
     now = datetime.now(timezone.utc).isoformat()
