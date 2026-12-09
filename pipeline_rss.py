@@ -141,7 +141,8 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
                    pacote_editorial=None, core_root=None, actor_id=None, contexto_complementar=None, handoff_only=False,
                    featured_media_id=None, media_rights_confirmed=False,
                    image_batch_used=None, image_batch_media_used=None,
-                   origin_kind: str = "RSS_LIVE") -> dict:
+                   origin_kind: str = "RSS_LIVE",
+                   incluir_bloco_afiliado: bool = False) -> dict:
     """Processa RSS: rascunho WP, handoff offline ou bloqueio sem publicar."""
     if (featured_media_id is not None and image_batch_media_used is not None
             and featured_media_id in image_batch_media_used):
@@ -257,7 +258,8 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
                                 contexto_complementar=contexto_pesquisa,
                                 editorial_brief=brief, editorial_feedback=feedback,
                                 genre=item.get("genero", "noticia"),
-                                origin_kind=origin_kind)
+                                origin_kind=origin_kind,
+                                incluir_bloco_afiliado=incluir_bloco_afiliado)
         if "erro" in rw:
             from mkt_flow_p0.editorial_trace import make_trace
             trace = make_trace(url_fonte, "", error=rw["erro"])

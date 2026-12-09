@@ -31,3 +31,56 @@ def test_sem_disclosure_e_rejeitado():
 def test_preco_inventado_e_rejeitado():
     ruim = BASE + "\nPreço: R$ 1.299,00."
     assert "preco_inventado" in validar_bloco(ruim)["erros"]
+
+
+def test_bloco_entra_no_redator_quando_solicitado(monkeypatch):
+    import json
+    from types import SimpleNamespace
+    import mkt_flow_p0.rewriter as R
+    import mkt_flow_p0.affiliate_block as A
+
+    payload = {
+        "titulo_seo": "Titulo de teste com palavra chave",
+        "meta_description": "d" * 150,
+        "slug": "titulo-teste",
+        "tags": ["tech"],
+        "texto_markdown": "conteudo reescrito " * 120,
+    }
+    resp = SimpleNamespace(
+        choices=[SimpleNamespace(message=SimpleNamespace(content=json.dumps(payload)))],
+        usage=SimpleNamespace(prompt_tokens=10, completion_tokens=20),
+    )
+    client = SimpleNamespace(chat=SimpleNamespace(
+        completions=SimpleNamespace(create=lambda **kw: resp)))
+    monkeypatch.setattr(R, "_get_client", lambda: (client, ""))
+    monkeypatch.setattr(A, "gerar_bloco", lambda **kw: {
+        "status": "PASS", "generation_status": "PASS", "modelo": "fake/modelo",
+        "prompt_sha256": "p", "content_sha256": "c",
+        "texto_markdown": BASE, "validacao": {"valido": True, "erros": []},
+        "provider_budget": {},
+    })
+    brief = {
+        "genre": "noticia",
+        "reader": "Leitores que precisam interpretar documentação técnica disponível.",
+        "need": "Identificar consequências e limites dos fatos fornecidos nas fontes.",
+        "angle": "Distinguir informação documentada de hipótese ainda não demonstrada.",
+        "contribution": "Explicar critérios práticos sustentados pelos documentos fornecidos.",
+        "limits": "Não inventar testes próprios, preços, medições ou experiências de uso.",
+    }
+    r = R.reescrever_materia("Original", "palavra " * 150, fonte_nome="X",
+                             url_fonte="https://x.com/a", editorial_brief=brief,
+                             incluir_bloco_afiliado=True)
+    assert "erro" not in r
+    assert "Onde comprar" in r["texto_markdown"]
+    assert r["bloco_afiliado"]["modelo"] == "fake/modelo"
+
+
+def test_flag_e_opcional_e_desligada_por_padrao():
+    import inspect
+    import mkt_flow_p0.rewriter as R
+    import pipeline_rss as P
+
+    assert inspect.signature(R.reescrever_materia).parameters[
+        "incluir_bloco_afiliado"].default is False
+    assert inspect.signature(P.processar_item).parameters[
+        "incluir_bloco_afiliado"].default is False

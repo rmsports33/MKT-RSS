@@ -28,6 +28,8 @@ def main() -> int:
     ap.add_argument("--pauta-id", required=True)
     ap.add_argument("--output-dir", type=Path, default=ROOT / "output" / "handoffs")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--afiliado", action="store_true",
+                    help="gera tambem o bloco 'Onde comprar' pelo motor MKT-RSS")
     args = ap.parse_args()
 
     rows, _ = fila_pautas._exec(
@@ -47,7 +49,8 @@ def main() -> int:
 
     item = {"link": url, "titulo": titulo, "fonte": fonte or "fila", "resumo": ""}
     resultado = P.processar_item(item, dry_run=args.dry_run,
-                                 handoff_only=True, origin_kind="QUEUED_RSS")
+                                 handoff_only=True, origin_kind="QUEUED_RSS",
+                                 incluir_bloco_afiliado=args.afiliado)
 
     destino = "BLOQUEADA" if resultado.get("acao") == "falha" or resultado.get("erro") else "EM_REVISAO"
     try:
