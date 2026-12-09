@@ -106,7 +106,10 @@ def test_complete_package_requires_substance_but_never_authorizes_publication():
     html='<h2>A</h2><h2>B</h2>'+''.join('<a href="'+u+'">Link</a>' for u in urls)
     r=avaliar_prontidao_editorial(h,html=html,genero="guia",featured_media_id=1,
                                 direitos_imagem_confirmados=True,verified_related_urls=urls)
-    assert r["status"] == "PRONTO_PARA_REVISAO_HUMANA"
+    assert r["status"] == "ENRIQUECIMENTO_PENDENTE"
+    # Texto de teste sem menção brasileira: o recorte global exige decisão
+    # explícita do humano, em vez de passar silenciosamente.
+    assert "contexto_brasileiro_nao_avaliado" in r["pendencias"]
     assert r["pronto_para_publicar"] is False
     assert r["revisao_factual"] == "PENDENTE"
 
@@ -282,10 +285,11 @@ def test_no_artificial_internal_link_quota_or_unverified_links():
         voice_application=p["editorial_voice_application"],editorial_brief=BRIEF,editorial_review=review())
     kwargs={"genero":"guia","featured_media_id":1,"direitos_imagem_confirmados":True}
     zero=avaliar_prontidao_editorial(h,html='<h2>A</h2><h2>B</h2>',**kwargs)
-    assert zero["status"]=="PRONTO_PARA_REVISAO_HUMANA"
+    assert "links_internos_nao_verificados" not in zero["pendencias"]
+    assert "contexto_brasileiro_nao_avaliado" in zero["pendencias"]  # decisão de recorte é humana
     one=avaliar_prontidao_editorial(h,html='<h2>A</h2><h2>B</h2><a href="https://conexotech.com.br/relevante/">Contexto</a>',
         verified_related_urls=['https://conexotech.com.br/relevante/'],**kwargs)
-    assert one["status"]=="PRONTO_PARA_REVISAO_HUMANA"
+    assert "links_internos_nao_verificados" not in one["pendencias"]
     fake=avaliar_prontidao_editorial(h,html='<h2>A</h2><h2>B</h2><a href="https://conexotech.com.br/inventado/">Link</a>',**kwargs)
     assert "links_internos_nao_verificados" in fake["pendencias"]
 
