@@ -245,7 +245,7 @@ def _coletar_shopee(item_id: str, shop_id: str) -> Optional[dict]:
         "{ productOfferV2(itemId: " + str(int(item_id)) +
         ", shopId: " + str(int(shop_id)) +
         ", page: 1, limit: 10) { nodes { itemId shopId productName "
-        "productLink offerLink price priceMin priceMax shopName } } }"
+        "productLink offerLink price priceMin priceMax shopName imageUrl } } }"
     )}, ensure_ascii=False, separators=(",", ":"))
     timestamp = int(time.time())
     signature = hashlib.sha256(
@@ -299,10 +299,12 @@ def _coletar_shopee(item_id: str, shop_id: str) -> Optional[dict]:
     url = str(node.get("productLink") or "")
     if not url.startswith("https://"):
         return None
+    imagem = str(node.get("imageUrl") or "")
     return {
         "status": "VERIFICADO_API_OFICIAL", "nome": node["productName"],
         "vendedor": node["shopName"], "moeda": "BRL",
         "preco": str(numeric), "url": url,
+        "imagem_url": imagem if imagem.startswith("https://") else None,
         "data_captura": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
         "origem": "api_oficial_shopee", "item_id": str(item_id),
         "shop_id": str(shop_id),
