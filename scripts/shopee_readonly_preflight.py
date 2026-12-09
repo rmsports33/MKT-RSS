@@ -93,6 +93,7 @@ def main(argv=None):
         "shop_id":response.get("shop_id"),"produto":response.get("nome"),
         "vendedor":response.get("vendedor"),"preco":response.get("preco"),
         "moeda":response.get("moeda"),"url":response.get("url"),
+        "imagem_url":response.get("imagem_url"),
         "data_captura":response.get("data_captura"),
         "escrita_wordpress":False,"escrita_banco":bool(args.save_evidence),
         "evidencia_persistida":bool(args.save_evidence),
