@@ -18,6 +18,9 @@ def load_registry():
 def validate_resource(resource):
     if not isinstance(resource, dict):
         raise ValueError('IMAGE_RESOURCE_INVALID')
+    # Imagem de afiliado e exclusivamente figura interna; nunca capa.
+    if resource.get('source_type') == 'affiliate_program_image':
+        raise ValueError('IMAGE_AFFILIATE_FIGURE_ONLY')
     if resource.get('source_type') == 'ai_generated':
         for key in ('id', 'generated_by', 'generated_at', 'prompt', 'alt', 'caption', 'credit'):
             if not isinstance(resource.get(key), str) or not resource[key].strip():
@@ -42,6 +45,51 @@ def validate_resource(resource):
     if not any(host==domain or host.endswith('.'+domain) for domain in registry['sources']):
         raise ValueError('IMAGE_SOURCE_NOT_ALLOWED')
     return copy.deepcopy(resource)
+
+
+def validate_affiliate_image(resource):
+    """Valida foto de produto de afiliado — somente figura dentro do review.
+
+    Nao passa por validate_resource: o source_page e permitido apenas em
+    affiliate_sources, nunca em sources (lista de capas).
+    """
+    if not isinstance(resource, dict):
+        raise ValueError('IMAGE_AFFILIATE_INVALID')
+    if resource.get('source_type') != 'affiliate_program_image':
+        raise ValueError('IMAGE_AFFILIATE_TYPE_INVALID')
+    for key in ('id', 'program', 'provider_item_id', 'source_page', 'image_url',
+                'author', 'license', 'license_url', 'checked_at', 'alt',
+                'caption', 'credit', 'rights_review', 'disclosure'):
+        if not isinstance(resource.get(key), str) or not resource[key].strip():
+            raise ValueError('IMAGE_AFFILIATE_PROVENANCE_INCOMPLETE')
+    registry = load_registry()
+    license_rule = registry['licenses'].get(resource['license'])
+    if (license_rule is None or resource['license_url'] != license_rule['url']
+            or license_rule.get('use') != 'figure_only'
+            or resource['rights_review'] != 'DOCUMENTED_SOURCE_CHECK'):
+        raise ValueError('IMAGE_AFFILIATE_LICENSE_NOT_DOCUMENTED')
+    for key in ('source_page', 'image_url', 'license_url'):
+        p = urlsplit(resource[key])
+        if p.scheme != 'https' or not p.hostname or p.username or p.password or p.port is not None:
+            raise ValueError('IMAGE_AFFILIATE_URL_INVALID')
+    host = (urlsplit(resource['source_page']).hostname or '').lower().rstrip('.')
+    if not any(host == domain or host.endswith('.' + domain)
+               for domain in registry['affiliate_sources']):
+        raise ValueError('IMAGE_AFFILIATE_SOURCE_NOT_ALLOWED')
+    return copy.deepcopy(resource)
+
+
+def affiliate_image_figure(resource):
+    """Figura da foto do produto, com aviso de afiliado junto da legenda."""
+    e = lambda text: html.escape(str(text), quote=True)
+    img = ('<img src="' + e(resource['image_url']) + '" alt="' + e(resource['alt']) +
+           '" style="max-width:100%;height:auto" loading="lazy" decoding="async">')
+    attribution = ('Foto do produto: <a href="' + e(resource['source_page']) + '">' +
+                   e(resource['author']) + '</a>. ' + e(resource['license']) +
+                   ' (' + e(resource['credit']) + ').')
+    aviso = '<strong>' + e(resource['disclosure']) + '</strong>'
+    return ('<figure>' + img + '<figcaption>' + e(resource['caption']) + ' ' +
+            attribution + ' ' + aviso + '</figcaption></figure>')
 
 
 def _generation_request(title, reason, candidate=None, artigo=None):

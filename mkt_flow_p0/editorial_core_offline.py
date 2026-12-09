@@ -114,6 +114,11 @@ def validar_pacote(article, markdown):
                 if not re.fullmatch(r'assets/cover-(desktop|mobile)\.jpg',path):raise ValueError('IMAGE_PATH_INVALID')
             if resource.get('visual_review')!='ASSISTED_VISUAL_CHECK_COMPLETED':raise ValueError('IMAGE_VISUAL_PENDING')
         except (ValueError,KeyError,TypeError):erros.append('Imagem sem licença/visual/paths validados')
+    if article.get('affiliate_product_image') is not None:
+        try:
+            from mkt_flow_p0.image_protocol import validate_affiliate_image
+            validate_affiliate_image(article['affiliate_product_image'])
+        except (ValueError,KeyError,TypeError):erros.append('Figura de afiliado sem proveniência validada')
     return erros
 
 
@@ -145,7 +150,11 @@ def gerar_corpo_wordpress(article, markdown):
         '<li><a rel="noopener noreferrer" href="' + html.escape(r["url"], quote=True) +
         '">' + html.escape(r.get("title") or r["url"]) + '</a></li>' for r in article.get("related_articles", [])
     )
-    items = [body, "<h2>Fontes</h2><ul>" + fontes + "</ul>"]
+    items = [body]
+    if article.get('affiliate_product_image'):
+        from mkt_flow_p0.image_protocol import affiliate_image_figure
+        items.append(affiliate_image_figure(article['affiliate_product_image']))
+    items.append("<h2>Fontes</h2><ul>" + fontes + "</ul>")
     if article.get('image_resource'):
         from mkt_flow_p0.image_protocol import image_figure
         resource=article['image_resource'];assets=resource['preview_assets']

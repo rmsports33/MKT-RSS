@@ -39,7 +39,18 @@
       "commercial_ok": true,
       "derivatives_ok": true,
       "no_resale": true
+    },
+    "Programa de Afiliados Shopee": {
+      "url": "https://affiliate.shopee.com.br/edu/article/terms",
+      "credit_required": true,
+      "commercial_ok": true,
+      "derivatives_ok": false,
+      "use": "figure_only",
+      "note": "Material disponibilizado pelo programa de afiliados. Termos oficiais no URL. Nao autoriza recorte/alteracao nem uso como capa."
     }
+  },
+  "affiliate_sources": {
+    "shopee.com.br": "Shopee Afiliados"
   },
   "sources": {
     "commons.wikimedia.org": "Wikimedia Commons",
