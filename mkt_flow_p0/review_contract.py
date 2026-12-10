@@ -680,7 +680,7 @@ def renderizar_ficha(review):
                "## Por que isto não é um review",
                "",
                "Abaixo do piso documental (Fase 0, Seção 3): este artigo "
-               "não tem vídeo-review aprovado por humano e/ou não tem ficha "
+               "não tem vídeo-review com aprovação humana e/ou não tem ficha "
                "oficial completa. Sem o piso, o artigo sai como ficha "
                "técnica, não como review — sem nota e sem veredito.",
                ""]
