@@ -29,15 +29,51 @@ def test_fallback_ativo_somente_com_flag(monkeypatch):
 
 def test_modelo_padrao_provider_id(monkeypatch):
     monkeypatch.delenv("OPENCODE_FALLBACK_MODEL", raising=False)
+    monkeypatch.delenv("CONEXO_OPENCODE_FALLBACK", raising=False)
     provider_id, model_id = oc.modelo_fallback()
     assert provider_id == "nvidia"
-    assert model_id == "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    assert model_id == "nvidia/nemotron-3.5-lightning-30b-a3b"
     # Cascata: preferido primeiro, alternativos depois, sem duplicados
     candidatos = oc.modelos_candidatos()
     assert candidatos[0] == (provider_id, model_id)
     refs = [f"{p}/{m}" for p, m in candidatos]
     assert len(refs) == len(set(refs))
     assert "nvidia/z-ai/glm-5.3-flash" in refs
+    # Cascata estatica profunda: descontinuacao de um modelo nao esgota as opcoes.
+    assert len(refs) >= 10
+
+
+def test_descoberta_modelos_novos_automatica(monkeypatch):
+    """Modelo novo no catalogo entra sozinho; groq/safety ficam fora."""
+    monkeypatch.setenv("CONEXO_OPENCODE_FALLBACK", "1")
+    oc._DESC_Cache["ts"] = 0.0
+    oc._DESC_Cache["refs"] = []
+    saida = (
+        "nvidia/new-model-x-1\n"
+        "groq/openai/gpt-oss-120b\n"
+        "nvidia/nvidia/llama-3.1-nemotron-safety-guard-8b-v3\n"
+        "openrouter/foo/bar:free\n"
+        "nvidia/z-ai/glm-5.3-flash\n"
+    )
+    monkeypatch.setattr(oc.subprocess, "run", lambda *a, **k: SimpleNamespace(
+        returncode=0, stdout=saida, stderr=""))
+    refs = oc._descobrir_modelos_livres()
+    assert refs == ["nvidia/new-model-x-1", "openrouter/foo/bar:free",
+                    "nvidia/z-ai/glm-5.3-flash"]
+    # E entra no fim da cascata, sem duplicar os estaticos.
+    candidatos = [f"{p}/{m}" for p, m in oc.modelos_candidatos()]
+    assert candidatos[-1] == "nvidia/z-ai/glm-5.3-flash" or "nvidia/new-model-x-1" in candidatos
+    assert len(candidatos) == len(set(candidatos))
+    assert len(candidatos) >= 10
+    oc._DESC_Cache["ts"] = 0.0
+    oc._DESC_Cache["refs"] = []
+
+
+def test_descoberta_desligada_sem_fallback(monkeypatch):
+    monkeypatch.delenv("CONEXO_OPENCODE_FALLBACK", raising=False)
+    oc._DESC_Cache["ts"] = 0.0
+    oc._DESC_Cache["refs"] = []
+    assert oc._descobrir_modelos_livres() == []
 
 
 def test_montar_prompt_concatena_roles():
