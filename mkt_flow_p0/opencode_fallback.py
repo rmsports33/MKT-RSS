@@ -19,23 +19,80 @@ import json
 import logging
 import os
 import subprocess
+import time
 from types import SimpleNamespace
 
 logger = logging.getLogger("mkt_flow_p0.opencode_fallback")
 
 ENDPOINT = "experimental.generate.text"
-MODELO_PADRAO = "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b"
-# Catalogos de provedores mudam; ModelNotFoundError troca para o proximo.
-# O nemotron-3.5-super passou na revisao estruturada (rubrica completa); o
-# glm-5.3-flash e rapido mas instavel no catalogo e fraco em JSON de rubrica.
+# Padrao testado em 09/12/2026: responde JSON estruturado e esta no catalogo
+# do servidor local. O antigo padrao (nemotron-3.5-super-vl) foi descontinuado
+# no servidor (ModelNotFoundError); modelos somem com frequencia, por isso a
+# cascata tem 12+ candidatos estaticos e a descoberta dinamica abaixo.
+MODELO_PADRAO = "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"
+# Cascata estatica (ordem de preferencia): bons primeiros; ModelNotFoundError
+# (descontinuado) ou erro intermitente avancam para o proximo automaticamente.
 MODELOS_ALTERNATIVOS = (
     "nvidia/z-ai/glm-5.3-flash",
-    "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b",
-    "nvidia/deepseek-ai/deepseek-v4.1-flash",
     "nvidia/minimaxai/minimax-m3.1-flash",
+    "nvidia/mistralai/mistral-large-4-1t-a52b",
+    "nvidia/moonshotai/kimi-k3.1-pro",
+    "nvidia/poolside/laguna-xs-2.1",
+    "nvidia/stepfun-ai/step-5-preview",
+    "nvidia/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+    "openrouter/nvidia/nemotron-3-super-120b-a12b",
+    "nvidia/deepseek-ai/deepseek-v4.1-flash",
     "groq/qwen/qwen3.8-27b",
 )
 TIMEOUT_PADRAO = 180
+
+# Descoberta automatica de modelos novos no catalogo do servidor local:
+# provedores de cota separada da Groq (nvidia/openrouter gratuitos, ollama
+# local). Modelos descontinuados somem da lista; os novos entram sozinhos.
+_PROVEDORES_DESCOBERTA = ("nvidia", "openrouter", "ollama")
+_TERMOS_EXCLUIDOS = ("safety", "guard", "translate", "calibration",
+                      "paligemma", "ising", "riva", "embedding", "transcription")
+_DESC_Cache = {"ts": 0.0, "refs": []}
+_DESC_TTL_SEGUNDOS = 600
+# Teto de descobertos na cascata: o catalogo tem centenas de modelos; sem
+# teto, uma falha persistente tentaria cada um com timeout longo.
+_MAX_DESCOBERTOS = 40
+
+
+def _descobrir_modelos_livres(timeout: int = 30) -> list:
+    """Lista modelos livres atuais via `opencode models` (cache de 10 min).
+
+    So roda com o fallback ativo, para nao custar subprocesso em testes nem
+    em fluxos que nao usam o fallback. Falha de descoberta retorna [] e a
+    cascata estatica continua valendo.
+    """
+    if not fallback_ativo():
+        return []
+    agora = time.monotonic()
+    if _DESC_Cache["refs"] and agora - _DESC_Cache["ts"] < _DESC_TTL_SEGUNDOS:
+        return list(_DESC_Cache["refs"])
+    refs = []
+    try:
+        proc = subprocess.run(["opencode", "models"], capture_output=True, text=True,
+                              timeout=max(10, int(timeout or 30)),
+                              encoding="utf-8", errors="replace")
+        if proc.returncode == 0 and proc.stdout:
+            for linha in proc.stdout.splitlines():
+                ref = linha.strip().split()[0] if linha.strip() else ""
+                if "/" not in ref:
+                    continue
+                provedor = ref.split("/", 1)[0].lower()
+                if provedor not in _PROVEDORES_DESCOBERTA:
+                    continue
+                if any(termo in ref.lower() for termo in _TERMOS_EXCLUIDOS):
+                    continue
+                refs.append(ref)
+    except Exception:
+        refs = []
+    _DESC_Cache["ts"] = agora
+    _DESC_Cache["refs"] = refs
+    return list(refs)
 
 _VALORES_LIGADOS = frozenset({"1", "true", "yes", "on"})
 
@@ -46,13 +103,19 @@ def fallback_ativo() -> bool:
 
 
 def modelos_candidatos() -> list[tuple[str, str]]:
-    """Lista (providerID, modelID): preferido do env primeiro, depois alternativos."""
+    """Cascata (providerID, modelID): preferido do env, estaticos, descobertos.
+
+    >=12 candidatos estaticos garantem profundidade mesmo sem descoberta; a
+    descoberta automatica acrescenta modelos novos do catalogo ao final.
+    Descontinuados sao pulados em tempo de chamada (ModelNotFoundError).
+    """
     refs = []
     preferido = (os.getenv("OPENCODE_FALLBACK_MODEL", "") or MODELO_PADRAO).strip()
     if "/" not in preferido:
         preferido = MODELO_PADRAO
     refs.append(preferido)
     refs.extend(MODELOS_ALTERNATIVOS)
+    refs.extend(_descobrir_modelos_livres()[:_MAX_DESCOBERTOS])
     vistos, saida = set(), []
     for ref in refs:
         provider_id, model_id = ref.split("/", 1)
