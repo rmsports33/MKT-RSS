@@ -95,6 +95,13 @@ def _finalize_seo_after_publish(package, result, *, envelope, wp_auth, timeout):
         return {"status": "transport_unknown_inspect", "retry_automatic": False}
 
 
+# Fase 1 (Origem autoral): kinds aceitos pelo transporte assinado. RSS
+# e EXTERNAL continuam como estavam; ORIGINAL_TOPIC/PRODUCT_DATA
+# entram porque sao produzidos pelo proprio motor (producer=mkt_rss).
+ORIGENS_ACEITAS_TRANSPORTE = frozenset(
+    {"RSS_LIVE", "QUEUED_RSS", "ORIGINAL_TOPIC", "PRODUCT_DATA"})
+
+
 def publish_package(package, *, core_root, wp_url, wp_user, wp_password,
                     actor_id, intent="stage", publication_reference=None,
                     timeout=15, operation_nonce=None, seo_publication_signature=None,
@@ -121,7 +128,11 @@ def publish_package(package, *, core_root, wp_url, wp_user, wp_password,
         origem_kind = origin.get("kind") if isinstance(origin, dict) else None
         if producao not in ("mkt_rss", "mkt_rss_adapted"):
             raise ValueError("producao_editorial_nao_mkt_rss")
-        if origem_kind not in ("RSS_LIVE", "QUEUED_RSS"):
+        # Fase 1: a origem autoral tambem e aceita aqui. Isso NAO abre
+        # publicacao: logo abaixo, content_sha256 precisa corresponder ao
+        # texto do artigo, e um pacote autoral da Fase 1 nao tem artigo -
+        # ele so vira stage/publish na Fase 2, com texto gerado e hash.
+        if origem_kind not in ORIGENS_ACEITAS_TRANSPORTE:
             raise ValueError("origem_pauta_nao_rss")
         ev = (origin.get("evidence") if isinstance(origin, dict) else {}) or {}
         if ev.get("generation_status") != "PASS":
