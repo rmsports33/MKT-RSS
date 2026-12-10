@@ -1,0 +1,17 @@
+{
+  "acao": "abaixo_do_piso",
+  "classificacao": "ficha",
+  "motivo": "abaixo_do_piso_d5_sem_video",
+  "genero_original": "review",
+  "genero_saida": "guia",
+  "slug": "viewfinity-s7-32",
+  "produto": "ViewFinity S7 32\" 4K",
+  "erros": [
+    "abaixo do piso D5: sem video-review aprovado por humano"
+  ],
+  "avisos": [],
+  "indice_prontidao": 55,
+  "review_status": "PENDING_HUMAN_REVIEW",
+  "wordpress_written": false,
+  "ficha_path": "/tmp/mkt-rss-fase2/output/fase2_golden/saidas/viewfinity-s7-32/viewfinity-s7-32-ficha.md"
+}
