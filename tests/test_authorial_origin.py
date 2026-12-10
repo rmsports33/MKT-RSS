@@ -263,6 +263,9 @@ class TestTransporte(unittest.TestCase):
         self.assertIn("QUEUED_RSS", ORIGENS_ACEITAS_TRANSPORTE)
 
     def test_transporte_rejeita_kind_desconhecido(self):
+        # publish_package nao levanta excecao: o contrato do transporte
+        # (pre-existente, ver test_editorial_broker_transport.py) devolve
+        # um dicionario de erro fail-closed. A rejeicao e o que importa.
         from mkt_flow_p0.editorial_transport import publish_package
         pacote = {
             "payload": {
@@ -272,10 +275,11 @@ class TestTransporte(unittest.TestCase):
                 "content": "texto",
             }
         }
-        with self.assertRaises(ValueError) as ctx:
-            publish_package(pacote, core_root="/tmp", wp_url="https://conexotech.com.br",
-                            wp_user="u", wp_password="p", actor_id=1, intent="stage")
-        self.assertIn("origem_pauta_nao_rss", str(ctx.exception))
+        resultado = publish_package(pacote, core_root="/tmp", wp_url="https://conexotech.com.br",
+                                    wp_user="u", wp_password="p", actor_id=1, intent="stage")
+        self.assertIn("erro", resultado)
+        self.assertEqual(resultado["reason"], "origem_pauta_nao_rss")
+        self.assertIs(resultado["retry_automatic"], False)
 
 
 if __name__ == "__main__":
