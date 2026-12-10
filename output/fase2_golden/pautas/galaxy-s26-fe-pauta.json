@@ -1,0 +1,83 @@
+{
+  "kind": "PRODUCT_DATA",
+  "slug": "galaxy-s26-fe",
+  "titulo": "Galaxy S26 FE: análise documental da ficha oficial",
+  "genero": "review",
+  "tema": "Review documental do Galaxy S26 FE a partir da ficha oficial da Samsung.",
+  "produto": {
+    "nome": "Galaxy S26 FE",
+    "marca": "Samsung"
+  },
+  "fontes_oficiais": [
+    {
+      "nome": "Samsung BR",
+      "url": "https://www.samsung.com/br/smartphones/galaxy-s/galaxy-s26-fe-pistachio-256gb-sm-s741blgkzto",
+      "fatos": [
+        "A Samsung lista o Galaxy S26 FE com tela de 6,7 polegadas Full HD+ e taxa de atualização de 120 Hz.",
+        "A ficha oficial informa bateria de 4.900 mAh com até 29 horas de reprodução de vídeo.",
+        "A ficha oficial informa processador Exynos 2500, zoom de 50 MP na câmera e câmera de selfie de 12 MP.",
+        "A ficha oficial informa resistência IP68, vidro Corning Gorilla Glass Victus+ e 7 atualizações de sistema."
+      ]
+    }
+  ],
+  "especificacoes": [
+    {
+      "rotulo": "Tela",
+      "valor": "6,7 polegadas FHD+ (Full HD+), 120 Hz",
+      "fonte_url": "https://www.samsung.com/br/smartphones/galaxy-s/galaxy-s26-fe-pistachio-256gb-sm-s741blgkzto"
+    },
+    {
+      "rotulo": "Bateria",
+      "valor": "4.900 mAh, até 29 horas de reprodução de vídeo",
+      "fonte_url": "https://www.samsung.com/br/smartphones/galaxy-s/galaxy-s26-fe-pistachio-256gb-sm-s741blgkzto"
+    },
+    {
+      "rotulo": "Processador",
+      "valor": "Exynos 2500",
+      "fonte_url": "https://www.samsung.com/br/smartphones/galaxy-s/galaxy-s26-fe-pistachio-256gb-sm-s741blgkzto"
+    },
+    {
+      "rotulo": "Câmera traseira",
+      "valor": "Zoom de 50 MP (ProVisual Engine)",
+      "fonte_url": "https://www.samsung.com/br/smartphones/galaxy-s/galaxy-s26-fe-pistachio-256gb-sm-s741blgkzto"
+    },
+    {
+      "rotulo": "Câmera frontal",
+      "valor": "12 MP",
+      "fonte_url": "https://www.samsung.com/br/smartphones/galaxy-s/galaxy-s26-fe-pistachio-256gb-sm-s741blgkzto"
+    },
+    {
+      "rotulo": "Resistência",
+      "valor": "IP68, Corning Gorilla Glass Victus+, moldura de liga de alumínio",
+      "fonte_url": "https://www.samsung.com/br/smartphones/galaxy-s/galaxy-s26-fe-pistachio-256gb-sm-s741blgkzto"
+    },
+    {
+      "rotulo": "Sistema",
+      "valor": "Android 17 com One UI 9, 7 atualizações de sistema",
+      "fonte_url": "https://www.samsung.com/br/smartphones/galaxy-s/galaxy-s26-fe-pistachio-256gb-sm-s741blgkzto"
+    },
+    {
+      "rotulo": "Cores",
+      "valor": "Verde Pistache, Grafite, Azul Cobalto",
+      "fonte_url": "https://www.samsung.com/br/smartphones/galaxy-s/galaxy-s26-fe-pistachio-256gb-sm-s741blgkzto"
+    }
+  ],
+  "video_review": null,
+  "preco": null,
+  "imagem": {
+    "fonte": "A confirmar — press-kit oficial Samsung",
+    "url": "",
+    "licenca": "não confirmada",
+    "direitos_confirmados": false,
+    "alt": "Imagem do Galaxy S26 FE com direitos de uso a confirmar pelo revisor humano."
+  },
+  "links_internos": [],
+  "briefing": {
+    "genre": "review",
+    "reader": "Leitor brasileiro que avalia o Galaxy S26 FE como intermediário premium da Samsung.",
+    "need": "Entender o que a ficha oficial promete — tela, bateria, câmera e atualizações — antes de decidir a compra.",
+    "angle": "Ler a ficha oficial com atenção ao que ela não diz: preço, peso e carregamento.",
+    "contribution": "Síntese verificável da ficha oficial com as ausências marcadas como não informado.",
+    "limits": "Sem teste próprio, sem vídeo-review aprovado, sem preço datado e sem imagem com direitos confirmados."
+  }
+}

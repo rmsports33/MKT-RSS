@@ -1,0 +1,98 @@
+{
+  "kind": "PRODUCT_DATA",
+  "slug": "viewfinity-s7-32",
+  "titulo": "Samsung ViewFinity S7 32 polegadas: análise documental da ficha oficial",
+  "genero": "review",
+  "tema": "Review documental do Samsung ViewFinity S7 32 polegadas a partir da ficha oficial da Samsung.",
+  "produto": {
+    "nome": "ViewFinity S7 32\" 4K",
+    "marca": "Samsung"
+  },
+  "fontes_oficiais": [
+    {
+      "nome": "Samsung BR",
+      "url": "https://www.samsung.com/br/monitors/high-resolution/viewfinity-s7-s70h-32-inch-4k-uhd-hdr10-ls32h700ealmzd",
+      "fatos": [
+        "A Samsung lista o ViewFinity S7 32 polegadas como monitor 4K UHD (3840 × 2160) com HDR10 e painel VA.",
+        "A ficha oficial informa cobertura de 99% sRGB, suporte a 1,07 bilhão de cores e brilho típico de 300 cd/m².",
+        "A ficha oficial informa tempo de resposta de 5 ms (GTG), taxa de atualização de 60 Hz e ângulo de visão de 178°.",
+        "A ficha oficial lista 1 porta HDMI 2.0, 1 porta DisplayPort 1.2, saída de áudio e recursos Picture-in-Picture e Picture-by-Picture."
+      ]
+    }
+  ],
+  "especificacoes": [
+    {
+      "rotulo": "Resolução",
+      "valor": "4K UHD (3840 × 2160)",
+      "fonte_url": "https://www.samsung.com/br/monitors/high-resolution/viewfinity-s7-s70h-32-inch-4k-uhd-hdr10-ls32h700ealmzd"
+    },
+    {
+      "rotulo": "Painel",
+      "valor": "VA, brilho típico 300 cd/m², contraste estático 3.000:1",
+      "fonte_url": "https://www.samsung.com/br/monitors/high-resolution/viewfinity-s7-s70h-32-inch-4k-uhd-hdr10-ls32h700ealmzd"
+    },
+    {
+      "rotulo": "Cores",
+      "valor": "1,07 bilhão de cores, cobertura sRGB 99%",
+      "fonte_url": "https://www.samsung.com/br/monitors/high-resolution/viewfinity-s7-s70h-32-inch-4k-uhd-hdr10-ls32h700ealmzd"
+    },
+    {
+      "rotulo": "HDR",
+      "valor": "HDR10",
+      "fonte_url": "https://www.samsung.com/br/monitors/high-resolution/viewfinity-s7-s70h-32-inch-4k-uhd-hdr10-ls32h700ealmzd"
+    },
+    {
+      "rotulo": "Tempo de resposta",
+      "valor": "5 ms (GTG)",
+      "fonte_url": "https://www.samsung.com/br/monitors/high-resolution/viewfinity-s7-s70h-32-inch-4k-uhd-hdr10-ls32h700ealmzd"
+    },
+    {
+      "rotulo": "Taxa de atualização",
+      "valor": "60 Hz",
+      "fonte_url": "https://www.samsung.com/br/monitors/high-resolution/viewfinity-s7-s70h-32-inch-4k-uhd-hdr10-ls32h700ealmzd"
+    },
+    {
+      "rotulo": "Ângulo de visão",
+      "valor": "178° / 178°",
+      "fonte_url": "https://www.samsung.com/br/monitors/high-resolution/viewfinity-s7-s70h-32-inch-4k-uhd-hdr10-ls32h700ealmzd"
+    },
+    {
+      "rotulo": "Conectividade",
+      "valor": "1 × HDMI 2.0 (HDCP 2.2), 1 × DisplayPort 1.2 (HDCP 2.2), saída de áudio, PIP e PBP",
+      "fonte_url": "https://www.samsung.com/br/monitors/high-resolution/viewfinity-s7-s70h-32-inch-4k-uhd-hdr10-ls32h700ealmzd"
+    },
+    {
+      "rotulo": "Ergonomia",
+      "valor": "Inclinação −2° a 15°, ajuste horizontal −3° a 3°, VESA 100 × 100 mm, peso 4,9 kg (sem base 4 kg)",
+      "fonte_url": "https://www.samsung.com/br/monitors/high-resolution/viewfinity-s7-s70h-32-inch-4k-uhd-hdr10-ls32h700ealmzd"
+    },
+    {
+      "rotulo": "Conforto visual",
+      "valor": "Eye Saver Mode, Flicker-Free, certificação TÜV",
+      "fonte_url": "https://www.samsung.com/br/monitors/high-resolution/viewfinity-s7-s70h-32-inch-4k-uhd-hdr10-ls32h700ealmzd"
+    }
+  ],
+  "video_review": null,
+  "preco": null,
+  "imagem": {
+    "fonte": "Unsplash / Mediamodifier (mockup genérico)",
+    "url": "https://images.unsplash.com/photo-1666771410140-0573b232426e?fm=jpg&q=80&w=3000",
+    "licenca": "Unsplash License",
+    "direitos_confirmados": true,
+    "alt": "Monitor genérico com tela branca e suporte preto, sem marcas. Mockup ilustrativo, não representa o Samsung ViewFinity S7."
+  },
+  "links_internos": [
+    {
+      "url": "https://conexotech.com.br/android-drop-recursos-como-conferir/",
+      "title": "Android Drop: como conferir os novos recursos no seu celular"
+    }
+  ],
+  "briefing": {
+    "genre": "review",
+    "reader": "Profissionais de design, edição de vídeo e arquitetura que dependem de fidelidade visual e avaliam o monitor Samsung ViewFinity S7 32 polegadas.",
+    "need": "Decidir se o ViewFinity S7 atende a fluxos criativos com base na ficha oficial, sem teste próprio e sem preço datado.",
+    "angle": "Confrontar a ficha oficial com o que ainda não foi medido por terceiros, sem inventar Delta E ou input lag.",
+    "contribution": "Ficha técnica documental completa com as ausências declaradas, para o leitor decidir com o que existe.",
+    "limits": "Sem teste próprio, sem vídeo-review aprovado e sem preço datado; não se conclui custo-benefício."
+  }
+}
