@@ -1,0 +1,93 @@
+{
+  "kind": "PRODUCT_DATA",
+  "slug": "hisense-qd6sf",
+  "titulo": "Hisense QD6SF: análise documental da ficha oficial",
+  "genero": "review",
+  "tema": "Review documental da Hisense QD6SF a partir da ficha oficial da Hisense.",
+  "produto": {
+    "nome": "Hisense QD6SF",
+    "marca": "Hisense"
+  },
+  "fontes_oficiais": [
+    {
+      "nome": "Hisense Brasil",
+      "url": "https://www.hisense.com.br/tv/qd6sf",
+      "fatos": [
+        "A Hisense apresenta a QD6SF como a primeira TV do Brasil com sistema Fire TV embutido.",
+        "A ficha oficial informa painel Hi-QLED 4K de 43 polegadas, MiniLED com AI Dimming e resolução 3840 × 2160.",
+        "A ficha oficial informa 60 Hz nativos, 120 Hz VRR com Game Mode Plus e AI 4K Upscaler.",
+        "A ficha oficial informa Dolby Atmos, 3 portas HDMI 2.0, garantia de 12 meses e ausência de suporte a HEVC e Dolby Vision."
+      ]
+    }
+  ],
+  "especificacoes": [
+    {
+      "rotulo": "Tela",
+      "valor": "43 polegadas, Hi-QLED 4K, MiniLED com AI Dimming, 3840 × 2160",
+      "fonte_url": "https://www.hisense.com.br/tv/qd6sf"
+    },
+    {
+      "rotulo": "Sistema",
+      "valor": "Fire TV embutido (primeira TV do Brasil com Fire TV embutido)",
+      "fonte_url": "https://www.hisense.com.br/tv/qd6sf"
+    },
+    {
+      "rotulo": "Taxa de atualização",
+      "valor": "60 Hz nativos, 120 Hz VRR, Game Mode Plus",
+      "fonte_url": "https://www.hisense.com.br/tv/qd6sf"
+    },
+    {
+      "rotulo": "Upscaler",
+      "valor": "AI 4K Upscaler",
+      "fonte_url": "https://www.hisense.com.br/tv/qd6sf"
+    },
+    {
+      "rotulo": "Áudio",
+      "valor": "Dolby Atmos, 2 × 7 W, alto-falante embutido",
+      "fonte_url": "https://www.hisense.com.br/tv/qd6sf"
+    },
+    {
+      "rotulo": "Conectividade",
+      "valor": "3 × HDMI 2.0, 2 × USB 2.0, HDMI eARC, Wi-Fi, Bluetooth",
+      "fonte_url": "https://www.hisense.com.br/tv/qd6sf"
+    },
+    {
+      "rotulo": "Consumo",
+      "valor": "100 W, standby ≤ 0,5 W",
+      "fonte_url": "https://www.hisense.com.br/tv/qd6sf"
+    },
+    {
+      "rotulo": "Garantia",
+      "valor": "12 meses",
+      "fonte_url": "https://www.hisense.com.br/tv/qd6sf"
+    },
+    {
+      "rotulo": "Peso",
+      "valor": "5,9 kg (sem suporte)",
+      "fonte_url": "https://www.hisense.com.br/tv/qd6sf"
+    },
+    {
+      "rotulo": "Limitação declarada",
+      "valor": "Sem suporte a HEVC (H.265) e Dolby Vision",
+      "fonte_url": "https://www.hisense.com.br/tv/qd6sf"
+    }
+  ],
+  "video_review": null,
+  "preco": null,
+  "imagem": {
+    "fonte": "A confirmar — press-kit oficial Hisense",
+    "url": "",
+    "licenca": "não confirmada",
+    "direitos_confirmados": false,
+    "alt": "Imagem da Hisense QD6SF com direitos de uso a confirmar pelo revisor humano."
+  },
+  "links_internos": [],
+  "briefing": {
+    "genre": "review",
+    "reader": "Leitor brasileiro que avalia a Hisense QD6SF como TV com Fire TV embutido.",
+    "need": "Entender o que a primeira TV do Brasil com Fire TV embutido entrega em painel, jogos e som.",
+    "angle": "Comparar a ficha oficial com o uso esperado: streaming, jogos e o limite declarado de HEVC e Dolby Vision.",
+    "contribution": "Ficha técnica documental com a limitação declarada pela fabricante em destaque.",
+    "limits": "Sem teste próprio, sem vídeo-review aprovado, sem preço datado e sem imagem com direitos confirmados."
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "acao": "bloqueado",
+  "motivo": "pauta_invalida",
+  "erros": [
+    "pauta invalida: imagem sem direitos confirmados"
+  ]
+}

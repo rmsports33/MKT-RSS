@@ -176,7 +176,11 @@ def normalizar_fontes_complementares(contexto):
     return normalized
 
 
-TIPOS_ORIGEM = frozenset(("RSS_LIVE", "QUEUED_RSS", "EXTERNAL_PAUTA", "EXTERNAL_CONTENT"))
+# Fase 1 (Origem autoral, Contrato Review v1): dois tipos novos.
+# ORIGINAL_TOPIC e pauta de tema sem produto; PRODUCT_DATA e pauta
+# de produto (review/comparativo) com o piso D5. Os tipos
+# RSS/EXTERNAL nao mudam.
+TIPOS_ORIGEM = frozenset(("RSS_LIVE", "QUEUED_RSS", "EXTERNAL_PAUTA", "EXTERNAL_CONTENT", "ORIGINAL_TOPIC", "PRODUCT_DATA"))
 PRODUTORES = frozenset(("mkt_rss", "mkt_rss_adapted", "external"))
 
 
