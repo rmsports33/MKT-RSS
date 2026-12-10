@@ -151,3 +151,22 @@ python -m pytest tests/test_authorial_origin.py -v
 - Os coletores de preço (`price_collector.py`) continuam stubs: preço
   por coleta automática só funciona quando forem implementados e
   homologados; até lá, preço é evidência declarada na pauta.
+
+## Homologação — Fase 4 (10/12/2026)
+
+- **Status: HOMOLOGADO.** Testes: `tests/test_authorial_origin.py`, 25/25
+  passando (suíte dos 4 arquivos novos das Fases 1–3: 102 passed, 0 failed).
+  Suíte completa da branch: 80 failed / 1904 passed / 12 skipped, com a
+  lista de falhas idêntica à do master no mesmo momento — 0 regressões.
+- **Correção de status:** a Fase 0 já é canônica — o Contrato Review v1 foi
+  arquivado em `conexo-os/docs/REVIEW_GENRE_CONTRACT_V1.md`
+  (commit `e7a31b16`, `main`). A observação acima ("Fase 0 só vira canônica
+  quando…") estava desatualizada no momento da homologação e fica
+  registrada aqui sem reescrever as regras.
+- E2E Fase 4 (ViewFinity S7): pauta → briefing → ficha (abaixo do piso D5,
+  sem vídeo aprovado) → pacote + hash → transporte bloqueado sem artigo.
+  Nenhum review completo foi homologado — falta insumo humano
+  (vídeo aprovado, imagem com direitos, preço datado).
+- Detalhes: `conexo-os/docs/HOMOLOGACAO_FASES_0_3.md` (commit `6c4791e8`,
+  `main` do `conexo-os`). Nenhum merge foi executado; a decisão de merge
+  fica com o Reinaldo.

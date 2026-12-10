@@ -106,3 +106,23 @@ provam o caminho de review com fixtures; o que falta é insumo humano
 3. Captura datada de preço para os 4.
 4. Redação por provedor (`origem_redacao=provedor`) em vez de `manual_demo`.
 5. Posts sociais só a partir de artigo já publicado (Fase 3), sem fato novo.
+
+## Homologação — Fase 4 (10/12/2026)
+
+- **Status: HOMOLOGADO.** Testes: `tests/test_review_contract.py` (30) +
+  `tests/test_review_flow.py` (18), todos passando (suíte dos 4 arquivos
+  novos das Fases 1–3: 102 passed, 0 failed). Suíte completa da branch:
+  80 failed / 1904 passed / 12 skipped, lista de falhas idêntica à do
+  master — 0 regressões.
+- E2E Fase 4 reproduziu o golden set: ViewFinity S7 sai como ficha
+  (abaixo do piso D5, sem vídeo aprovado), pacote + hash válidos,
+  transporte bloqueado sem artigo; nenhum dos 4 produtos do lote piloto
+  virou review. Redação por provedor (`origem_redacao=provedor`) continua
+  não homologada — o E2E usou `manual_demo`.
+- Observação: a frase de método da ficha diz "cruzada com vídeo-review
+  aprovado e preços datados" mesmo sem vídeo nem preço (a lede corrige);
+  tornar a frase condicional às ausências (pendência registrada na
+  homologação).
+- Detalhes: `conexo-os/docs/HOMOLOGACAO_FASES_0_3.md` (commit `6c4791e8`,
+  `main` do `conexo-os`). Nenhum merge foi executado; a decisão de merge
+  fica com o Reinaldo.
