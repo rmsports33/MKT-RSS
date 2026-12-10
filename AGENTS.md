@@ -149,6 +149,13 @@ Qualquer exceção a esta cláusula requer comunicação prévia e expressa ao p
 - A origem autoral produz pacote + proveniência com `review_status=PENDING_HUMAN_REVIEW` e nunca escreve no WordPress; o review gerado é Fase 2.
 - Método documental (D1), nota pública 0–10 (D2), links internos até 3 e só relevantes (D3), MKT-RSS executor canônico (D4).
 
+## Fase 2 — Review gerado pelo motor (Contrato Review v1, 10/12/2026)
+
+- `mkt_flow_p0/review_contract.py`: template + validador de coerência do review (ficha só do fabricante, preço só com data, vídeo só aprovado por humano com "medido por [canal]", nota 0–10 coerente com veredito de 1 frase, disclosure de afiliado). Abaixo do piso D5 o artigo sai como ficha, nunca como review.
+- `mkt_flow_p0/review_flow.py`: liga a pauta autoral ao review, anexa o texto ao pacote da Fase 1 e revalida o hash (`article_sha256`); o transporte continua bloqueando stage/publish sem artigo. Nunca escreve no WordPress, nunca toca no Gate.
+- Golden set (lote piloto, issue #102): 0 reviews gerados — nenhum dos 4 tem vídeo aprovado, preço datado ou (para 3 deles) imagem com direitos confirmados; ViewFinity saiu como ficha, com 10/10 specs coincidentes com o protótipo. Relatório em `output/fase2_golden/RELATORIO_GOLDEN_SET_FASE2.md`.
+- Tema (`-site-conexotech`, branch `fase2-review-campos`): campo de data de captura no buybox (`_conexo_loja_*_data`) e selo condicional (`_conexo_metodo`: documental → "NÃO TESTADO EM MÃOS • FICHA OFICIAL").
+
 <!-- CONEXO_QUALITY_CONTRACT:START schema=conexo-editorial-quality-contract/1.1 hash=6b55c87c15b004169a77a73d3064fb02072c1cc370e7c9be68bee20e9abde9f7
 **Identidade editorial:** O objetivo é fazer do ConexoTech uma publicação que não apenas acompanha os acontecimentos tecnológicos, mas ajuda o leitor a compreender como eles se conectam.
 **Contrato canônico:** `conexo-os/docs/EDITORIAL_QUALITY_CONTRACT.md` / `conexo-os/contracts/editorial-quality-v1.json`. Fontes por afirmação; domínio/TLD não prova fato. Temas globais: panorama mundial, diferenças regionais relevantes e implicações brasileiras sustentadas. H1/H2/H3 específicos, abertura com problema e narrativa fluida. Links internos apenas quando acrescentam contexto, sem quota mínima ou máxima. **ASVE:** segunda leitura independente, até cinco apontamentos P0/P1/P2, zero permitido, sem reescrita, sem links inventados e sem autorização de publicação. A nota assistida é diagnóstica; Gate e aceite humano continuam separados.
