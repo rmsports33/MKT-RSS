@@ -20,6 +20,7 @@ __pycache__/
 whois_report.*
 *.zip
 *.bak
+*.bak_*
 .vault_key
 MKTFLOW/temp/
 MKTFLOW/venv/
