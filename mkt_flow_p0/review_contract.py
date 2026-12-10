@@ -51,10 +51,38 @@ from urllib.parse import urlsplit
 # Frase de método obrigatória no topo de todo review (Fase 0, Seção 2).
 # A redação pode variar, nunca o sentido: análise documental, sem teste
 # próprio em mãos.
+# Frase de método do review válido: afirma só o que o review tem.
+# Vídeo aprovado é garantido pelo validador (piso D5); preço datado só
+# é afirmado quando há preço com data. Sem preço, o review diz "Preço
+# não divulgado." e a frase não pode afirmar preços datados (Fase 4).
 FRASE_METODO = (
     "Análise documental: ficha oficial do fabricante, cruzada com "
     "vídeo-review aprovado e preços datados. Este produto não foi "
     "testado em mãos pela ConexoTech."
+)
+
+
+def frase_metodo_review(preco):
+    """Monta a frase de método de um review a partir do que existe.
+
+    Vídeo-review aprovado é obrigatório para o review (piso D5);
+    preço datado só entra na frase quando há preço com data.
+    """
+    frase = ("Análise documental: ficha oficial do fabricante, cruzada "
+             "com vídeo-review aprovado")
+    if isinstance(preco, dict):
+        frase += " e preços datados"
+    return frase + ". Este produto não foi testado em mãos pela ConexoTech."
+
+
+# Frase de método da ficha (abaixo do piso D5): afirma só a ficha
+# oficial. Vídeo aprovado e preço datado NÃO são afirmados aqui,
+# porque a ficha existe justamente quando eles faltam (Fase 4):
+# afirmar "cruzada com vídeo-review aprovado e preços datados" numa
+# ficha sem vídeo nem preço é afirmar o que não existe.
+FRASE_METODO_FICHA = (
+    "Análise documental: ficha oficial do fabricante. Este produto "
+    "não foi testado em mãos pela ConexoTech."
 )
 
 # Marcadores de ausência declarada — a única forma honesta de dizer que
@@ -211,7 +239,7 @@ def construir_review(pauta_normalizada, redacao):
                     "marca": str(produto.get("marca") or "").strip()},
         "titulo": str(pauta_normalizada.get("titulo") or "").strip(),
         "lede": str(redacao.get("lede") or "").strip(),
-        "frase_metodo": FRASE_METODO,
+        "frase_metodo": frase_metodo_review(preco),
         "ficha": ficha,
         "fontes_oficiais": [
             {"nome": str(f.get("nome") or "").strip(),
@@ -637,7 +665,7 @@ def renderizar_ficha(review):
                (review.get("lede") or "").strip()
                or "Ficha técnica documental a partir da fonte oficial do fabricante.",
                "",
-               f"> {FRASE_METODO}", "",
+               f"> {FRASE_METODO_FICHA}", "",
                "## Ficha técnica", "",
                _tabela_ficha(review.get("ficha") or []), ""]
     preco = review.get("preco")
