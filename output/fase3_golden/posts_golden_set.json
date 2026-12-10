@@ -1,0 +1,120 @@
+{
+  "posts": {
+    "A57 -> Pinterest (gerado)": {
+      "id": "social-samsung-galaxy-a57-5g-vale-a-pinterest-v1",
+      "rede": "pinterest",
+      "texto": "#publicidade — Este post tem links de afiliado. A ConexoTech pode receber comissão se você comprar por eles. Isso não altera o veredito.\nO Galaxy A57 5G é o melhor intermediário da Samsung em 2026.\n• Cruzamos a ficha oficial, review em vídeo e preços reais.\nNota editorial: 8,5/10.\nAnálise documental — sem teste em mãos.\nLeia o review completo: https://conexotech.com.br/reviews/samsung-galaxy-a57-5g-vale-a-pena-em-2026/\n#GalaxyA57 #Samsung #ConexoTech",
+      "link_destino": "https://conexotech.com.br/reviews/samsung-galaxy-a57-5g-vale-a-pena-em-2026/",
+      "imagem": null,
+      "artigo_titulo": "Samsung Galaxy A57 5G: vale a pena em 2026?",
+      "artigo_url": "https://conexotech.com.br/reviews/samsung-galaxy-a57-5g-vale-a-pena-em-2026/",
+      "versao": "v1",
+      "status": "PENDING_HUMAN_REVIEW",
+      "origem": "artigo_publicado"
+    },
+    "TCL 50P7L -> Pinterest (gerado)": {
+      "id": "social-tcl-50p7l-a-qled-de-50-pinterest-v1",
+      "rede": "pinterest",
+      "texto": "#publicidade — Este post tem links de afiliado. A ConexoTech pode receber comissão se você comprar por eles. Isso não altera o veredito.\nA TCL 50P7L é a única TV de 50 polegadas com painel QLED na faixa dos R$ 2 mil.\n• 93% do gamut DCI-P3, Dolby Vision e HDR10+ ao mesmo tempo.\n• HDMI 2.1 nas três entradas.\nPreço capturado: R$ 2.131 em 29/09/2026.\nAnálise documental — sem teste em mãos.\nLeia o review completo: https://www.conexotech.com.br/\n#TCL #QLED #ConexoTech",
+      "link_destino": "https://www.conexotech.com.br/",
+      "imagem": null,
+      "artigo_titulo": "TCL 50P7L: a QLED de 50 polegadas a partir de R$ 2.131",
+      "artigo_url": "https://www.conexotech.com.br/",
+      "versao": "v1",
+      "status": "PENDING_HUMAN_REVIEW",
+      "origem": "artigo_publicado"
+    }
+  },
+  "casos": [
+    {
+      "caso": "A57 -> Pinterest (gerado)",
+      "ok": true,
+      "detalhe": "Post gerado a partir do review publicado; sem preço (R$ 2.298 sem data de captura) e sem imagem (direitos não confirmados).",
+      "erros": [],
+      "post": {
+        "id": "social-samsung-galaxy-a57-5g-vale-a-pinterest-v1",
+        "rede": "pinterest",
+        "texto": "#publicidade — Este post tem links de afiliado. A ConexoTech pode receber comissão se você comprar por eles. Isso não altera o veredito.\nO Galaxy A57 5G é o melhor intermediário da Samsung em 2026.\n• Cruzamos a ficha oficial, review em vídeo e preços reais.\nNota editorial: 8,5/10.\nAnálise documental — sem teste em mãos.\nLeia o review completo: https://conexotech.com.br/reviews/samsung-galaxy-a57-5g-vale-a-pena-em-2026/\n#GalaxyA57 #Samsung #ConexoTech",
+        "link_destino": "https://conexotech.com.br/reviews/samsung-galaxy-a57-5g-vale-a-pena-em-2026/",
+        "imagem": null,
+        "artigo_titulo": "Samsung Galaxy A57 5G: vale a pena em 2026?",
+        "artigo_url": "https://conexotech.com.br/reviews/samsung-galaxy-a57-5g-vale-a-pena-em-2026/",
+        "versao": "v1",
+        "status": "PENDING_HUMAN_REVIEW",
+        "origem": "artigo_publicado"
+      }
+    },
+    {
+      "caso": "TCL 50P7L -> Pinterest (gerado)",
+      "ok": true,
+      "detalhe": "Post gerado a partir do review publicado; preço R$ 2.131 com data de captura 29/09/2026. Link de volta: homepage (URL do artigo não verificada — lacuna).",
+      "erros": [],
+      "post": {
+        "id": "social-tcl-50p7l-a-qled-de-50-pinterest-v1",
+        "rede": "pinterest",
+        "texto": "#publicidade — Este post tem links de afiliado. A ConexoTech pode receber comissão se você comprar por eles. Isso não altera o veredito.\nA TCL 50P7L é a única TV de 50 polegadas com painel QLED na faixa dos R$ 2 mil.\n• 93% do gamut DCI-P3, Dolby Vision e HDR10+ ao mesmo tempo.\n• HDMI 2.1 nas três entradas.\nPreço capturado: R$ 2.131 em 29/09/2026.\nAnálise documental — sem teste em mãos.\nLeia o review completo: https://www.conexotech.com.br/\n#TCL #QLED #ConexoTech",
+        "link_destino": "https://www.conexotech.com.br/",
+        "imagem": null,
+        "artigo_titulo": "TCL 50P7L: a QLED de 50 polegadas a partir de R$ 2.131",
+        "artigo_url": "https://www.conexotech.com.br/",
+        "versao": "v1",
+        "status": "PENDING_HUMAN_REVIEW",
+        "origem": "artigo_publicado"
+      }
+    },
+    {
+      "caso": "A57 -> Instagram (bloqueado)",
+      "ok": false,
+      "detalhe": "Instagram exige imagem; os direitos da imagem do A57 não foram confirmados nas fontes consultadas.",
+      "erros": [
+        "imagem sem direitos confirmados: sem direitos, não há post no instagram"
+      ],
+      "post": null
+    },
+    {
+      "caso": "A57 + fato inventado (bloqueado)",
+      "ok": false,
+      "detalhe": "Fato 'bateria de 5.000 mAh' não está no artigo.",
+      "erros": [
+        "fato fora do artigo (fato novo): 'Bateria de 5.000 mAh para dois dias de uso.'"
+      ],
+      "post": null
+    },
+    {
+      "caso": "A57 + preço sem data (bloqueado)",
+      "ok": false,
+      "detalhe": "Preço R$ 2.298 existe no resumo, mas sem data de captura: não entra no post.",
+      "erros": [
+        "preço sem data de captura: preço sem data não entra no post"
+      ],
+      "post": null
+    },
+    {
+      "caso": "A57 -> TikTok (bloqueado)",
+      "ok": false,
+      "detalhe": "TikTok está na onda 2 (Norma, Seção 2): sem gerador nesta fase.",
+      "erros": [
+        "rede tiktok fora da primeira onda (Norma, Seção 2): geração recusada até decisão explícita"
+      ],
+      "post": null
+    },
+    {
+      "caso": "A57 sem disclosure (bloqueado)",
+      "ok": false,
+      "detalhe": "Disclosure #publicidade removido da primeira linha.",
+      "erros": [
+        "post sem disclosure de afiliado na primeira linha: #publicidade visível desde o início é obrigatório"
+      ],
+      "post": null
+    },
+    {
+      "caso": "Agendamento sem autorização (recusado)",
+      "ok": false,
+      "detalhe": "Agendar exige autorização explícita; sem ela, nada é agendado.",
+      "erros": [
+        "agendamento recusado: exige autorização explícita (agendar ≠ publicar; sem autorização não há agendamento)"
+      ],
+      "post": null
+    }
+  ]
+}
