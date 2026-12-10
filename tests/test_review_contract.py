@@ -251,6 +251,22 @@ class TestPreco(unittest.TestCase):
         self.assertIn("Preço não divulgado.", renderizar_review(review))
         self.assertNotIn("R$ 2.999,00", renderizar_review(review))
 
+    def test_review_sem_preco_nao_afirma_precos_datados(self):
+        # Fase 4: sem preço com data, a frase de método do review não
+        # pode afirmar preços datados; o vídeo aprovado continua
+        # afirmado, porque é obrigatório no piso D5.
+        pauta = copy.deepcopy(PAUTA_FIXTURE)
+        pauta["preco"] = None
+        pauta_norm = validar_pauta(pauta)
+        redacao = copy.deepcopy(REDACAO_FIXTURE)
+        redacao["disclosure"] = ""
+        redacao["veredito"] = ("Para quem quer tela grande e bateria longa, "
+                               "vale considerar após a confirmação do preço.")
+        review = construir_review(pauta_norm, redacao)
+        self.assertNotIn("preços datados", review["frase_metodo"])
+        self.assertIn("vídeo-review aprovado", review["frase_metodo"])
+        self.assertIn("não foi testado em mãos", review["frase_metodo"])
+
 
 class TestVideo(unittest.TestCase):
     def test_video_nao_aprovado_vira_ficha_sem_secao(self):
@@ -275,6 +291,17 @@ class TestVideo(unittest.TestCase):
         self.assertFalse(resultado["ok"])
         self.assertTrue(resultado["abaixo_do_piso"])
         self.assertEqual(resultado["classificacao"], "ficha")
+
+    def test_ficha_nao_afirma_video_nem_preco(self):
+        # Fase 4: a ficha existe justamente quando faltam vídeo aprovado
+        # e preço datado; a frase de método não pode afirmar o que não
+        # existe.
+        review = review_valido()
+        review["video_review"] = None
+        ficha = renderizar_ficha(review)
+        self.assertNotIn("vídeo-review aprovado", ficha)
+        self.assertNotIn("preços datados", ficha)
+        self.assertIn("não foi testado em mãos", ficha)
 
     def test_medicao_de_video_tem_atribuicao_no_texto(self):
         pauta = copy.deepcopy(PAUTA_FIXTURE)
