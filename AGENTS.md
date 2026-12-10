@@ -64,7 +64,7 @@ MKT-RSS e o motor completo e unico publicador do fluxo RSS. ChatGPT e apoio opci
 ## Decisões vigentes e precedência — 05–06/11/2026
 
 - **MKT-RSS é motor editorial completo**, não mero alimentador RSS: preservar coleta, filtros, pesquisa/insumos de fontes complementares, redação Groq Free ou outro provedor autorizado, DNA ConexoTech, SEO, mídias com direitos verificados, pacote com hash, links relacionados e criação de rascunhos privados. ChatGPT-first é o colaborador de apuração/revisão, não o substituto obrigatório do MKT-RSS. O WordPress REST/MCP também pode operar diretamente uma pauta sem exigir que Python esteja ativo.
-- **Um só fluxo de evidências e publicação**, com executores intercambiáveis (ChatGPT/Work, Python MKT-RSS, OpenCode). Um escritor por artigo/versão, idempotência e readback. Proibição de publicar automaticamente sem aprovação factual/substantiva e aceite explícito; `PENDING_HUMAN_REVIEW` jamais é autorização.
+- **Um só fluxo de evidências e publicação**, com o MKT-RSS como executor canônico e publicador; ChatGPT/Work e OpenCode são apoio/prévia e nunca publicam direto (D4, Fase 0). Um escritor por artigo/versão, idempotência e readback. Proibição de publicar automaticamente sem aprovação factual/substantiva e aceite explícito; `PENDING_HUMAN_REVIEW` jamais é autorização.
 - **Funcionamento antes de burocracia desnecessária:** rascunhos privados e edição supervisionada não dependem de staging, SFTP, HMAC, migração Native SEO nem novo hosting. Respeitar Gate realmente ativo. Segurança mínima (credenciais, duplicidade, direitos de mídia, revisão humana para publicação) permanece inegociável. Rank Math vigente até homologação de substituição.
 - **Produtividade:** reutilizar ferramentas testadas, desenvolver só pendências, demonstrar uma funcionalidade antes de ampliar; cloud-first, sem PowerShell obrigatório, sem cartão/custos extras. Não abrir novos executores ou auditorias extensas sem necessidade concreta.
 - **Situação comprovada em 06/11:** RSS real → Groq Free → pacote → draft WordPress #9769 com readback, mas artigo ainda superficial, sem imagem/links internos e com uma fonte. A branch `feat/editorial-dna-multisource-20261105` contém avaliação de prontidão, pesquisa multifonte via contexto identificado e seleção opcional de links publicados do WP. **Esta branch não foi mesclada à master**; workflow manual pinado a SHA auditado e coleta diária `daily.yml` opera somente `--queue-only`, sem Groq nem WP.
@@ -132,14 +132,22 @@ Todo artigo apresentado como rascunho para o site ConexoTech ou para qualquer re
 
 **RSS → extrato de conteúdo → reescritor (Groq/provedor autorizado) → Gate V1 → public_package (intent="stage") → readback WordPress → vínculo WP registrado → readback editorial completo.**
 
+Origem autoral (Fase 1, Contrato Review v1): pauta estruturada → briefing → pacote autoral com proveniência → (Fase 2: review gerado) → Gate V1 → public_package → readback.
+
 **É expressamente proibido:**
 - Apresentar como produto do MKT-RSS artigo escrito manualmente, copiado de outra fonte, gerado por outra IA, ou produzido por qualquer caminho que não seja o MKT-RSS.
-- Enviar ao WordPress artigo que não carregue a marca de procedência `producer=mkt_rss` e `origin.kind=RSS_LIVE` ou `QUEUED_RSS`, com `content_sha256` vinculado ao texto.
+- Enviar ao WordPress artigo que não carregue a marca de procedência `producer=mkt_rss` e `origin.kind=RSS_LIVE`, `QUEUED_RSS`, `ORIGINAL_TOPIC` ou `PRODUCT_DATA`, com `content_sha256` vinculado ao texto.
 - Pular qualquer etapa do Gate V1 (revisão substantiva, recebimentos humanos, aprovação do proprietário).
 
 **Quando o conteúdo for gerado por forma diversa, o agente deve informar explicitamente ao proprietário antes de qualquer decisão**, para que o proprietário saiba lidar com cada caso adequadamente.
 
 Qualquer exceção a esta cláusula requer comunicação prévia e expressa ao proprietário.
+
+## Fase 1 — Origem autoral (Contrato Review v1, decisões D1–D5, 10/12/2026)
+
+- Dois `origin_kind` novos: `ORIGINAL_TOPIC` (tema, sem produto) e `PRODUCT_DATA` (produto, com piso D5: ficha oficial + vídeo-review aprovado por humano + preço datado ou "não divulgado").
+- A origem autoral produz pacote + proveniência com `review_status=PENDING_HUMAN_REVIEW` e nunca escreve no WordPress; o review gerado é Fase 2.
+- Método documental (D1), nota pública 0–10 (D2), links internos até 3 e só relevantes (D3), MKT-RSS executor canônico (D4).
 
 <!-- CONEXO_QUALITY_CONTRACT:START schema=conexo-editorial-quality-contract/1.1 hash=6b55c87c15b004169a77a73d3064fb02072c1cc370e7c9be68bee20e9abde9f7
 **Identidade editorial:** O objetivo é fazer do ConexoTech uma publicação que não apenas acompanha os acontecimentos tecnológicos, mas ajuda o leitor a compreender como eles se conectam.
