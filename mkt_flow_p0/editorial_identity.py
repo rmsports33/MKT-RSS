@@ -445,6 +445,7 @@ def _adotar_versao_persistida(result, versao_persistida):
 
 def atualizar_handoff_revisao(handoff, markdown_final, *, related_articles=None,
                              featured_media_id=None, media_rights_confirmed=False, image_resource=None,
+                             affiliate_product_image=None, affiliate_offer=None,
                               db_path=None):
     """Create a new version for the EXACT Markdown rendered in WordPress.
 
@@ -477,6 +478,14 @@ def atualizar_handoff_revisao(handoff, markdown_final, *, related_articles=None,
     if image_resource is not None:
         from mkt_flow_p0.image_protocol import validate_resource
         result["metadata"]["image_resource"] = validate_resource(image_resource)
+    if affiliate_product_image is not None:
+        from mkt_flow_p0.image_protocol import validate_affiliate_image
+        result["metadata"]["affiliate_product_image"] = validate_affiliate_image(
+            affiliate_product_image)
+    if affiliate_offer is not None:
+        if not isinstance(affiliate_offer, dict):
+            raise ValueError("evidencia de afiliado invalida")
+        result["metadata"]["affiliate_offer"] = copy.deepcopy(affiliate_offer)
     if markdown_final != handoff["markdown"]:
         result["metadata"].pop("editorial_substance_review", None)
         if result["metadata"].get("editorial_voice_application", {}).get("status") in {"HUMAN_ADAPTED", "ASSISTED_ADAPTED"}:

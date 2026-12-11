@@ -17,6 +17,7 @@ class ShopeeReadOnlyTests(unittest.TestCase):
             "itemId": 777, "shopId": 42, "productName": "Redmi Watch 6 Lite",
             "productLink": "https://shopee.com.br/product/42/777",
             "offerLink": "https://s.shopee.com.br/example",
+            "imageUrl": "https://down-br.img.susercontent.com/file/exemplo.jpg",
             "price": "492.78", "priceMin": "492.78", "priceMax": "492.78", "shopName": "Loja Teste",
         }
 
@@ -39,6 +40,8 @@ class ShopeeReadOnlyTests(unittest.TestCase):
         self.assertEqual(result["preco"], "492.78")
         self.assertEqual(result["nome"], "Redmi Watch 6 Lite")
         self.assertEqual(result["vendedor"], "Loja Teste")
+        self.assertEqual(result["link_curto"], "https://s.shopee.com.br/example")
+        self.assertEqual(result["imagem_url"], "https://down-br.img.susercontent.com/file/exemplo.jpg")
         self.assertEqual(result["status"], "VERIFICADO_API_OFICIAL")
         self.assertEqual(post.call_count, 1)
         self.assertEqual(post.call_args.kwargs["timeout"], 15)
@@ -123,6 +126,35 @@ class ShopeeReadOnlyTests(unittest.TestCase):
              patch.object(pc.requests, "post") as post:
             self.assertIsNone(pc._coletar_shopee("777 or 1", "42"))
             post.assert_not_called()
+
+    def _run_search(self, nodes):
+        response = type("Response", (), {
+            "raise_for_status": lambda self: None,
+            "json": lambda self: {"data": {"productOfferV2": {"nodes": list(nodes)}}},
+        })()
+        with patch.object(pc._CREDS, "shopee", self.creds), \
+             patch.object(pc._CREDS, "tem_shopee", return_value=True), \
+             patch.object(pc.requests, "post", return_value=response) as post:
+            result = pc.buscar_oferta_shopee_produto(
+                termo_busca="Redmi Watch", nome_esperado="Redmi Watch 6 Lite")
+        return result, post
+
+    def test_busca_produto_unico_retorna_link_e_imagem(self):
+        result, post = self._run_search([self.node])
+        self.assertEqual(result["item_id"], "777")
+        self.assertEqual(result["link_curto"], "https://s.shopee.com.br/example")
+        self.assertIn(b"keyword", post.call_args.kwargs["data"])
+
+    def test_busca_ambigua_retorna_none(self):
+        outra = dict(self.node, itemId=888, shopId=43,
+                     offerLink="https://s.shopee.com.br/outro123")
+        result, _ = self._run_search([self.node, outra])
+        self.assertIsNone(result)
+
+    def test_link_longo_nao_homologa_busca(self):
+        longo = dict(self.node, offerLink="https://shopee.com.br/produto/42/777")
+        result, _ = self._run_search([longo])
+        self.assertIsNone(result)
 
 
 if __name__ == "__main__":
