@@ -27,5 +27,6 @@ OBSERVAÇÕES / TOM ESPECÍFICO:
 -
 ```
 Regras: Mercado Livre = cole os dados (a IA nunca busca lá).
-Links de afiliado: não precisa enviar — saem como placeholder e
-você cola os Links Especiais no painel antes de publicar.
+Links de afiliado: envie o link curto real do programa/API ou a evidência
+salva; sem ele, placeholder só como pendência em rascunho — nunca publicar
+com placeholder, URL inventada ou token alterado.

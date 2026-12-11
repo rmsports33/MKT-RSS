@@ -1,6 +1,6 @@
 ---
 name: pesquisa-conexotech
-description: Pesquisa comercial para reviews e afiliados ConexoTech com níveis de confiança, disclosure e placeholders de link
+description: Pesquisa comercial para reviews e afiliados ConexoTech com níveis de confiança, disclosure e links curtos reais de afiliado
 ---
 
 # Pesquisa ConexoTech (reviews + afiliados)
@@ -19,9 +19,9 @@ Complementa o padrão global (`achar → ler`, fonte primária); aqui vão as re
 ## Proibições duras
 
 - NUNCA buscar/extrair páginas do Mercado Livre (ToS proíbe automação)
-- NUNCA gerar URL real de afiliado: sempre `[LINK AFILIADO: loja — produto]`
+- Links de afiliado: usar SOMENTE link curto real fornecido pelo programa/API ou evidência salva (ex.: `s.shopee.com.br/...`); NUNCA inventar nem alterar o token. Placeholder `[LINK AFILIADO: loja — produto]` só como pendência em rascunho — nunca publicar com placeholder
 - NUNCA afirmar preço sem data de captura; revalidar após ~7 dias
-- Peça com link de afiliado SAI com aviso de disclosure visível (regra inegociável)
+- Peça com link de afiliado SAI com aviso de disclosure visível, junto do link (regra inegociável)
 
 ## Formato de saída (campos do tema)
 
@@ -33,5 +33,5 @@ categoria (slug), seo (title ≤60 + description ≤160), entidade consistente`
 ## Auditoria antes de entregar
 
 1. Número tem fonte? 2. Contras reais presentes? 3. Nota coerente com veredito?
-4. Preço dentro da validade? 5. Links são placeholders? 6. Sem keyword stuffing?
+4. Preço dentro da validade? 5. Links curtos reais conferem com a evidência (sem token alterado) e têm disclosure? 6. Sem keyword stuffing?
 7. Sem drift semântico (limite virou absoluto? dado neutro ganhou adjetivo)?

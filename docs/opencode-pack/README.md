@@ -6,7 +6,7 @@ skill `programmatic-seo`, permissão websearch/webfetch liberada. Isto aqui COMP
 | Arquivo | Instalar em | O que ganha |
 |---|---|---|
 | `agents/pesquisador.md` | `~/.config/opencode/agents/` | Subagente só-pesquisa (sem editar nada), chamável com `@pesquisador` ou via Task em paralelo |
-| `skills/pesquisa-conexotech/SKILL.md` | `~/.config/opencode/skills/` | Protocolo comercial (claims A–E, disclosure, placeholders) sob demanda em qualquer sessão |
+| `skills/pesquisa-conexotech/SKILL.md` | `~/.config/opencode/skills/` | Protocolo comercial (claims A–E, disclosure, links curtos reais) sob demanda em qualquer sessão |
 | `opencode-mcp-snippet.jsonc` | Mesclar no seu `opencode.jsonc` | Ferramentas Exa nativas (busca semântica + contents + crawl). Exige Node/npx + `EXA_API_KEY` no ambiente |
 
 ## Instalação (5 min)

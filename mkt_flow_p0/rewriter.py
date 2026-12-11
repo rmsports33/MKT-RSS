@@ -214,6 +214,7 @@ def reescrever_materia(
     origin_kind: str = "RSS_LIVE",
     producer: str = "mkt_rss",
     incluir_bloco_afiliado: bool = False,
+    link_afiliado_curto: str = "",
 ) -> dict:
     """
     Reescreve 1 matéria. Gate de entrada: texto <100 palavras = {"erro"}
@@ -341,14 +342,15 @@ def reescrever_materia(
         bloco = gerar_bloco(
             titulo=titulo_seo, briefing=editorial_brief,
             limits=(editorial_brief or {}).get("limits", ""),
-            fonte_nome=fonte_nome, url_fonte=url_fonte)
+            fonte_nome=fonte_nome, url_fonte=url_fonte,
+            link_afiliado_curto=link_afiliado_curto)
         if bloco.get("status") != "PASS":
             return {"erro": "bloco_afiliado_nao_gerado", "bloco_afiliado": bloco,
                     "modelo": modelo}
         texto = texto + "\n\n---\n\n" + bloco["texto_markdown"].strip() + "\n"
         bloco_afiliado = {k: bloco.get(k) for k in (
             "generation_status", "modelo", "prompt_sha256", "content_sha256",
-            "validacao", "provider_budget")}
+            "link_modo", "link_host", "validacao", "provider_budget")}
 
     # C19: o rewriter nao possui evidencias aprovadas por claim.
     # Nunca atribuir PASS a partir de um JSON gerado pela propria IA.

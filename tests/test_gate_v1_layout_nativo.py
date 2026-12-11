@@ -100,7 +100,9 @@ def test_formulario_nativo_por_id_unico():
     tpl = _read("gate_v1_layout_nativo_template.php")
     assert "document.querySelector('form')" not in js
     assert "cxgv1nat-native-form" in tpl
-    assert "getElementById(cfg.formId" in js
+    assert "function nativeForm" in js
+    assert "getElementById('cxgv1nat-native-form')" in js
+    assert "querySelector('.cx10-detail form')" in js
 
 
 def test_nao_marca_check_unico_automaticamente():

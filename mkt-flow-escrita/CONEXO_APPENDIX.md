@@ -48,7 +48,7 @@ Todo artigo de review sai nestes campos exatos (nomes = chaves da API do tema):
 | `pros` / `contras` | um item por linha; contras sempre reais e fornecidos |
 | `specs` | uma por linha: `RÓTULO | Valor` |
 | `benchs` | uma por linha: `Rótulo | Detalhe | 0–100` |
-| `lojas` | até 3 × (nome + preço + data). URL = `[LINK AFILIADO: nome-da-loja]` — NUNCA URL real/inventada; o dono cola o Link Especial no painel |
+| `lojas` | até 3 × (nome + preço + data). URL = link curto real fornecido pelo programa/API ou evidência salva — NUNCA inventada nem com token alterado; placeholder só como pendência em rascunho |
 | `categoria` | slug de `tipo_produto` (ex. `smartphones`) |
 | `seo` | sugestão de meta title (≤60) + meta description (≤160) + palavra-chave foco (dono cola no Rank Math) |
 | entidade | nome de marca/modelo/categoria IDÊNTICO em todo o artigo |
@@ -57,7 +57,7 @@ Todo artigo de review sai nestes campos exatos (nomes = chaves da API do tema):
 
 1. Cada número tem fonte na ficha? 2. Contras presentes e reais?
 3. Nota coerente com o veredito? 4. Preços dentro da validade?
-5. Links são placeholders (nenhuma URL inventada)?
+5. Links curtos reais conferem com a evidência (nenhuma URL inventada nem token alterado) e têm disclosure?
 6. H2s com resposta direta + sem keyword stuffing?
 7. Drift semântico: nenhum limite virou absoluto, nenhum dado neutro ganhou adjetivo?
 Falha em 1–5 = bloqueia. 6–7 = corrige e entrega.
@@ -65,5 +65,5 @@ Falha em 1–5 = bloqueia. 6–7 = corrige e entrega.
 ## 6. Operação
 
 - Modo padrão: AUTOMÁTICO. Publicar via API sempre como **rascunho** primeiro; humano confere e publica.
-- Interromper e perguntar quando: faltar dado, categoria sensível, divergência entre fontes, qualquer link afiliado (confirmar placeholder), preço fora da validade.
+- Interromper e perguntar quando: faltar dado, categoria sensível, divergência entre fontes, qualquer link afiliado (confirmar link curto real e disclosure), preço fora da validade.
 - Ledger de claims por produto em `pautas/<produto>.md` (ver `_MODELO.md`): registra claim + origem + confiança + data. Reutilizar sem reconfirmar.

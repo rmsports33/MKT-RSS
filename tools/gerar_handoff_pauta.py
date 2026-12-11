@@ -30,6 +30,8 @@ def main() -> int:
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--afiliado", action="store_true",
                     help="gera tambem o bloco 'Onde comprar' pelo motor MKT-RSS")
+    ap.add_argument("--link-afiliado-curto", default="",
+                    help="link curto real de programa oficial/API (ex.: s.shopee.com.br/...); implica --afiliado")
     args = ap.parse_args()
 
     rows, _ = fila_pautas._exec(
@@ -50,7 +52,8 @@ def main() -> int:
     item = {"link": url, "titulo": titulo, "fonte": fonte or "fila", "resumo": ""}
     resultado = P.processar_item(item, dry_run=args.dry_run,
                                  handoff_only=True, origin_kind="QUEUED_RSS",
-                                 incluir_bloco_afiliado=args.afiliado)
+                                 incluir_bloco_afiliado=bool(args.afiliado or args.link_afiliado_curto),
+                                 link_afiliado_curto=args.link_afiliado_curto)
 
     destino = "BLOQUEADA" if resultado.get("acao") == "falha" or resultado.get("erro") else "EM_REVISAO"
     try:
