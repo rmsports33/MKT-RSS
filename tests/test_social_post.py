@@ -404,5 +404,15 @@ class TestAgendamento(unittest.TestCase):
         self.assertIn("limite diário", r["erro"])
 
 
+class TestHashtagSemDuplicata(unittest.TestCase):
+    def test_marca_nao_duplica_quando_ja_listada(self):
+        r = gerar_post(copy.deepcopy(ARTIGO_A57), "pinterest", RESUMO_A57, FATOS_A57,
+                       hashtags=["ConexoTech", "GalaxyA57"])
+        self.assertTrue(r["ok"], r.get("erros"))
+        texto = r["post"]["texto"]
+        self.assertEqual(texto.count("#ConexoTech"), 1)
+        self.assertIn("#GalaxyA57", texto)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -501,7 +501,7 @@ def gerar_post(artigo: dict, rede: str, resumo: list, fatos: list,
         linhas.append(f"Leia o review completo: {artigo['url']}")
     else:
         linhas.append(CTA_SEM_LINK)
-    todas_tags = tags + ["ConexoTech"]
+    todas_tags = list(dict.fromkeys(tags + ["ConexoTech"]))  # sem hashtag duplicada
     linhas.append(" ".join(f"#{t}" for t in todas_tags))
 
     texto = "\n".join(linhas)
