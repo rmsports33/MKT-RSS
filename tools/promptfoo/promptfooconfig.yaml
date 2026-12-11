@@ -1,6 +1,6 @@
-# Piloto Promptfoo — caso 9960 (manual x canonico oficial enriquecido)
+# Conjunto dourado Promptfoo — 10 casos (manual x canonico x publicados x negativo)
 # Roda a partir desta pasta: npx promptfoo eval -c promptfooconfig.yaml --no-cache
-description: "9960 webcam: completude do tutorial nas duas geracoes"
+description: "Golden set ConexoTech: completude, fontes e formato de oferta"
 prompts:
   - "{{arquivo}}"
 providers:
@@ -35,3 +35,81 @@ tests:
         value: "217"
       - type: javascript
         value: "output.split(/\\s+/).length >= 800"
+  - description: "9962 canonico: caixa de oferta sem nome de vendedor"
+    vars:
+      arquivo: fixtures/wp_9962.txt
+    assert:
+      - type: contains
+        value: Ver oferta na Shopee
+      - type: contains
+        value: "1.579"
+      - type: contains
+        value: LS34C500
+      - type: javascript
+        value: "!output.includes('NegociuN')"
+      - type: javascript
+        value: "output.split(/\\s+/).length >= 600"
+  - description: "9958 publicado: ViewFinity S7 sem Fontes duplicada"
+    vars:
+      arquivo: fixtures/wp_9958.txt
+    assert:
+      - type: contains
+        value: ViewFinity S7
+      - type: contains
+        value: HDR10
+      - type: javascript
+        value: "(output.match(/Fontes/g) || []).length === 1"
+  - description: "9960 publicado: tutorial Android/iPhone"
+    vars:
+      arquivo: fixtures/wp_9960.txt
+    assert:
+      - type: contains
+        value: Vincular ao Windows
+      - type: contains
+        value: DroidCam
+      - type: contains
+        value: "217"
+      - type: javascript
+        value: "output.split(/\\s+/).length >= 800"
+  - description: "9964 publicado: velocimetro Anatel"
+    vars:
+      arquivo: fixtures/wp_9964.txt
+    assert:
+      - type: contains
+        value: Anatel
+      - type: contains
+        value: velocímetro
+      - type: javascript
+        value: "output.split(/\\s+/).length >= 300"
+  - description: "9938 publicado: satelite Starlink"
+    vars:
+      arquivo: fixtures/wp_9938.txt
+    assert:
+      - type: contains
+        value: Starlink
+      - type: javascript
+        value: "output.split(/\\s+/).length >= 500"
+  - description: "9953 publicado: CapivaOS"
+    vars:
+      arquivo: fixtures/wp_9953.txt
+    assert:
+      - type: contains
+        value: CapivaOS
+      - type: javascript
+        value: "output.split(/\\s+/).length >= 300"
+  - description: "9942 publicado: Muse Charm"
+    vars:
+      arquivo: fixtures/wp_9942.txt
+    assert:
+      - type: contains
+        value: Muse Charm
+      - type: javascript
+        value: "output.split(/\\s+/).length >= 500"
+  - description: "CONTROLE NEGATIVO: oferta pobre deve falhar"
+    vars:
+      arquivo: fixtures/negativo_oferta.md
+    assert:
+      - type: contains
+        value: Ver oferta na Shopee
+      - type: javascript
+        value: "output.split(/\\s+/).length >= 700"
