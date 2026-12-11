@@ -11,7 +11,10 @@ REGRAS_PERMANENTES = (
     "refira-se genericamente a vendedor ou omita a referencia. "
     "2) Oferta/link de afiliado: apresente em retangulo (bloco com borda) com a imagem "
     "do produto ao lado do link de afiliado dentro de retangulo clicavel (botao), "
-    "sempre com disclosure de comissao visivel; nunca link solto em lista de bullets."
+    "sempre com disclosure de comissao visivel; nunca link solto em lista de bullets. "
+    "3) Imagens: priorize foto propria ou banco licenciado; para foto de produto, use a "
+    "imagem oficial do fabricante com legenda padrao 'Imagem: <Fabricante>/Divulgacao'; "
+    "nunca foto de vendedor/marketplace, de concorrente ou extraida de RSS sem origem conhecida."
 )
 
 

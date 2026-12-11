@@ -105,6 +105,7 @@ def test_prompt_tem_regras_permanentes_vendedor_e_oferta():
     assert "vendedor" in prompt.casefold()
     assert "retangulo" in prompt.casefold()
     assert "imagem do produto" in prompt.casefold()
+    assert "divulga" in prompt.casefold()
 
 
 def test_caixa_oferta_sobrevive_ao_core_offline():
