@@ -11,7 +11,6 @@ adotados quando fornecidos por programa oficial/API ou evidencia salva.
 O modelo nunca inventa nem altera o token. Sem link verificado, o bloco sai
 com placeholder apenas como pendencia de rascunho — nunca para publicar.
 """
-from __future__ import annotations
 
 import hashlib
 import json
@@ -96,7 +95,7 @@ def montar_prompt_bloco(*, titulo: str, briefing: dict, limits: str,
     ])
 
 
-def validar_bloco(texto: str, link_afiliado_curto: str = "") -> dict[str, Any]:
+def validar_bloco(texto: str, link_afiliado_curto: str = "") -> dict:
     """Checagem fail-closed do que pode entrar no artigo.
 
     Com link curto fornecido: exatamente esse link, uma vez, sem placeholder
@@ -138,7 +137,7 @@ def validar_bloco(texto: str, link_afiliado_curto: str = "") -> dict[str, Any]:
 
 def gerar_bloco(*, titulo: str, briefing: dict, limits: str,
                 fonte_nome: str = "", url_fonte: str = "",
-                link_afiliado_curto: str = "") -> dict[str, Any]:
+                link_afiliado_curto: str = "") -> dict:
     """Chama a Groq pela pilha do motor. Nunca inventa texto se falhar."""
     from mkt_flow_p0.rewriter import _get_client, _modelo
     from mkt_flow_p0.provider_budget import (BUDGET, chamar_json,
