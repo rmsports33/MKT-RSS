@@ -4,6 +4,7 @@ Reusa FEEDS_PADRAO e fetch_feed existentes; nao consulta novo provedor,
 nao inventa citações nem atribui veracidade automatica aos excerpts.
 """
 import html
+import os
 import re
 from urllib.parse import urlsplit
 
@@ -30,13 +31,89 @@ def _resumo_pendente(text):
         return ""
     clean = html.unescape(re.sub(r"<[^>]+>", " ", text))
     clean = re.sub(r"\s+", " ", clean).strip()[:340]
-    return ("Resumo de RSS (alegações NÃO verificadas): " + clean
+    return ("Resumo pendente de apuração (alegações NÃO verificadas): " + clean
             if len(clean) >= 20 else "")
+
+
+def _url_https_valida(url):
+    if not isinstance(url, str) or not url or len(url) > 2048:
+        return False
+    try:
+        u = urlsplit(url)
+        return (u.scheme == "https" and bool(u.hostname) and "." in u.hostname
+                and not u.username and not u.password and u.port in (None, 443)
+                and not u.fragment and not u.hostname.endswith("."))
+    except ValueError:
+        return False
+
+
+def _candidatos_searxng(titulo, url_original, limite, seen_hosts, *,
+                        base_url=None, http_get=None):
+    """Candidatos via SearXNG local (Fase 2): descoberta, nunca aprovação.
+
+    Só roda com CONEXO_SEARXNG_URL configurada; http só em loopback.
+    Qualquer falha retorna [] e preserva o caminho RSS existente.
+    """
+    base = (base_url if base_url is not None
+            else os.getenv("CONEXO_SEARXNG_URL", "") or "").rstrip("/")
+    if not base or limite <= 0:
+        return []
+    try:
+        u = urlsplit(base)
+    except ValueError:
+        return []
+    loopback = u.hostname in ("127.0.0.1", "localhost", "::1")
+    if (u.scheme not in ("http", "https") or not u.hostname or u.username or u.password
+            or (u.scheme == "http" and not loopback)):
+        return []
+    getter = http_get
+    if getter is None:
+        import requests as _rq
+        getter = _rq.get
+    try:
+        resp = getter(base + "/search",
+                      params={"q": titulo, "format": "json", "pageno": "1"},
+                      timeout=8)
+        data = resp.json() if hasattr(resp, "json") else {}
+    except Exception:
+        return []
+    resultados = data.get("results") if isinstance(data, dict) else None
+    if not isinstance(resultados, list):
+        return []
+    source_host = (urlsplit(url_original or "").hostname or "").removeprefix("www.")
+    terms = _tokens(titulo)
+    vistos = set(seen_hosts)
+    selecoes = []
+    for item in resultados:
+        if len(selecoes) >= limite:
+            break
+        if not isinstance(item, dict):
+            continue
+        url = item.get("url")
+        if not _url_https_valida(url) or url == url_original:
+            continue
+        host = urlsplit(url).hostname or ""
+        base_host = host.removeprefix("www.")
+        if not base_host or base_host == source_host or host in vistos:
+            continue
+        cand = _tokens(item.get("title") or "")
+        shared = terms & cand
+        if len(shared) < 2 or len(shared) / max(1, min(len(terms), len(cand))) < 0.50:
+            continue
+        raw = _resumo_pendente(item.get("content") or item.get("resumo") or "")
+        if not raw:
+            continue
+        vistos.add(host)
+        selecoes.append({
+            "name": f"{base_host} via SearXNG (pendente de apuração)"[:100],
+            "url": url, "facts": [raw],
+        })
+    return selecoes
 
 
 def descobrir_fontes_candidatas(titulo, url_original, *, fonte_original="",
                                feed_urls=None, fetcher=None, max_feeds=3,
-                               limite=2):
+                               limite=2, searxng_url=None, searxng_getter=None):
     """Select up to two independently sourced candidate excerpts by title.
 
     Structural overlap is only a discovery heuristic. Human verification must
@@ -91,4 +168,11 @@ def descobrir_fontes_candidatas(titulo, url_original, *, fonte_original="",
             seen_sites.add(host)
             selections.append({"name": name[:100] + " (RSS pendente de apuração)",
                                "url": best[1], "facts": [best[2]]})
+    if len(selections) < limite:
+        try:
+            selections.extend(_candidatos_searxng(
+                titulo, url_original, limite - len(selections), seen_sites,
+                base_url=searxng_url, http_get=searxng_getter))
+        except Exception:
+            pass  # SearXNG é complemento opcional; nunca derruba o caminho RSS
     return {"sources": selections}
