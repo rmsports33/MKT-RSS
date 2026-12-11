@@ -233,7 +233,8 @@ def montar_pacote_canonico(handoff: dict, *, core_root,
                             claims_conferidas: bool = False,
                             article_id: str | None = None,
                             stage: str | None = None,
-                            excerpt: str | None = None) -> dict:
+                            excerpt: str | None = None,
+                            title: str | None = None) -> dict:
     """Monta o pacote workflow/2 com os registros honestos do motor MKT-RSS.
 
     Campos deriváveis do handoff/pipeline são preenchidos aqui. Insumos que
@@ -362,7 +363,7 @@ def montar_pacote_canonico(handoff: dict, *, core_root,
 
     payload = {
         "article_id": article_id or meta.get("article_id", ""),
-        "title": (meta.get("title") or "").strip(),
+        "title": (title or meta.get("title") or "").strip(),
         "content": conteudo,
         "excerpt": excerpt if excerpt is not None else (meta.get("seo", {}) or {}).get("description", ""),
         "slug": (meta.get("seo", {}) or {}).get("slug", ""),
