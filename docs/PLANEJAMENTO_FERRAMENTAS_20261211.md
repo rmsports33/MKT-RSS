@@ -82,13 +82,15 @@ latência, erro) num painel, em vez de caçar em log de texto.
   independente e arquivado com a mídia. Sem isso, não prometer nada ao leitor.
 - **Piloto executado em 11/12/2026:** `tools/c2pa_piloto.py` assina uma cópia
   da capa do 9960 com `c2patool` v0.27.23 (binário oficial, tag
-  `c2patool-v0.27.23-x86_64-pc-windows-msvc.zip`). Com o par de amostra
-  oficial, a assinatura do claim é **válida** (cadeia não confiável, como
-  esperado em credenciais de teste) e hashes dados conferem. Limitação
-  aberta e registrada: cadeia própria autoassinada (raiz+folha EC P-256,
-  perfis espelhados da amostra) produz `claimSignature.mismatch` no
-  verifier — investigação futura antes de qualquer uso com identidade
-  própria. Artefatos em `output/c2pa_piloto/` (fora do Git).
+  `c2patool-v0.27.23-x86_64-pc-windows-msvc.zip`). Cadeia própria
+  **OpenSSL** (raiz+folha RSA, ps256) produz assinatura **válida** —
+  verificação falha só por `signingCredential.untrusted`, esperado de CA
+  de piloto autoassinada; hashes dos dados conferem. Cadeias geradas via
+  biblioteca `cryptography` produziram `claimSignature.mismatch` (EC e
+  RSA) — por isso o piloto gera a cadeia via OpenSSL (CLI ou Docker
+  Alpine) e mantém o par de amostra oficial só como fallback documentado.
+  Artefatos em `output/c2pa_piloto/` (fora do Git, chaves inclusive).
+  Confiança pública real continua exigindo certificado de CA reconhecida.
 
 ## Fora de escopo agora (reavaliar só com dor medida)
 
