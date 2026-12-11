@@ -16,7 +16,6 @@ Uso:
 NAO publica, NAO aprova, NAO escreve no WordPress e NAO usa Actions.
 Sem credenciais/oferta unica/link valido, bloqueia antes de gerar.
 """
-from __future__ import annotations
 
 import argparse
 import json

@@ -14,7 +14,6 @@ com imagem_status PENDENTE_IMAGEM_FABRICANTE (nunca inventada).
 Falha fechada: sem credenciais, sem oferta unica, link invalido ou preco
 incoerente => BLOQUEADO, sem inventar nada.
 """
-from __future__ import annotations
 
 from typing import Any, Optional
 
@@ -82,7 +81,7 @@ def preparar_oferta_afiliada(*, item_id: str = "", shop_id: str = "",
                              fabricante: str = "",
                              imagem_fabricante_media_id: str = "",
                              imagem_fabricante_origin_url: str = "",
-                             imagem_fabricante_checked_at: str = "") -> dict[str, Any]:
+                             imagem_fabricante_checked_at: str = "") -> dict:
     """Busca a oferta e devolve link/evidencia/imagem do fabricante prontos."""
     if str(item_id or "").strip() and str(shop_id or "").strip():
         oferta = pc._coletar_shopee(str(item_id).strip(), str(shop_id).strip())
