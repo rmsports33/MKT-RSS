@@ -19,8 +19,6 @@ import unicodedata
 from typing import Any
 from urllib.parse import urlsplit
 
-from mkt_flow_p0.editorial_versioning import calcular_content_sha256
-
 
 TITULO_SECAO = "Onde comprar"
 # Apenas dominios curtos de programas oficiais ja homologados/configurados.
@@ -193,7 +191,7 @@ def gerar_bloco(*, titulo: str, briefing: dict, limits: str,
         "link_host": urlsplit(link).hostname if link else None,
         "modelo": modelo,
         "prompt_sha256": prompt_sha,
-        "content_sha256": calcular_content_sha256(texto.strip()),
+        "content_sha256": hashlib.sha256(texto.strip().encode("utf-8")).hexdigest(),
         "validacao": checagem,
         "provider_budget": dict(BUDGET.status()),
     }
