@@ -27,6 +27,7 @@ MKTFLOW/venv/
 MKTFLOW/output/
 output/piloto_9960/
 tools/promptfoo/resultados.json
+infra/searxng/settings.yml
 MKTFLOW/site/.vercel
 MKTFLOW/site/node_modules
 

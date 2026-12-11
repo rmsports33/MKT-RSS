@@ -36,6 +36,14 @@ sem pagar API de busca, para montar `contexto_complementar` verificado.
 - **Pronto quando:** uma pauta real (ex.: app novo) gerar candidatos
   oficiais úteis que virem `contexto_complementar` com revisão humana.
 - Risco: instância pública não usar; bloquear SSRF/uso externo da instância.
+- **Executado em 11/12/2026:** container local no ar (`infra/searxng/`,
+  loopback `127.0.0.1:8888`, `settings.yml` com segredo local ignorado pelo
+  git + `settings.example.yml` versionado); integração em
+  `research_candidates` atrás de `CONEXO_SEARXNG_URL` (http só em loopback;
+  sem a variável, comportamento RSS intacto); busca direta por
+  “DroidCam webcam oficial” retornou o site oficial em 1º e a descoberta
+  integrada da pauta 9960 gerou 2 candidatos pendentes (TechTudo + vídeo).
+  Promover candidato a fonte continua exigindo apuração humana.
 
 ## Fase 3 — Langfuse (enxergar custo e qualidade) · teto: 2 dias, só se a Fase 1 doer
 
