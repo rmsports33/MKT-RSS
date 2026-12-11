@@ -26,6 +26,7 @@ MKTFLOW/temp/
 MKTFLOW/venv/
 MKTFLOW/output/
 output/piloto_9960/
+tools/promptfoo/resultados.json
 MKTFLOW/site/.vercel
 MKTFLOW/site/node_modules
 

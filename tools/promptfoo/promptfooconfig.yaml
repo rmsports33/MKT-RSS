@@ -1,0 +1,37 @@
+# Piloto Promptfoo — caso 9960 (manual x canonico oficial enriquecido)
+# Roda a partir desta pasta: npx promptfoo eval -c promptfooconfig.yaml --no-cache
+description: "9960 webcam: completude do tutorial nas duas geracoes"
+prompts:
+  - "{{arquivo}}"
+providers:
+  - id: file://provider_local.js
+    label: arquivo-local
+tests:
+  - description: "manual 9960: tutorial completo"
+    vars:
+      arquivo: fixtures/manual_9960.md
+    assert:
+      - type: contains
+        value: Vincular ao Windows
+      - type: contains
+        value: Iriun
+      - type: contains
+        value: DroidCam
+      - type: contains
+        value: "217"
+      - type: javascript
+        value: "output.split(/\\s+/).length >= 800"
+  - description: "canonico 9960: tutorial completo"
+    vars:
+      arquivo: ../../output/piloto_9960/handoff.json
+    assert:
+      - type: contains
+        value: Vincular ao Windows
+      - type: contains
+        value: Iriun
+      - type: contains
+        value: DroidCam
+      - type: contains
+        value: "217"
+      - type: javascript
+        value: "output.split(/\\s+/).length >= 800"
