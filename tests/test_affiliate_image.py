@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 
 from mkt_flow_p0.image_protocol import (
-    affiliate_image_figure, validate_affiliate_image, validate_resource,
-    load_registry,
+    affiliate_image_figure, manufacturer_image_figure, validate_affiliate_image,
+    validate_manufacturer_image, validate_resource, load_registry,
 )
 
 
@@ -57,6 +57,22 @@ def test_sem_proveniencia_e_rejeitado():
 def test_figura_traz_disclosure():
     html = affiliate_image_figure(_recurso())
     assert "comissão" in html and "<figure>" in html and "https://" in html
+
+
+def test_imagem_fabricante_legenda_padrao():
+    r = {
+        "id": "fabricante-9997",
+        "image_url": "https://conexotech.com.br/wp-content/uploads/2026/12/9962-samsung-s5.jpg",
+        "fabricante": "Samsung",
+        "credit": "Samsung / Divulgação",
+        "caption": "Imagem: Samsung/Divulgação",
+        "license": "uso editorial nominativo",
+        "origin_url": "https://www.samsung.com/br/monitors/x",
+        "alt": "Monitor Samsung ViewFinity S5",
+    }
+    assert validate_manufacturer_image(r)["fabricante"] == "Samsung"
+    html = manufacturer_image_figure(r)
+    assert "Imagem: Samsung/Divulgação" in html and "<figure>" in html
 
 
 def test_capa_existente_continua_valida():

@@ -9,7 +9,8 @@ Uso:
 
 1) busca a oferta na API oficial Shopee (somente leitura);
 2) gera o artigo pelo motor MKT-RSS com bloco e link curto real;
-3) anexa a foto do produto do programa com proveniencia validada;
+3) anexa somente imagem oficial do fabricante com proveniencia validada
+   (nunca foto da Shopee/vendedor; sem ela, marca PENDENTE_IMAGEM_FABRICANTE);
 4) salva o handoff pendente de revisao humana.
 
 NAO publica, NAO aprova, NAO escreve no WordPress e NAO usa Actions.
@@ -40,6 +41,12 @@ def main() -> int:
     ap.add_argument("--termo", default="", help="termo de busca na API Shopee")
     ap.add_argument("--modelo", default="", help="codigo/modelo esperado (match exato)")
     ap.add_argument("--nome-produto", default="")
+    ap.add_argument("--imagem-fabricante-url", default="",
+                    help="URL HTTPS da imagem oficial do fabricante (nunca foto da Shopee)")
+    ap.add_argument("--fabricante", default="", help="nome do fabricante para a legenda padrao")
+    ap.add_argument("--imagem-fabricante-media-id", default="")
+    ap.add_argument("--imagem-fabricante-origin-url", default="",
+                    help="pagina oficial do produto; sem isto, usa a URL da pauta")
     ap.add_argument("--dry-run", action="store_true",
                     help="prepara e gera em memoria, sem salvar nem mudar a pauta")
     args = ap.parse_args()
@@ -54,7 +61,11 @@ def main() -> int:
 
     oferta = preparar_oferta_afiliada(
         item_id=args.item_id, shop_id=args.shop_id, termo=args.termo,
-        nome_esperado=args.nome_produto, modelo=args.modelo)
+        nome_esperado=args.nome_produto, modelo=args.modelo,
+        imagem_fabricante_url=args.imagem_fabricante_url,
+        fabricante=args.fabricante,
+        imagem_fabricante_media_id=args.imagem_fabricante_media_id,
+        imagem_fabricante_origin_url=args.imagem_fabricante_origin_url or url)
     if oferta.get("status") != "PASS":
         print(json.dumps({"status": "BLOQUEADO", "pauta_id": _id,
                           "motivo": oferta.get("motivo") or oferta.get("erro"),
@@ -73,7 +84,8 @@ def main() -> int:
         item, dry_run=args.dry_run, handoff_only=True, origin_kind="QUEUED_RSS",
         incluir_bloco_afiliado=True, link_afiliado_curto=oferta["link_curto"],
         affiliate_product_image=oferta.get("imagem_recurso"),
-        affiliate_offer=oferta.get("evidencia"))
+        affiliate_offer=oferta.get("evidencia"),
+        manufacturer_product_image=oferta.get("imagem_fabricante"))
 
     destino = "BLOQUEADA" if resultado.get("acao") == "falha" or resultado.get("erro") else "EM_REVISAO"
     if not args.dry_run:
@@ -99,8 +111,10 @@ def main() -> int:
         },
         "imagem": {
             "status": oferta.get("imagem_status"),
-            "programa": "shopee" if oferta.get("imagem_recurso") else None,
-            "licenca": (oferta["imagem_recurso"] or {}).get("license"),
+            "fonte": "fabricante" if oferta.get("imagem_fabricante") else None,
+            "legenda": (oferta["imagem_fabricante"] or {}).get("caption"),
+            "licenca": (oferta["imagem_fabricante"] or {}).get("license"),
+            "foto_shopee_anexada": False,
         },
         "wordpress_written": False,
         "publication_authorized": False,
