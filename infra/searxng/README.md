@@ -4,14 +4,21 @@ Buscador interno para descoberta de fontes complementares oficiais.
 Escuta **somente em loopback** (`127.0.0.1:8888`) e nunca é fonte aprovada:
 resultados entram no motor como candidatos `PENDING_HUMAN_REVIEW`.
 
-## Subir
+## Subir (recomendado: bootstrap)
 
 ```powershell
-Copy-Item infra/searxng/settings.example.yml infra/searxng/settings.yml
-# Edite settings.yml: troque secret_key por um segredo longo gerado localmente
-#   python -c "import secrets; print(secrets.token_hex(32))"
-docker compose -f infra/searxng/docker-compose.yml up -d
+# Windows: gera o segredo local se faltar, sobe e aguarda saude
+infra/searxng/bootstrap.ps1
 ```
+```bash
+# Linux/macOS:
+infra/searxng/bootstrap.sh
+```
+
+Manual, se preferir: copie `settings.example.yml` para `settings.yml`,
+troque `secret_key` por um segredo longo gerado localmente e rode
+`docker compose -f infra/searxng/docker-compose.yml up -d`.
+O SearXNG é sem estado (sem volume de dados): recriar numa máquina nova é só subir de novo.
 
 ## Ligar no motor
 
