@@ -59,6 +59,7 @@
 
 - Reviews seguem `conexo-os/docs/CONTRATO_REVIEW_V1.md`, aceito pelo proprietário em 11/12/2026: análise documental (ficha oficial do fabricante + vídeo-review aprovado por humano), frase de método no topo, nota pública 0-10, índice interno de prontidão 0-100 (nunca exibido), até 3 links internos relevantes, MKT-RSS como executor canônico e proveniência completa por versão.
 - Sem ficha oficial ou sem vídeo aprovado, o artigo não se chama review: é ficha técnica ou guia.
+- Critério do proprietário (11/12/2026): quando houver mais de um vídeo-review candidato aprovado, usar sempre o de **maior número de visualizações** para o produto.
 
 ## Precedencia do usuario - 08/11/2026
 
