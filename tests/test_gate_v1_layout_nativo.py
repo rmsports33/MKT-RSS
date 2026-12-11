@@ -103,12 +103,12 @@ def test_formulario_nativo_por_id_unico():
     assert "getElementById(cfg.formId" in js
 
 
-def test_nao_marca_13_criterios_automaticamente():
-    """JS não marca checks nem cria evidências; PHP exige checks reais."""
+def test_nao_marca_check_unico_automaticamente():
+    """JS não marca o check nem cria evidência; PHP exige check real."""
     js = _read("gate_v1_layout_nativo.js")
     php = _read("gate_v1_layout_nativo.php")
     assert "c.checked = true" not in js
-    assert "Falta verificação humana com evidência" in php
+    assert "Falta verificação humana:" in php
     assert "$checks = array();" not in php
 
 

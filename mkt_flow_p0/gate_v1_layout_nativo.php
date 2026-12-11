@@ -196,17 +196,17 @@ function cxgv1nat_approve($id, $expected_hash, $mode = 'hold', $checks = null) {
         return array('error' => 'SEO inválido.');
     }
 
-    // Verificação obrigatória nativa (13 itens).
-    // NUNCA inventar evidências: exige os checks reais do formulário nativo.
+    // Aceite reduzido a UMA caixa (11/12/2026); escrita opcional.
+    // NUNCA inventar verificação: exige o check real do formulário nativo.
     if (!is_array($checks)) {
-        return array('error' => 'Checklist humano ausente. Preencha os 13 critérios no formulário nativo.');
+        return array('error' => 'Checklist humano ausente. Confirme a revisão substantiva no formulário nativo.');
     }
     foreach (cxeg_quality_required_checks() as $key) {
         $check = $checks[$key] ?? null;
         if (!is_array($check) || ($check['estado'] ?? '') !== 'VERIFICADO'
             || !is_array($check['evidencia'] ?? null) || count($check['evidencia']) !== 1
-            || !is_string($check['evidencia'][0]) || strlen(trim($check['evidencia'][0])) < 8) {
-            return array('error' => 'Falta verificação humana com evidência: ' . $key);
+            || !is_string($check['evidencia'][0]) || strlen(trim($check['evidencia'][0])) > 8000) {
+            return array('error' => 'Falta verificação humana: ' . $key);
         }
     }
 

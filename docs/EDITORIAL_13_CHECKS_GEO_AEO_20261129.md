@@ -6,6 +6,33 @@ Documento local de consolidação. Nenhuma alteração de produção, commit ou 
 
 `versao, titulo, categoria, capa, licenca_imagem, fontes, alegacoes, links_internos, seo, html, revisao_substantiva, visual_390, visual_1440`
 
+### Atualização 11/12/2026 — aceite do Gate reduzido a uma caixa
+
+Por decisão explícita do proprietário, o **Gate V1 passou a exigir apenas uma
+caixa de aceite**: `revisao_substantiva`, com **texto escrito opcional**.
+As outras 12 dimensões continuam sendo produzidas pelo Revisor Único como
+**diagnóstico** e permanecem no contrato canônico; elas não são mais caixas
+obrigatórias no formulário do proprietário.
+
+Arquivos ajustados:
+
+| Repositório | Arquivo | Mudança |
+|---|---|---|
+| `site-conexotech-editorial-gate` | `conexo-editorial-gate-core.php` | `cxeg_quality_required_checks()` retorna só `revisao_substantiva` |
+| `site-conexotech-editorial-gate` | `conexo-owner-review.php` | formulário com uma caixa; evidência sem mínimo de 8 caracteres |
+| `site-conexotech-editorial-gate` + `MKT-RSS` | `gate_v1_layout_nativo.php` | validação espelhada, sem mínimo de texto |
+| `MKT-RSS` | `tools/publish_owner_approved.py` | rastreio usa o único check em todos os estágios |
+
+O contrato `editorial-quality-v1.json` **não foi alterado**: seu hash
+`6b55c87c…` continua válido e as 13 dimensões seguem como framework de
+diagnóstico. A identidade humana, o hash da versão, o SEO e o destino de
+publicação continuam obrigatórios e separados do parecer assistido.
+
+Esta mudança **enfraquece a verificação humana por dimensão** e foi feita com
+autorização expressa. Ela não fabrica aceite, não substitui revisão humana e
+não autoriza publicação automática. Implantação em produção depende de ordem
+e acesso autenticados — este trabalho é somente código e testes locais.
+
 Quatro fontes coincidem:
 
 | Fonte | Caminho |
