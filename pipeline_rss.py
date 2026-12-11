@@ -767,6 +767,8 @@ def main():
     ap.add_argument("--operation-nonce", help="Retoma somente consulta da operação anterior; nunca repete escrita")
     ap.add_argument("--trace-run-id", help="Execução no Turso homologada para preflight de publicação assinada")
     ap.add_argument("--pauta-id", help="ID de rss_pautas para produção explícita")
+    ap.add_argument("--origem-autoral", type=Path,
+                    help="Pauta autoral estruturada (JSON, Fase 1); exige --handoff-dir e nunca escreve no WordPress")
     args = ap.parse_args()
     # Fluxo canonico de rascunho: core_root (nucleo editorial) e actor_id
     # podem vir de flags, de env ou de um checkout irmao do Conexo OS.
@@ -787,6 +789,24 @@ def main():
         # dentro do motor MKT-RSS (RSS -> reescritor -> Gate V1).
         print(json.dumps({"status":"BLOQUEADO","motivo":"importacao_externa_desabilitada","observacao":"todo conteudo deve ser gerado pelo motor MKT-RSS (RSS_LIVE/QUEUED_RSS com producer=mkt_rss)"}, ensure_ascii=False))
         return 1
+    if args.origem_autoral:
+        # Fase 1 - Origem autoral: valida a pauta, planeja o briefing e grava
+        # pacote + proveniencia. Nao gera artigo, nao escreve no WordPress,
+        # nao toca no Gate. Exige --handoff-dir como diretorio de saida.
+        if args.handoff_dir is None:
+            ap.error("--origem-autoral exige --handoff-dir")
+        if args.dry_run or args.queue_only or args.editorial_package or args.handoff_only:
+            ap.error("--origem-autoral nao combina com --dry-run, --queue-only, --editorial-package ou --handoff-only")
+        try:
+            pauta = json.loads(args.origem_autoral.read_text(encoding="utf-8"))
+            from mkt_flow_p0.authorial_origin import processar_pauta_autoral
+            resultado = processar_pauta_autoral(pauta, output_dir=args.handoff_dir)
+        except (OSError, ValueError, TypeError) as exc:
+            print(json.dumps({"status": "BLOQUEADO", "motivo": "pauta_autoral_invalida",
+                              "detalhe": str(exc)[:500]}, ensure_ascii=False))
+            return 1
+        print(json.dumps(resultado, ensure_ascii=False))
+        return 0
     if args.adapt_editorial:
         ap.error("--adapt-editorial exige --import-article")
     if args.trace_db and not args.core_root:

@@ -69,7 +69,7 @@ MKT-RSS e o motor completo e unico publicador do fluxo RSS. ChatGPT e apoio opci
 ## Decisões vigentes e precedência — 05–06/11/2026
 
 - **MKT-RSS é motor editorial completo**, não mero alimentador RSS: preservar coleta, filtros, pesquisa/insumos de fontes complementares, redação Groq Free ou outro provedor autorizado, DNA ConexoTech, SEO, mídias com direitos verificados, pacote com hash, links relacionados e criação de rascunhos privados. ChatGPT-first é o colaborador de apuração/revisão, não o substituto obrigatório do MKT-RSS. O WordPress REST/MCP também pode operar diretamente uma pauta sem exigir que Python esteja ativo.
-- **Um só fluxo de evidências e publicação**, com executores intercambiáveis (ChatGPT/Work, Python MKT-RSS, OpenCode). Um escritor por artigo/versão, idempotência e readback. Proibição de publicar automaticamente sem aprovação factual/substantiva e aceite explícito; `PENDING_HUMAN_REVIEW` jamais é autorização.
+- **Um só fluxo de evidências e publicação**, com o MKT-RSS como executor canônico e publicador; ChatGPT/Work e OpenCode são apoio/prévia e nunca publicam direto (D4, Fase 0). Um escritor por artigo/versão, idempotência e readback. Proibição de publicar automaticamente sem aprovação factual/substantiva e aceite explícito; `PENDING_HUMAN_REVIEW` jamais é autorização.
 - **Funcionamento antes de burocracia desnecessária:** rascunhos privados e edição supervisionada não dependem de staging, SFTP, HMAC, migração Native SEO nem novo hosting. Respeitar Gate realmente ativo. Segurança mínima (credenciais, duplicidade, direitos de mídia, revisão humana para publicação) permanece inegociável. Rank Math vigente até homologação de substituição.
 - **Produtividade:** reutilizar ferramentas testadas, desenvolver só pendências, demonstrar uma funcionalidade antes de ampliar; cloud-first, sem PowerShell obrigatório, sem cartão/custos extras. Não abrir novos executores ou auditorias extensas sem necessidade concreta.
 - **Situação comprovada em 06/11:** RSS real → Groq Free → pacote → draft WordPress #9769 com readback, mas artigo ainda superficial, sem imagem/links internos e com uma fonte. A branch `feat/editorial-dna-multisource-20261105` contém avaliação de prontidão, pesquisa multifonte via contexto identificado e seleção opcional de links publicados do WP. **Esta branch não foi mesclada à master**; workflow manual pinado a SHA auditado e coleta diária `daily.yml` opera somente `--queue-only`, sem Groq nem WP.
@@ -137,14 +137,36 @@ Todo artigo apresentado como rascunho para o site ConexoTech ou para qualquer re
 
 **RSS → extrato de conteúdo → reescritor (Groq/provedor autorizado) → Gate V1 → public_package (intent="stage") → readback WordPress → vínculo WP registrado → readback editorial completo.**
 
+Origem autoral (Fase 1, Contrato Review v1): pauta estruturada → briefing → pacote autoral com proveniência → (Fase 2: review gerado) → Gate V1 → public_package → readback.
+
 **É expressamente proibido:**
 - Apresentar como produto do MKT-RSS artigo escrito manualmente, copiado de outra fonte, gerado por outra IA, ou produzido por qualquer caminho que não seja o MKT-RSS.
-- Enviar ao WordPress artigo que não carregue a marca de procedência `producer=mkt_rss` e `origin.kind=RSS_LIVE` ou `QUEUED_RSS`, com `content_sha256` vinculado ao texto.
+- Enviar ao WordPress artigo que não carregue a marca de procedência `producer=mkt_rss` e `origin.kind=RSS_LIVE`, `QUEUED_RSS`, `ORIGINAL_TOPIC` ou `PRODUCT_DATA`, com `content_sha256` vinculado ao texto.
 - Pular qualquer etapa do Gate V1 (revisão substantiva, recebimentos humanos, aprovação do proprietário).
 
 **Quando o conteúdo for gerado por forma diversa, o agente deve informar explicitamente ao proprietário antes de qualquer decisão**, para que o proprietário saiba lidar com cada caso adequadamente.
 
 Qualquer exceção a esta cláusula requer comunicação prévia e expressa ao proprietário.
+
+## Fase 1 — Origem autoral (Contrato Review v1, decisões D1–D5, 10/12/2026)
+
+- Dois `origin_kind` novos: `ORIGINAL_TOPIC` (tema, sem produto) e `PRODUCT_DATA` (produto, com piso D5: ficha oficial + vídeo-review aprovado por humano + preço datado ou "não divulgado").
+- A origem autoral produz pacote + proveniência com `review_status=PENDING_HUMAN_REVIEW` e nunca escreve no WordPress; o review gerado é Fase 2.
+- Método documental (D1), nota pública 0–10 (D2), links internos até 3 e só relevantes (D3), MKT-RSS executor canônico (D4).
+
+## Fase 2 — Review gerado pelo motor (Contrato Review v1, 10/12/2026)
+
+- `mkt_flow_p0/review_contract.py`: template + validador de coerência do review (ficha só do fabricante, preço só com data, vídeo só aprovado por humano com "medido por [canal]", nota 0–10 coerente com veredito de 1 frase, disclosure de afiliado). Abaixo do piso D5 o artigo sai como ficha, nunca como review.
+- `mkt_flow_p0/review_flow.py`: liga a pauta autoral ao review, anexa o texto ao pacote da Fase 1 e revalida o hash (`article_sha256`); o transporte continua bloqueando stage/publish sem artigo. Nunca escreve no WordPress, nunca toca no Gate.
+- Golden set (lote piloto, issue #102): 0 reviews gerados — nenhum dos 4 tem vídeo aprovado, preço datado ou (para 3 deles) imagem com direitos confirmados; ViewFinity saiu como ficha, com 10/10 specs coincidentes com o protótipo. Relatório em `output/fase2_golden/RELATORIO_GOLDEN_SET_FASE2.md`.
+- Tema (`-site-conexotech`, branch `fase2-review-campos`): campo de data de captura no buybox (`_conexo_loja_*_data`) e selo condicional (`_conexo_metodo`: documental → "NÃO TESTADO EM MÃOS • FICHA OFICIAL").
+
+## Fase 3 — Posts sociais (Norma de Posts Sociais v1, 10/12/2026)
+
+- Norma canônica: `conexo-os/docs/SOCIAL_POSTS_NORM_V1.md`. Regra central: post só a partir de artigo publicado, nunca com fato novo. Onda 1: Instagram + Pinterest; onda 2 (TikTok, X, YouTube, WhatsApp, LinkedIn) sem gerador nesta fase. Post sem artigo publicado não existe (decisão pendente P1 registrada na norma).
+- `mkt_flow_p0/social_post.py`: gerador + validador de posts (só trechos literais do artigo publicado; preço só datado; nota só 0–10 e igual à do artigo; disclosure `#publicidade` na primeira linha quando há afiliado; "link na bio" no Instagram, URL no corpo no Pinterest; imagem só com direitos confirmados — Instagram exige imagem). Post nasce com `PENDING_HUMAN_REVIEW`. Reutiliza `scheduler.py` + `vault.py` para agendar; agendar ≠ publicar e exige autorização explícita + revisão humana por versão. Nenhum publicador social criado nesta fase.
+- Golden set: 2 posts gerados (A57 e TCL 50P7L → Pinterest) e 6 bloqueios/recusas registrados; relatório em `output/fase3_golden/RELATORIO_GOLDEN_SET_FASE3.md`. Texto-fonte: resumos da homepage (corpo integral do artigo não lido — falha de rede, não repetida); URL da TCL não verificada (post usa a homepage como link); preço da TCL de 29/09/2026 datado mas desatualizado.
+- Testes: 29 novos em `tests/test_social_post.py`; suíte exigida (social + authorial_origin + review_contract + review_flow + broker_transport + core_offline) com 125 passed.
 
 <!-- CONEXO_QUALITY_CONTRACT:START schema=conexo-editorial-quality-contract/1.1 hash=6b55c87c15b004169a77a73d3064fb02072c1cc370e7c9be68bee20e9abde9f7
 **Identidade editorial:** O objetivo é fazer do ConexoTech uma publicação que não apenas acompanha os acontecimentos tecnológicos, mas ajuda o leitor a compreender como eles se conectam.

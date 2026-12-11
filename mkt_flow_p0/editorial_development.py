@@ -325,3 +325,31 @@ def review_with_provider(markdown, brief):
         if primeira.code not in _RETRIES_TRANSITORIOS:
             raise
     return _review_uma_tentativa(markdown, _norm(brief))
+
+
+def plan_brief_from_pauta(pauta, *, brief=None):
+    """Variante autoral de plan_brief_with_provider (Fase 1).
+
+    Recebe a pauta normalizada de authorial_origin (nunca texto-fonte
+    externo) e planeja o briefing a partir dos fatos declarados nela.
+    Devolve {"brief": ..., "modelo": ...}. Com brief fornecido, apenas
+    normaliza e valida o genero, sem chamar o provedor.
+    """
+    from mkt_flow_p0.authorial_origin import texto_fonte_da_pauta
+    from mkt_flow_p0.editorial_substance import GENRES
+    if not isinstance(pauta, dict) or pauta.get("kind") not in ("ORIGINAL_TOPIC", "PRODUCT_DATA"):
+        raise ValueError("pauta autoral invalida para briefing")
+    genero = pauta.get("genero")
+    if genero not in GENRES:
+        raise ValueError("genero invalido para briefing")
+    if brief is not None:
+        return {"brief": normalize_brief(brief), "modelo": "briefing_fornecido"}
+    titulo = pauta.get("titulo") or pauta.get("tema") or pauta.get("slug") or "pauta autoral"
+    source_text = texto_fonte_da_pauta(pauta)
+    brief_planejado = plan_brief_with_provider(titulo, source_text, genre=genero)
+    try:
+        from mkt_flow_p0.rewriter import _modelo
+        modelo = _modelo()
+    except Exception:
+        modelo = "provedor_autorizado"
+    return {"brief": brief_planejado, "modelo": modelo}
