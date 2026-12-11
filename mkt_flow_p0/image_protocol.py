@@ -47,6 +47,45 @@ def validate_resource(resource):
     return copy.deepcopy(resource)
 
 
+LICENCA_FABRICANTE_NOMINATIVO = "Uso editorial nominativo (fabricante)"
+
+
+def credito_padrao_fabricante(nome_fabricante: str) -> str:
+    """Legenda padrão de imagem oficial do fabricante (padrão dos concorrentes)."""
+    nome = str(nome_fabricante or "").strip()
+    if not nome:
+        raise ValueError('IMAGE_FABRICANTE_INVALIDO')
+    return f"Imagem: {nome}/Divulgação"
+
+
+def validar_imagem_fabricante(resource):
+    """Valida imagem oficial do fabricante para capa/figura editorial.
+
+    Espelha a exceção documentada do Gate: página oficial do produto
+    (Samsung monitores, com código do modelo), crédito no padrão
+    'Imagem: <Fabricante>/Divulgação' e declaração de uso editorial
+    nominativo. Não é licença livre nem dispensa o painel do Gate.
+    """
+    if not isinstance(resource, dict):
+        raise ValueError('IMAGE_FABRICANTE_INVALIDO')
+    for key in ('id', 'source_page', 'image_url', 'author', 'license', 'license_url',
+                'checked_at', 'alt', 'caption', 'credit'):
+        if not isinstance(resource.get(key), str) or not resource[key].strip():
+            raise ValueError('IMAGE_FABRICANTE_INCOMPLETO')
+    if resource['license'] != LICENCA_FABRICANTE_NOMINATIVO:
+        raise ValueError('IMAGE_FABRICANTE_LICENCA_INVALIDA')
+    if resource['license_url'] != resource['source_page']:
+        raise ValueError('IMAGE_FABRICANTE_ORIGEM_INVALIDA')
+    import re as _re
+    pagina = resource['source_page']
+    if not _re.match(r'https://(?:www\.)?samsung\.com/br/monitors/[^\s]*ls\d{2}', pagina, _re.I):
+        raise ValueError('IMAGE_FABRICANTE_ORIGEM_INVALIDA')
+    esperado = credito_padrao_fabricante(resource['author'])
+    if resource['credit'].strip() != esperado or esperado not in resource['caption']:
+        raise ValueError('IMAGE_FABRICANTE_CREDITO_INVALIDO')
+    return copy.deepcopy(resource)
+
+
 def validate_affiliate_image(resource):
     """Valida foto de produto de afiliado — somente figura dentro do review.
 
