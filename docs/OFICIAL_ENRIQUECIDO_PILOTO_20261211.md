@@ -65,6 +65,19 @@ fica em `output/piloto_9960/` (handoff/pacote/diagnóstico) para decisão:
 revisar o texto do piloto como revisão separada e só então montar o pacote
 de staging canônico — nunca por script montando checks/aceite.
 
+## Troca aplicada (11/12/2026, a pedido do proprietário)
+
+`tools/trocar_9960_canonico.py` reconstruiu o pacote do handoff salvo com
+revisão separada declarada do operador, diagnóstico do núcleo limpo além do
+aceite humano e escrita `intent=stage` pelo transporte canônico. O rascunho
+9960 agora carrega a versão canônica do piloto (~1100 palavras, título e
+excerpt gerados pelo motor, mesma capa documentada), com
+`human_acceptance=PENDING`: publicação continua dependendo da assinatura do
+proprietário no painel. Para viabilizar a escrita, o builder ganhou:
+promoção automática de stage só com insumos completos, `excerpt`/`slug`
+derivados do SEO do handoff, `article_id` explícito para vincular a post
+existente e `version_sha256` do handoff no payload (como o transporte espera).
+
 ## Repos avaliados (adotar partes, não trocar o motor)
 
 - **Yaogui415/newsflow-oss** (MIT): referência de desenho — claim cards,

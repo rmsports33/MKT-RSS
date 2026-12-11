@@ -230,7 +230,10 @@ def montar_pacote_canonico(handoff: dict, *, core_root,
                             corpo_publicavel: str | None = None,
                             wordpress: dict | None = None,
                             correcoes: dict | None = None,
-                            claims_conferidas: bool = False) -> dict:
+                            claims_conferidas: bool = False,
+                            article_id: str | None = None,
+                            stage: str | None = None,
+                            excerpt: str | None = None) -> dict:
     """Monta o pacote workflow/2 com os registros honestos do motor MKT-RSS.
 
     Campos deriváveis do handoff/pipeline são preenchidos aqui. Insumos que
@@ -340,10 +343,30 @@ def montar_pacote_canonico(handoff: dict, *, core_root,
             meta.get("editorial_substance_review"), conteudo, genre,
             related=related_articles if related_articles is not None else meta.get("related_articles"))
 
+    keyword_efetivo = keyword_research or {
+        "status": "PENDING",
+        "decision": "não executado nesta pauta",
+        "evidence": "",
+        "origin": "",
+        "geo": "",
+        "checked_at": _agora(),
+        "volume": None,
+    }
+    completo = bool(images) and bool(review_separada) \
+        and keyword_efetivo.get("status") == "PASS" \
+        and bool(correcoes) and correcoes.get("status") == "PASS" \
+        and claims_conferidas
+    stage_final = stage or ("review" if completo else "research")
+    if stage_final not in STAGES:
+        raise ValueError("stage inválido para o pacote canônico")
+
     payload = {
-        "article_id": meta.get("article_id", ""),
+        "article_id": article_id or meta.get("article_id", ""),
         "title": (meta.get("title") or "").strip(),
         "content": conteudo,
+        "excerpt": excerpt if excerpt is not None else (meta.get("seo", {}) or {}).get("description", ""),
+        "slug": (meta.get("seo", {}) or {}).get("slug", ""),
+        "version_sha256": meta.get("version_sha256") or handoff.get("version_sha256", ""),
         "author": "bot-editor",
         "genre": genre,
         "durability": durability,
@@ -358,15 +381,7 @@ def montar_pacote_canonico(handoff: dict, *, core_root,
         "sources": sources,
         "claims": claims,
         "gaps": gaps,
-        "keyword_research": keyword_research or {
-            "status": "PENDING",
-            "decision": "não executado nesta pauta",
-            "evidence": "",
-            "origin": "",
-            "geo": "",
-            "checked_at": _agora(),
-            "volume": None,
-        },
+        "keyword_research": keyword_efetivo,
         "editorial_decision": editorial_decision,
         "process_steps": process_steps,
         "images": list(images or []),
@@ -379,7 +394,7 @@ def montar_pacote_canonico(handoff: dict, *, core_root,
     package = {
         "schema_version": SCHEMA,
         "version_sha256": "",
-        "stage": "research",
+        "stage": stage_final,
         "payload": payload,
         "reviews": [review_separada] if review_separada else [],
         # Aceite humano fica pendente por desenho no stage; o transporte
