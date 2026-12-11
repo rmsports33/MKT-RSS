@@ -6,7 +6,7 @@
  *  - Renderiza via hook `admin_notices` somente em `page=conexo-owner-review`.
  *  - Lista e preview usam funções/rotas nativas existentes.
  *  - SALVAR RESPOSTA submete o FORMULÁRIO NATIVO identificado por ID único.
- *  - Não marca automaticamente os 13 critérios nem inventa evidências.
+ *  - Não marca automaticamente o aceite nem inventa evidências.
  *  - Não altera `publication_mode` (destino nativo preservado).
  *  - Reprovação é registrada na chave nativa `cxeg_review_{id}`.
  */
@@ -20,6 +20,7 @@ function cxgv1nat_enqueue($hook) {
     if (!isset($_GET['page']) || sanitize_key(wp_unslash($_GET['page'])) !== 'conexo-owner-review') {
         return;
     }
+    // Os arquivos estao no mesmo diretorio deste template (includes/).
     $base = plugin_dir_url(__FILE__);
     wp_enqueue_style('cxgv1nat', $base . 'gate_v1_layout_nativo.css', array(), '0.1.0-rc10.4');
     wp_enqueue_script('cxgv1nat', $base . 'gate_v1_layout_nativo.js', array('jquery'), '0.1.0-rc10.4', true);
@@ -57,7 +58,7 @@ function cxgv1nat_render_above_native_form() {
 
     echo '<div class="cxgv1nat-shell" id="cxgv1nat-root" data-post-id="' . esc_attr((string) $id) . '" data-snapshot="' . esc_attr($hash) . '">';
     echo '<div class="cxgv1nat-head"><h2>Revisão editorial — layout nativo</h2>';
-    echo '<p class="cxgv1nat-sub">A decisão usa o formulário nativo do Gate V1. Os 13 critérios humanos devem ser conferidos por você.</p></div>';
+    echo '<p class="cxgv1nat-sub">A decisão usa o formulário nativo do Gate V1. O aceite único é registrado por você; as demais dimensões ficam no parecer assistido.</p></div>';
 
     echo '<div class="cxgv1nat-stats"><div><strong>' . count($listing['items']) . '</strong><span>Na fila</span></div>'
         . '<div><strong>' . count(array_filter($listing['items'], function ($i) { return $i['status'] === 'ready'; })) . '</strong><span>Prontos</span></div>'
@@ -119,7 +120,7 @@ function cxgv1nat_render_above_native_form() {
     echo '</div>';
 
     echo '<div class="cxgv1nat-decision"><h3>Decisão editorial</h3>';
-    echo '<p class="cxgv1nat-sub">APROVAR: preencha os 13 critérios no formulário nativo abaixo e confirme. O layout não marca nem inventa evidências.</p>';
+    echo '<p class="cxgv1nat-sub">APROVAR: confirme o aceite único no formulário nativo abaixo. O registro por escrito é opcional; o layout não marca nem inventa evidências.</p>';
     echo '<div class="cxgv1nat-buttons">';
     echo '<button type="button" id="cxgv1nat-approve" class="cxgv1nat-btn-approve">APROVAR E PUBLICAR</button>';
     echo '<button type="button" id="cxgv1nat-reject" class="cxgv1nat-btn-reject">NÃO APROVAR</button>';
@@ -139,10 +140,14 @@ function cxgv1nat_render_above_native_form() {
 
     echo '</section></div></div>';
 
-    // Marca o formulário nativo com ID único, sem depender de querySelector('form').
-    echo '<script>(function(){var f=document.querySelector(".cx10-detail form");if(f){f.id="cxgv1nat-native-form";}})();</script>';
+    // O formulario nativo e renderizado DEPOIS deste painel. Marcar o ID
+    // somente no footer, quando o form ja existe no DOM.
 }
 add_action('admin_notices', 'cxgv1nat_render_above_native_form', 5);
+add_action('admin_footer', function () {
+    echo '<script>(function(){var f=document.querySelector(".cx10-detail form");'
+        . 'if(f&&!f.id){f.id="cxgv1nat-native-form";}})();</script>';
+});
 
 /**
  * Handler de reprovação: registra no histórico NATIVO `cxeg_review_{id}`.

@@ -144,9 +144,11 @@ def _extrair_caixas_oferta(markdown):
     """Extrai caixas de oferta (imagem ao lado do link) para remontagem segura.
 
     Apenas o padrão específico div>img+div(p+a+p) é aceito; URLs validadas
-    e estilos fixos do motor. Qualquer outro HTML bruto continua rejeitado
-    pela validação existente (fail-closed).
+    e estilos fixos do motor. O link da caixa precisa ser curto real de
+    afiliado homologado (decisao do proprietario, 11/12/2026). Qualquer
+    outro HTML bruto continua rejeitado pela validacao existente (fail-closed).
     """
+    from mkt_flow_p0.affiliate_block import validar_link_curto_afiliado
     caixas = []
 
     def _subst(match):
@@ -157,6 +159,8 @@ def _extrair_caixas_oferta(markdown):
         if not link or not _safe_url(src) or not _safe_url(html.unescape(link.group(1))):
             return match.group(0)
         href = html.unescape(link.group(1))
+        if not validar_link_curto_afiliado(href):
+            return match.group(0)
         texto_link = _texto_simples(link.group(2)) or "Ver oferta"
         forte = re.search(r"<strong>(.*?)</strong>", inner, re.S | re.I)
         preco = _texto_simples(forte.group(1)) if forte else ""

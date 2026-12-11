@@ -143,6 +143,7 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
                    image_batch_used=None, image_batch_media_used=None,
                    origin_kind: str = "RSS_LIVE",
                    incluir_bloco_afiliado: bool = False,
+                   link_afiliado_curto: str = "",
                    editorial_feedback_inicial=None, rodadas_extras: int = 0,
                    max_tokens_reescrita: int = 2500) -> dict:
     """Processa RSS: rascunho WP, handoff offline ou bloqueio sem publicar.
@@ -160,6 +161,11 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
             not isinstance(editorial_feedback_inicial, (str, dict))
             or len(str(editorial_feedback_inicial)) > 18000):
         return {"acao": "bloqueado", "motivo": "feedback_inicial_invalido", "escreveu": False}
+    if incluir_bloco_afiliado and (link_afiliado_curto or "").strip():
+        from mkt_flow_p0.affiliate_block import validar_link_curto_afiliado
+        if not validar_link_curto_afiliado(link_afiliado_curto):
+            return {"acao": "bloqueado", "motivo": "link_curto_afiliado_invalido",
+                    "escreveu": False}
     if (featured_media_id is not None and image_batch_media_used is not None
             and featured_media_id in image_batch_media_used):
         # A one-image CLI input must not silently become multiple article covers.
@@ -279,7 +285,8 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
                                 max_tokens=max_tokens_reescrita,
                                 genre=genero_item,
                                 origin_kind=origin_kind,
-                                incluir_bloco_afiliado=incluir_bloco_afiliado)
+                                incluir_bloco_afiliado=incluir_bloco_afiliado,
+                                link_afiliado_curto=link_afiliado_curto)
         if "erro" in rw:
             from mkt_flow_p0.editorial_trace import make_trace
             trace = make_trace(url_fonte, "", error=rw["erro"])

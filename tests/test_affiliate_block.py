@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from mkt_flow_p0.affiliate_block import validar_bloco
+from mkt_flow_p0.affiliate_block import validar_bloco, validar_link_curto_afiliado
 
 BASE = """## Onde comprar
 
@@ -9,6 +9,15 @@ BASE = """## Onde comprar
 A ConexoTech pode receber comissão se você comprar por este link. Isso não
 altera o veredito nem os contras. Sem preço oficial divulgado e sem medição
 própria do produto.
+"""
+
+LINK_CURTO = "https://s.shopee.com.br/6VQ8AJbv9k"
+BASE_COM_LINK = f"""## Onde comprar
+
+[Ver oferta na Shopee]({LINK_CURTO})
+
+A ConexoTech pode receber comissão se você comprar por este link. Isso não
+altera o veredito nem os contras. Sem medição própria do produto.
 """
 
 
@@ -20,6 +29,54 @@ def test_url_real_e_rejeitada():
     ruim = BASE.replace("[LINK AFILIADO: loja — produto]",
                         "[compre](https://shopee.com.br/produto)")
     assert "url_ou_esquema_presente" in validar_bloco(ruim)["erros"]
+
+
+def test_link_curto_real_fornecido_e_aceito():
+    assert validar_link_curto_afiliado(LINK_CURTO) is True
+    r = validar_bloco(BASE_COM_LINK, link_afiliado_curto=LINK_CURTO)
+    assert r["valido"] is True and r["link_modo"] == "curto_real_fornecido"
+
+
+def test_link_curto_alterado_e_rejeitado():
+    r = validar_bloco(BASE_COM_LINK,
+                      link_afiliado_curto="https://s.shopee.com.br/outro123")
+    assert "link_curto_divergente_ou_ausente" in r["erros"]
+
+
+def test_link_longo_nao_e_link_curto():
+    longo = "https://shopee.com.br/produto/123/456"
+    assert validar_link_curto_afiliado(longo) is False
+    r = validar_bloco(BASE_COM_LINK, link_afiliado_curto=longo)
+    assert "link_curto_invalido" in r["erros"]
+
+
+def test_placeholder_com_link_real_e_rejeitado():
+    texto = BASE_COM_LINK.replace("[Ver oferta na Shopee]",
+                                   "[LINK AFILIADO: loja — produto] [Ver oferta na Shopee]")
+    r = validar_bloco(texto, link_afiliado_curto=LINK_CURTO)
+    assert "placeholder_com_link_real" in r["erros"]
+
+
+def test_caixa_com_link_longo_e_rejeitada():
+    import pytest
+    from mkt_flow_p0.editorial_core_offline import gerar_corpo_wordpress
+
+    article = {
+        "schema_version": "1.0", "article_id": "rss_teste123",
+        "status": "aguardando_revisao", "title": "Titulo do artigo",
+        "seo": {"title": "Titulo SEO", "description": "Descricao SEO do artigo",
+                "slug": "titulo-do-artigo"},
+        "sources": [{"name": "Fonte X", "url": "https://exemplo.com.br/x"}],
+        "claims": [], "review": {"approved": False}, "related_articles": [],
+    }
+    caixa = ('<div><img src="https://conexotech.com.br/wp-content/uploads/produto.jpg" '
+             'alt="Produto" style="width:150px;"><div>'
+             '<p><strong>Valor anunciado: R$ 1.579,00</strong> (leitura de 09/12/2026).</p>'
+             '<p><a href="https://shopee.com.br/produto/123/456" rel="sponsored" '
+             'target="_blank">Ver oferta</a></p>'
+             '<p>Link de afiliado — comissao.</p></div></div>')
+    with pytest.raises(ValueError):
+        gerar_corpo_wordpress(article, ("conteudo editorial " * 120) + "\n" + caixa)
 
 
 def test_sem_disclosure_e_rejeitado():
@@ -84,3 +141,7 @@ def test_flag_e_opcional_e_desligada_por_padrao():
         "incluir_bloco_afiliado"].default is False
     assert inspect.signature(P.processar_item).parameters[
         "incluir_bloco_afiliado"].default is False
+    assert inspect.signature(R.reescrever_materia).parameters[
+        "link_afiliado_curto"].default == ""
+    assert inspect.signature(P.processar_item).parameters[
+        "link_afiliado_curto"].default == ""
