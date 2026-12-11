@@ -28,77 +28,50 @@ if not EXE.exists():
     print("Baixe de https://github.com/contentauth/c2pa-rs/releases (tag c2patool-v0.27.23, asset x86_64-pc-windows-msvc.zip)")
     sys.exit(2)
 
-# Certificado autoassinado EC P-256 (piloto local, nao confiavel)
-from cryptography.hazmat.primitives.asymmetric import ec
-from cryptography.hazmat.primitives import hashes, serialization
-from cryptography import x509
-from cryptography.x509.oid import NameOID
-
-chave = OUT / "piloto_private.key"
-cert = OUT / "piloto_cert.pem"
+# Cadeia propria via OpenSSL (validada no piloto: cadeias geradas pela
+# biblioteca cryptography produziram claimSignature.mismatch no c2patool).
+chave = OUT / "leaf.key"
+cert = OUT / "chain.pem"
 
 
-def _cert_ok(p: Path) -> bool:
-    if not (p.exists() and chave.exists()):
-        return False
-    try:
-        dados = p.read_bytes()
-        if dados.count(b"BEGIN CERTIFICATE") < 2:
+def _gerar_cadeia_openssl() -> bool:
+    base_cmd = (
+        "openssl genrsa -out /work/root.key 2048 2>/dev/null && "
+        "openssl req -x509 -new -key /work/root.key -out /work/root.pem -days 3650 "
+        "-subj '/CN=ConexoTech Pilot CA/O=C2PA Pilot/C=BR' "
+        "-addext 'basicConstraints=critical,CA:TRUE,pathlen:1' "
+        "-addext 'keyUsage=critical,digitalSignature,keyCertSign,cRLSign' && "
+        "openssl genrsa -out /work/leaf.key 2048 2>/dev/null && "
+        "openssl req -new -key /work/leaf.key -out /work/leaf.csr "
+        "-subj '/CN=ConexoTech Pilot Signer/O=C2PA Pilot/C=BR' && "
+        "printf 'basicConstraints=critical,CA:FALSE\\nkeyUsage=critical,digitalSignature,nonRepudiation\\n"
+        "extendedKeyUsage=emailProtection\\n' > /work/leaf_ext.cnf && "
+        "openssl x509 -req -in /work/leaf.csr -CA /work/root.pem -CAkey /work/root.key "
+        "-CAcreateserial -out /work/leaf.pem -days 365 -extfile /work/leaf_ext.cnf && "
+        "cat /work/leaf.pem /work/root.pem > /work/chain.pem && echo GERADO"
+    )
+    if shutil.which("openssl"):
+        cmd = ["openssl", "genrsa", "-out", str(OUT / "root.key"), "2048"]
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+        if r.returncode != 0:
             return False
-        c = x509.load_pem_x509_certificate(dados)
-        eku = c.extensions.get_extension_for_class(x509.ExtendedKeyUsage).value
-        return list(eku) == [x509.ExtendedKeyUsageOID.EMAIL_PROTECTION]
-    except Exception:
-        return False
+        script = base_cmd.replace("/work/", str(OUT).replace("\\", "/") + "/")
+        r = subprocess.run(["sh", "-c", script] if os.name != "nt" else ["sh", "-c", script],
+                           capture_output=True, text=True, timeout=300)
+        return r.returncode == 0 and cert.exists()
+    if shutil.which("docker"):
+        r = subprocess.run(["docker", "run", "--rm", "-v", f"{OUT}:/work", "alpine:3.20",
+                            "sh", "-c", "apk add --no-cache openssl >/dev/null 2>&1 && " + base_cmd],
+                           capture_output=True, text=True, timeout=600)
+        return r.returncode == 0 and cert.exists()
+    return False
 
 
-if not _cert_ok(cert):
-    agora = datetime.now(timezone.utc)
-    nome_ca = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "ConexoTech Pilot CA (nao confiavel)")])
-    nome_folha = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "ConexoTech Pilot Signer (nao confiavel)")])
-    # Raiz CA autoassinada (segundo nivel: o signer recusa certificado autoassinado unico)
-    kr = ec.generate_private_key(ec.SECP256R1())
-    raiz = (x509.CertificateBuilder()
-            .subject_name(nome_ca).issuer_name(nome_ca)
-            .public_key(kr.public_key())
-            .serial_number(x509.random_serial_number())
-            .not_valid_before(agora - timedelta(days=1))
-            .not_valid_after(agora + timedelta(days=3650))
-            .add_extension(x509.BasicConstraints(ca=True, path_length=None), critical=True)
-            .add_extension(x509.KeyUsage(
-                digital_signature=True, content_commitment=False,
-                key_encipherment=False, data_encipherment=False,
-                key_agreement=False, key_cert_sign=True, crl_sign=True,
-                encipher_only=False, decipher_only=False), critical=True)
-            .add_extension(x509.SubjectKeyIdentifier.from_public_key(kr.public_key()), critical=False)
-            .add_extension(x509.AuthorityKeyIdentifier.from_issuer_public_key(kr.public_key()), critical=False)
-            .sign(kr, hashes.SHA256()))
-    # Folha de assinatura (codeSigning) emitida pela raiz
-    k = ec.generate_private_key(ec.SECP256R1())
-    chave.write_bytes(k.private_bytes(serialization.Encoding.PEM,
-                                      serialization.PrivateFormat.PKCS8,
-                                      serialization.NoEncryption()))
-    folha = (x509.CertificateBuilder()
-             .subject_name(nome_folha).issuer_name(nome_ca)
-             .public_key(k.public_key())
-             .serial_number(x509.random_serial_number())
-             .not_valid_before(agora - timedelta(days=1))
-             .not_valid_after(agora + timedelta(days=365))
-             .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
-             .add_extension(x509.KeyUsage(
-                 digital_signature=True, content_commitment=True,
-                 key_encipherment=False, data_encipherment=False,
-                 key_agreement=False, key_cert_sign=False, crl_sign=False,
-                 encipher_only=False, decipher_only=False), critical=True)
-             .add_extension(x509.ExtendedKeyUsage([
-                 x509.ExtendedKeyUsageOID.EMAIL_PROTECTION,
-             ]), critical=False)
-             .add_extension(x509.SubjectKeyIdentifier.from_public_key(k.public_key()), critical=False)
-             .add_extension(x509.AuthorityKeyIdentifier.from_issuer_public_key(kr.public_key()), critical=False)
-             .sign(kr, hashes.SHA256()))
-    cert.write_bytes(folha.public_bytes(serialization.Encoding.PEM)
-                     + raiz.public_bytes(serialization.Encoding.PEM))
-    print("Cadeia raiz+folha de piloto gerada em output/c2pa_piloto/ (fora do Git)")
+if not (chave.exists() and cert.exists()):
+    if _gerar_cadeia_openssl():
+        print("Cadeia OpenSSL (raiz+folha) gerada em output/c2pa_piloto/ (fora do Git)")
+    else:
+        print("AVISO: OpenSSL/Docker indisponivel para gerar cadeia propria; piloto usara o par de amostra.")
 
 def sha256(p: Path):
     return hashlib.sha256(p.read_bytes()).hexdigest()
@@ -120,12 +93,29 @@ manifesto_path = OUT / "manifesto.json"
 manifesto_path.write_text(json.dumps(manifesto, ensure_ascii=False, indent=2), encoding="utf-8")
 
 settings = OUT / "settings.toml"
+_ALG = "ps256"
+signer_inicial = "cadeia propria OpenSSL (raiz+folha de piloto)"
+if not (chave.exists() and cert.exists()):
+    _pkg = Path(r"C:\Users\LIVE2PC\AppData\Local\Temp\opencode\c2patool_pkg\c2patool\sample")
+    if not (_pkg / "es256_certs.pem").exists():
+        import io as _io, zipfile as _zip, requests as _rq
+        _rel = _rq.get("https://api.github.com/repos/contentauth/c2pa-rs/releases/tags/c2patool-v0.27.23",
+                       timeout=60, headers={"User-Agent": "ConexoTech-C2PA-Pilot"}).json()
+        _asset = next(a for a in _rel["assets"] if a["name"] == "c2patool-v0.27.23-x86_64-pc-windows-msvc.zip")
+        _blob = _rq.get(_asset["browser_download_url"], timeout=300,
+                        headers={"User-Agent": "ConexoTech-C2PA-Pilot"}).content
+        _zip.ZipFile(_io.BytesIO(_blob)).extractall(
+            r"C:\Users\LIVE2PC\AppData\Local\Temp\opencode\c2patool_pkg")
+    chave = _pkg / "es256_private.key"
+    cert = _pkg / "es256_certs.pem"
+    _ALG = "es256"
+    signer_inicial = "amostra oficial C2PA de teste (sem OpenSSL/Docker local)"
 settings.write_text(
     "version = 1\n"
     "[signer.local]\n"
     f"private_key = {json.dumps(chave.read_text(encoding='utf-8'))}\n"
     f"sign_cert = {json.dumps(cert.read_text(encoding='utf-8'))}\n"
-    'alg = "es256"\n', encoding="utf-8")
+    f'alg = "{_ALG}"\n', encoding="utf-8")
 
 assinada = OUT / "9960-celular-notebook.c2pa.jpg"
 cmd = [str(EXE), str(FONTE), "-m", str(manifesto_path), "-o", str(assinada),
@@ -139,7 +129,7 @@ if r.returncode != 0 or not assinada.exists():
     sys.exit(1)
 
 ver = subprocess.run([str(EXE), str(assinada), "-d", "-f"], capture_output=True, text=True, timeout=300)
-signer_usado = "cadeia propria (raiz+folha de piloto)"
+signer_usado = signer_inicial
 if "claimSignature.mismatch" in (ver.stdout + ver.stderr):
     # Fallback documentado: par de amostra oficial do c2patool (teste, nao confiavel).
     print("AVISO: cadeia propria falhou claimSignature.mismatch; tentando par de amostra oficial...")
