@@ -168,6 +168,33 @@ def test_pacote_wordpress_entra_antes_do_hash_e_claims_explicitas():
 
 
 @pytest.mark.skipif(not CORE_OK, reason="núcleo conexo-os não disponível")
+def test_pacote_completo_promove_stage_e_vincula_post():
+    handoff = _handoff()
+    corpo = gerar_corpo_publicavel(handoff, image_rights_confirmed=True)
+    wp = {"post_id": 9960, "title": handoff["metadata"]["title"], "content": corpo,
+          "slug": "celular-como-webcam-pc", "featured_media": 9984,
+          "categories": [10], "author_id": 4, "news_category_id": 10}
+    pacote = montar_pacote_canonico(
+        handoff, core_root=CORE_ROOT, genre="guia", durability="evergreen",
+        corpo_publicavel=corpo, wordpress=wp, article_id="9960",
+        claims_conferidas=True,
+        keyword_research={"status": "PASS", "decision": "manter", "evidence": "evidencia",
+                          "origin": "interno", "geo": "BR", "checked_at": "2026-12-11T00:00:00+00:00",
+                          "volume": None, "volume_evidence": ""},
+        correcoes={"status": "PASS", "evidence": "nenhuma correcao pos-revisao"},
+        images=[{"origin": "pexels", "license": "Pexels License", "credit": "Lisa Fotios on Pexels",
+                 "alt": "Smartphone em tripé filmando um notebook", "role": "capa",
+                 "visual_check": {"status": "PASS", "evidence": "conferida", "reference": "featured_media_id 9984",
+                                  "checked_at": "2026-12-11T00:00:00+00:00"}}],
+        review_separada={"version_sha256": "", "mode": "separate_context",
+                         "reviewer": "operador", "reference": "teste", "checked_at": "2026-12-11T00:00:00+00:00",
+                         "checks": {}})
+    assert pacote["stage"] == "review"
+    assert pacote["payload"]["article_id"] == "9960"
+    assert pacote["payload"]["excerpt"]
+
+
+@pytest.mark.skipif(not CORE_OK, reason="núcleo conexo-os não disponível")
 def test_pacote_com_corpo_publicavel_mantem_aceite_pendente():
     handoff = _handoff()
     assert assess_substance(MARKDOWN_GUIA, BRIEF_GUIA, handoff["metadata"]["editorial_substance_review"])["status"] == "PASS"
