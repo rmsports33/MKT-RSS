@@ -9,7 +9,8 @@ Documento local de consolidação. Nenhuma alteração de produção, commit ou 
 ### Atualização 11/12/2026 — aceite do Gate reduzido a uma caixa
 
 Por decisão explícita do proprietário, o **Gate V1 passou a exigir apenas uma
-caixa de aceite**: `revisao_substantiva`, com **texto escrito opcional**.
+caixa**: o aceite final do proprietário ("Li e conferi esta versão..."). Esse
+clique atesta a `revisao_substantiva`; o **texto escrito é opcional**.
 As outras 12 dimensões continuam sendo produzidas pelo Revisor Único como
 **diagnóstico** e permanecem no contrato canônico; elas não são mais caixas
 obrigatórias no formulário do proprietário.
