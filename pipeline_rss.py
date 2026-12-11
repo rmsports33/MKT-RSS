@@ -142,8 +142,24 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
                    featured_media_id=None, media_rights_confirmed=False,
                    image_batch_used=None, image_batch_media_used=None,
                    origin_kind: str = "RSS_LIVE",
-                   incluir_bloco_afiliado: bool = False) -> dict:
-    """Processa RSS: rascunho WP, handoff offline ou bloqueio sem publicar."""
+                   incluir_bloco_afiliado: bool = False,
+                   editorial_feedback_inicial=None, rodadas_extras: int = 0,
+                   max_tokens_reescrita: int = 2500) -> dict:
+    """Processa RSS: rascunho WP, handoff offline ou bloqueio sem publicar.
+
+    Oficial enriquecido: `editorial_feedback_inicial` (instrução editorial
+    registrada, ex.: tutorial da pauta) vale para a 1ª tentativa;
+    `rodadas_extras` (0-2, padrão 0) amplia o orçamento de revisão de
+    forma explícita e auditável no `qualidade_editorial.desenvolvimento`.
+    """
+    if type(rodadas_extras) is not int or not 0 <= rodadas_extras <= 2:
+        return {"acao": "bloqueado", "motivo": "rodadas_extras_invalidas", "escreveu": False}
+    if type(max_tokens_reescrita) is not int or not 500 <= max_tokens_reescrita <= 8000:
+        return {"acao": "bloqueado", "motivo": "max_tokens_invalido", "escreveu": False}
+    if editorial_feedback_inicial is not None and (
+            not isinstance(editorial_feedback_inicial, (str, dict))
+            or len(str(editorial_feedback_inicial)) > 18000):
+        return {"acao": "bloqueado", "motivo": "feedback_inicial_invalido", "escreveu": False}
     if (featured_media_id is not None and image_batch_media_used is not None
             and featured_media_id in image_batch_media_used):
         # A one-image CLI input must not silently become multiple article covers.
@@ -229,11 +245,14 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
     from mkt_flow_p0.editorial_development import plan_brief_with_provider, review_with_provider, ReviewProviderFailure
     from mkt_flow_p0.editorial_substance import assess_substance
     brief = item.get("editorial_brief")
+    from mkt_flow_p0.editorial_substance import sugerir_genero
+    genero_item = item.get("genero") or sugerir_genero(
+        str(item.get("titulo", "")) + " " + str(item.get("resumo", "")))
     planning = "SUPPLIED" if brief is not None else "PENDING"
     if brief is None:
         try:
             brief = plan_brief_with_provider(ext.get("titulo") or item.get("titulo", ""),
-                ext["texto"], genre=item.get("genero", "noticia"), research=contexto_pesquisa)
+                ext["texto"], genre=genero_item, research=contexto_pesquisa)
             planning = "PLANNED_WITH_PROVIDER"
         except ValueError:
             logger.warning("Briefing específico pendente; nova geração bloqueada")
@@ -241,7 +260,7 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
     from mkt_flow_p0.editorial_substance import normalize_brief
     try:
         brief = normalize_brief(brief)
-        if brief["genre"] != item.get("genero", "noticia"):
+        if brief["genre"] != genero_item:
             raise ValueError("gênero divergente")
     except (ValueError, TypeError):
         from mkt_flow_p0.editorial_trace import make_trace
@@ -249,15 +268,16 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
         return {"acao": "falha", "motivo": reason, "url": url_fonte,
                 "editorial_trace": make_trace(url_fonte, "", error=reason)}
     editorial_attempts = []
-    feedback = None
+    feedback = editorial_feedback_inicial
     relacionados = []
-    for attempt in range(2 if brief is not None else 1):
+    for attempt in range((2 + rodadas_extras) if brief is not None else 1):
         rw = reescrever_materia(ext.get("titulo") or item.get("titulo", ""), ext["texto"],
                                 fonte_nome=item.get("fonte", ""), url_fonte=url_fonte,
                                 keywords=kws, evidencias_aprovadas=evidencias_aprovadas,
                                 contexto_complementar=contexto_pesquisa,
                                 editorial_brief=brief, editorial_feedback=feedback,
-                                genre=item.get("genero", "noticia"),
+                                max_tokens=max_tokens_reescrita,
+                                genre=genero_item,
                                 origin_kind=origin_kind,
                                 incluir_bloco_afiliado=incluir_bloco_afiliado)
         if "erro" in rw:
@@ -359,13 +379,18 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
     from mkt_flow_p0.editorial_readiness import avaliar_prontidao_editorial
     qualidade_editorial = avaliar_prontidao_editorial(
         rw.get("editorial_handoff"), html=html,
-        genero=item.get("genero", "noticia"),
+        genero=genero_item,
         featured_media_id=featured_media_id,
         direitos_imagem_confirmados=media_rights_confirmed,
         verified_related_urls=[x["url"] for x in relacionados])
 
     qualidade_editorial["desenvolvimento"] = {"planning":planning,"attempts":editorial_attempts,
-        "outcome":assessment["status"],"human_acceptance":"PENDING"}
+        "outcome":assessment["status"],"human_acceptance":"PENDING",
+        "genero_sugerido":genero_item,
+        "feedback_inicial": editorial_feedback_inicial is not None,
+        "rodadas_extras": rodadas_extras,
+        "max_tokens_reescrita": max_tokens_reescrita,
+        "fontes_complementares": len(contexto_pesquisa.get("sources", [])) if isinstance(contexto_pesquisa, dict) else 0}
 
     # C19: nunca considerar a ausencia de alertas como aprovacao factual.
     # A integracao do contrato de evidencias permanece obrigatoria.
