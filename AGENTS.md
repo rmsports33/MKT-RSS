@@ -55,6 +55,11 @@
 - Se não houver material brasileiro, justificar explicitamente o recorte global. A prontidão editorial registra `contexto_brasileiro_nao_avaliado` quando o texto não menciona o Brasil.
 - A pesquisa complementar por RSS (`CONEXO_RSS_RESEARCH_FEEDS=1`) fornece candidatos de outras fontes; candidatos continuam não verificados e exigem apuração.
 
+## Contrato de gênero Review v1 - 11/12/2026
+
+- Reviews seguem `conexo-os/docs/CONTRATO_REVIEW_V1.md`, aceito pelo proprietário em 11/12/2026: análise documental (ficha oficial do fabricante + vídeo-review aprovado por humano), frase de método no topo, nota pública 0-10, índice interno de prontidão 0-100 (nunca exibido), até 3 links internos relevantes, MKT-RSS como executor canônico e proveniência completa por versão.
+- Sem ficha oficial ou sem vídeo aprovado, o artigo não se chama review: é ficha técnica ou guia.
+
 ## Precedencia do usuario - 08/11/2026
 
 MKT-RSS e o motor completo e unico publicador do fluxo RSS. ChatGPT e apoio opcional: nao exigir conversa, sessao Work ou servico Conexo OS em execucao para operar. O validador Conexo OS fixado por hash continua dependencia de codigo, nao outro publicador. Uma identidade WordPress de editor de servico MKT-RSS basta; revisao e aprovacao humanas continuam independentes e vinculadas a versao. Contrato preparado: `docs/MKT_PRIMARY_PUBLISHER_20261108.md`. Instalacao/configuracao real e aprovacao de artigo sao etapas distintas da integracao de codigo.
