@@ -145,6 +145,7 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
                    incluir_bloco_afiliado: bool = False,
                    link_afiliado_curto: str = "",
                    affiliate_product_image=None, affiliate_offer=None,
+                   manufacturer_product_image=None,
                    editorial_feedback_inicial=None, rodadas_extras: int = 0,
                    max_tokens_reescrita: int = 2500) -> dict:
     """Processa RSS: rascunho WP, handoff offline ou bloqueio sem publicar.
@@ -177,6 +178,13 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
     if affiliate_offer is not None and not isinstance(affiliate_offer, dict):
         return {"acao": "bloqueado", "motivo": "evidencia_afiliada_invalida",
                 "escreveu": False}
+    if manufacturer_product_image is not None:
+        try:
+            from mkt_flow_p0.image_protocol import validate_manufacturer_image
+            validate_manufacturer_image(manufacturer_product_image)
+        except (ValueError, KeyError, TypeError):
+            return {"acao": "bloqueado", "motivo": "imagem_fabricante_invalida",
+                    "escreveu": False}
     if (featured_media_id is not None and image_batch_media_used is not None
             and featured_media_id in image_batch_media_used):
         # A one-image CLI input must not silently become multiple article covers.
@@ -330,6 +338,7 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
                     media_rights_confirmed=media_rights_confirmed,
                     affiliate_product_image=affiliate_product_image,
                     affiliate_offer=affiliate_offer,
+                    manufacturer_product_image=manufacturer_product_image,
                     db_path=str(DB_PATH) if DB_PATH else None)
             except ValueError as exc:
                 # Never retain the original handoff after the final Markdown changed.
@@ -415,6 +424,7 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
                      "link_modo": bloco_diag.get("link_modo"),
                      "link_host": bloco_diag.get("link_host"),
                      "imagem_afiliada": affiliate_product_image is not None,
+                     "imagem_fabricante": manufacturer_product_image is not None,
                      "oferta": affiliate_offer},
         "fontes_complementares": len(contexto_pesquisa.get("sources", [])) if isinstance(contexto_pesquisa, dict) else 0}
 

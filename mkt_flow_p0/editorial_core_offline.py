@@ -119,6 +119,11 @@ def validar_pacote(article, markdown):
             from mkt_flow_p0.image_protocol import validate_affiliate_image
             validate_affiliate_image(article['affiliate_product_image'])
         except (ValueError,KeyError,TypeError):erros.append('Figura de afiliado sem proveniência validada')
+    if article.get('manufacturer_product_image') is not None:
+        try:
+            from mkt_flow_p0.image_protocol import validate_manufacturer_image
+            validate_manufacturer_image(article['manufacturer_product_image'])
+        except (ValueError,KeyError,TypeError):erros.append('Imagem do fabricante sem proveniência validada')
     return erros
 
 
@@ -218,6 +223,9 @@ def gerar_corpo_wordpress(article, markdown):
         '">' + html.escape(r.get("title") or r["url"]) + '</a></li>' for r in article.get("related_articles", [])
     )
     items = [body]
+    if article.get('manufacturer_product_image'):
+        from mkt_flow_p0.image_protocol import manufacturer_image_figure
+        items.append(manufacturer_image_figure(article['manufacturer_product_image']))
     if article.get('affiliate_product_image'):
         from mkt_flow_p0.image_protocol import affiliate_image_figure
         items.append(affiliate_image_figure(article['affiliate_product_image']))
