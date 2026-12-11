@@ -173,6 +173,23 @@ def test_gerar_corpo_publicavel_exige_pass():
         gerar_corpo_publicavel(_handoff(review), image_rights_confirmed=True)
 
 
+def test_corpo_publicavel_deduplica_fecho_e_desescapa_titulo():
+    md = MARKDOWN_GUIA + (
+        "\n\n---\n\n*Fonte original: [Fonte X](https://exemplo.com.br/x)*\n\n"
+        "## Leia também\n\n- [Relacionado A](https://conexotech.com.br/a/)\n")
+    review = _review()
+    review["content_sha256"] = content_hash(md)
+    handoff = _handoff(review)
+    handoff["markdown"] = md
+    handoff["metadata"]["related_articles"] = [
+        {"url": "https://conexotech.com.br/a/", "title": "Relacionado &#8243; teste"}]
+    corpo = gerar_corpo_publicavel(handoff, image_rights_confirmed=True)
+    assert corpo.count("<h2>Leia também</h2>") == 1
+    assert corpo.count("<h2>Fontes</h2>") == 1
+    assert "Fonte original" not in corpo
+    assert "&#8243;" not in corpo
+
+
 @pytest.mark.skipif(not CORE_OK, reason="núcleo conexo-os não disponível")
 def test_pacote_wordpress_entra_antes_do_hash_e_claims_explicitas():
     import json as _json

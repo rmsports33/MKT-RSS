@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import html
 import json
 import re
 import tempfile
@@ -154,6 +155,20 @@ def converter_revisao_substantiva(review_cru, conteudo_publicavel, formato, rela
     }
 
 
+def _remover_fecho_duplicado(markdown: str) -> str:
+    """Remove atribuição/relacionados do corpo do pipeline no fecho do texto.
+
+    O core offline regenera Fontes e Leia também a partir dos metadados;
+    manter as cópias do Markdown duplicava as seções no corpo publicável.
+    """
+    texto = str(markdown or "").rstrip()
+    texto = re.sub(r"\n##\s*Leia tamb[ée]m\b.*\Z", "", texto, flags=re.S | re.I).rstrip()
+    texto = re.sub(r"\n##\s*Fontes\b.*\Z", "", texto, flags=re.S | re.I).rstrip()
+    texto = re.sub(r"\n\*?Fonte original:.*\Z", "", texto, flags=re.S | re.I).rstrip()
+    texto = re.sub(r"\n---\s*\Z", "", texto).rstrip()
+    return texto + "\n"
+
+
 def gerar_corpo_publicavel(handoff: dict, *, image_rights_confirmed: bool) -> str:
     """Gera o corpo HTML oficial (core offline) + marca de proveniência.
 
@@ -185,7 +200,10 @@ def gerar_corpo_publicavel(handoff: dict, *, image_rights_confirmed: bool) -> st
         "sources": meta.get("sources", []),
         "claims": [],
         "review": {"approved": False},
-        "related_articles": meta.get("related_articles", []),
+        "related_articles": [
+            {"url": r.get("url", ""), "title": html.unescape(str(r.get("title") or ""))}
+            for r in meta.get("related_articles", []) if isinstance(r, dict)
+        ],
     }
     with tempfile.TemporaryDirectory(prefix="conexo-corpo-") as td:
         base = Path(td)
@@ -193,7 +211,7 @@ def gerar_corpo_publicavel(handoff: dict, *, image_rights_confirmed: bool) -> st
         md_path = base / "artigo.md"
         out_dir = base / "saida"
         meta_path.write_text(json.dumps(meta_core, ensure_ascii=False, indent=2), encoding="utf-8")
-        md_path.write_text(markdown, encoding="utf-8")
+        md_path.write_text(_remover_fecho_duplicado(markdown), encoding="utf-8")
         _core_processar(meta_path, md_path, out_dir)
         corpo = (out_dir / f"{slug}.wordpress-body.html").read_text(encoding="utf-8")
     corpo = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", corpo, flags=re.S)
