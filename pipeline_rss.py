@@ -144,6 +144,7 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
                    origin_kind: str = "RSS_LIVE",
                    incluir_bloco_afiliado: bool = False,
                    link_afiliado_curto: str = "",
+                   affiliate_product_image=None, affiliate_offer=None,
                    editorial_feedback_inicial=None, rodadas_extras: int = 0,
                    max_tokens_reescrita: int = 2500) -> dict:
     """Processa RSS: rascunho WP, handoff offline ou bloqueio sem publicar.
@@ -166,6 +167,16 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
         if not validar_link_curto_afiliado(link_afiliado_curto):
             return {"acao": "bloqueado", "motivo": "link_curto_afiliado_invalido",
                     "escreveu": False}
+    if affiliate_product_image is not None:
+        try:
+            from mkt_flow_p0.image_protocol import validate_affiliate_image
+            validate_affiliate_image(affiliate_product_image)
+        except (ValueError, KeyError, TypeError):
+            return {"acao": "bloqueado", "motivo": "imagem_afiliada_invalida",
+                    "escreveu": False}
+    if affiliate_offer is not None and not isinstance(affiliate_offer, dict):
+        return {"acao": "bloqueado", "motivo": "evidencia_afiliada_invalida",
+                "escreveu": False}
     if (featured_media_id is not None and image_batch_media_used is not None
             and featured_media_id in image_batch_media_used):
         # A one-image CLI input must not silently become multiple article covers.
@@ -317,6 +328,8 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
                     rw["editorial_handoff"], texto_final, related_articles=relacionados,
                     featured_media_id=featured_media_id,
                     media_rights_confirmed=media_rights_confirmed,
+                    affiliate_product_image=affiliate_product_image,
+                    affiliate_offer=affiliate_offer,
                     db_path=str(DB_PATH) if DB_PATH else None)
             except ValueError as exc:
                 # Never retain the original handoff after the final Markdown changed.
@@ -391,12 +404,18 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
         direitos_imagem_confirmados=media_rights_confirmed,
         verified_related_urls=[x["url"] for x in relacionados])
 
+    bloco_diag = rw.get("bloco_afiliado") if isinstance(rw.get("bloco_afiliado"), dict) else {}
     qualidade_editorial["desenvolvimento"] = {"planning":planning,"attempts":editorial_attempts,
         "outcome":assessment["status"],"human_acceptance":"PENDING",
         "genero_sugerido":genero_item,
         "feedback_inicial": editorial_feedback_inicial is not None,
         "rodadas_extras": rodadas_extras,
         "max_tokens_reescrita": max_tokens_reescrita,
+        "afiliado": {"incluido": bool(incluir_bloco_afiliado),
+                     "link_modo": bloco_diag.get("link_modo"),
+                     "link_host": bloco_diag.get("link_host"),
+                     "imagem_afiliada": affiliate_product_image is not None,
+                     "oferta": affiliate_offer},
         "fontes_complementares": len(contexto_pesquisa.get("sources", [])) if isinstance(contexto_pesquisa, dict) else 0}
 
     # C19: nunca considerar a ausencia de alertas como aprovacao factual.

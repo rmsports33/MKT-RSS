@@ -233,25 +233,12 @@ def _coletar_mercadolivre(item_id: str) -> Optional[dict]:
     return None
 
 
-def _coletar_shopee(item_id: str, shop_id: str) -> Optional[dict]:
-    """Consulta autenticada READ-ONLY; sem credenciais/variante inequívoca => None.
-
-    productOfferV2 e os campos devem ser homologados no Explorer da conta
-    antes da primeira execução real. Não gera links nem publica artigos.
-    """
+def _post_shopee_graphql(query: str):
+    """POST assinado read-only; retorna nodes ou None (nunca loga segredo)."""
     if not _CREDS.tem_shopee():
         return None
-    if not str(item_id).isdigit() or not str(shop_id).isdigit():
-        return None
-    import hashlib
-    from datetime import timezone
     creds = _CREDS.shopee
-    payload = json.dumps({"query": (
-        "{ productOfferV2(itemId: " + str(int(item_id)) +
-        ", shopId: " + str(int(shop_id)) +
-        ", page: 1, limit: 10) { nodes { itemId shopId productName "
-        "productLink offerLink price priceMin priceMax shopName imageUrl } } }"
-    )}, ensure_ascii=False, separators=(",", ":"))
+    payload = json.dumps({"query": query}, ensure_ascii=False, separators=(",", ":"))
     timestamp = int(time.time())
     signature = hashlib.sha256(
         (str(creds["partner_id"]) + str(timestamp) + payload +
@@ -279,15 +266,17 @@ def _coletar_shopee(item_id: str, shop_id: str) -> Optional[dict]:
         return None
     container = (result.get("data") or {}).get("productOfferV2") or {}
     nodes = container.get("nodes") or []
-    matches = [
-        n for n in nodes if isinstance(n, dict)
-        and str(n.get("itemId")) == str(int(item_id))
-        and str(n.get("shopId")) == str(int(shop_id))
-    ]
-    if len(matches) != 1:
+    return nodes if isinstance(nodes, list) else None
+
+
+def _normalizar_oferta_shopee(node):
+    """Valida um node productOfferV2; preco incoerente ou URL invalida => None."""
+    from datetime import timezone
+    if not isinstance(node, dict) or not node.get("productName") or not node.get("shopName"):
         return None
-    node = matches[0]
-    if not node.get("productName") or not node.get("shopName"):
+    item_id = str(node.get("itemId") or "")
+    shop_id = str(node.get("shopId") or "")
+    if not item_id.isdigit() or not shop_id.isdigit():
         return None
     price_min, price_max, price_current = (
         normalizar_preco(node.get("priceMin")),
@@ -295,7 +284,7 @@ def _coletar_shopee(item_id: str, shop_id: str) -> Optional[dict]:
         normalizar_preco(node.get("price")),
     )
     if not price_min or not price_current or price_min != price_max or price_min != price_current:
-        return None  # sem preço único e coerente => revisão humana obrigatória
+        return None
     try:
         from decimal import Decimal
         numeric = Decimal(price_min[3:].replace(".", "").replace(",", "."))
@@ -305,15 +294,94 @@ def _coletar_shopee(item_id: str, shop_id: str) -> Optional[dict]:
     if not url.startswith("https://"):
         return None
     imagem = str(node.get("imageUrl") or "")
+    from mkt_flow_p0.affiliate_block import validar_link_curto_afiliado
+    oferta = str(node.get("offerLink") or "")
     return {
         "status": "VERIFICADO_API_OFICIAL", "nome": node["productName"],
         "vendedor": node["shopName"], "moeda": "BRL",
         "preco": str(numeric), "url": url,
+        "link_curto": oferta if validar_link_curto_afiliado(oferta) else None,
         "imagem_url": imagem if imagem.startswith("https://") else None,
         "data_captura": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
-        "origem": "api_oficial_shopee", "item_id": str(item_id),
-        "shop_id": str(shop_id),
+        "origem": "api_oficial_shopee", "item_id": item_id,
+        "shop_id": shop_id,
     }
+
+
+def _texto_match(valor):
+    import unicodedata
+    texto = unicodedata.normalize("NFD", str(valor or ""))
+    texto = "".join(c for c in texto if unicodedata.category(c) != "Mn").casefold()
+    return re.sub(r"[^a-z0-9]+", " ", texto).strip()
+
+
+def _coletar_shopee(item_id: str, shop_id: str) -> Optional[dict]:
+    """Consulta autenticada READ-ONLY por item/loja; ambiguidade => None.
+
+    Retorna tambem link_curto (offerLink) quando e curto homologado.
+    Nao gera shortlink, nao publica e nao escreve no WordPress.
+    """
+    if not _CREDS.tem_shopee():
+        return None
+    if not str(item_id).isdigit() or not str(shop_id).isdigit():
+        return None
+    query = ("{ productOfferV2(itemId: " + str(int(item_id)) +
+             ", shopId: " + str(int(shop_id)) +
+             ", page: 1, limit: 10) { nodes { itemId shopId productName "
+             "productLink offerLink price priceMin priceMax shopName imageUrl } } }")
+    nodes = _post_shopee_graphql(query)
+    if nodes is None:
+        return None
+    matches = [
+        n for n in nodes if isinstance(n, dict)
+        and str(n.get("itemId")) == str(int(item_id))
+        and str(n.get("shopId")) == str(int(shop_id))
+    ]
+    if len(matches) != 1:
+        return None
+    return _normalizar_oferta_shopee(matches[0])
+
+
+def _buscar_ofertas_shopee(termo: str):
+    if not _CREDS.tem_shopee() or not str(termo or "").strip():
+        return []
+    termo_limpo = str(termo).strip()[:200]
+    query = ("{ productOfferV2(keyword: " +
+             json.dumps(termo_limpo, ensure_ascii=False) +
+             ", page: 1, limit: 10) { nodes { itemId shopId productName "
+             "productLink offerLink price priceMin priceMax shopName imageUrl } } }")
+    nodes = _post_shopee_graphql(query) or []
+    ofertas = []
+    for node in nodes:
+        oferta = _normalizar_oferta_shopee(node)
+        if oferta is not None:
+            ofertas.append(oferta)
+    return ofertas
+
+
+def buscar_oferta_shopee_produto(termo_busca: str = "", nome_esperado: str = "",
+                                 modelo: str = "") -> Optional[dict]:
+    """Busca read-only por produto; retorna UMA oferta inequívoca ou None.
+
+    Exige nome/modelo esperado contido no productName, preco unico e coerente
+    e link curto homologado. Ambiguidade => None (nunca escolhe por chute).
+    """
+    termo = (modelo or nome_esperado or termo_busca or "").strip()
+    if not termo:
+        return None
+    ofertas = _buscar_ofertas_shopee(termo)
+    esperado = _texto_match(modelo or nome_esperado)
+    if esperado:
+        exatos = [o for o in ofertas if esperado in _texto_match(o["nome"])]
+    else:
+        exatos = ofertas
+    com_link = [o for o in exatos if o.get("link_curto")]
+    if len(com_link) == 1:
+        return com_link[0]
+    com_imagem = [o for o in com_link if o.get("imagem_url")]
+    if len(com_imagem) == 1:
+        return com_imagem[0]
+    return None
 
 
 # --- API pública ------------------------------------------------------------
