@@ -1,0 +1,40 @@
+# CapivaOS: Android no PC – o que é, como instalar e limites
+
+Por que buscar um Android no PC?
+
+Muitos usuários de Windows desejam uma alternativa que permita rodar aplicativos Android de forma nativa, sem depender de emuladores que consomem recursos. A proposta parece atraente, mas a falta de um sistema operacional dedicado costuma gerar dúvidas sobre estabilidade, compatibilidade de hardware e segurança.
+
+CapivaOS: o que é e como funciona
+
+O CapivaOS é um sistema operacional para computadores pessoais desenvolvido pelo brasileiro Mateus Seiboth e baseado no LineageOS 24.0, que por sua vez utiliza o Android 17 como núcleo. O projeto foi anunciado no Reddit, onde o criador descreve que a interface de desktop segue a referência do Googlebook, trazendo elementos típicos de um PC – barra de tarefas, lançador de aplicativos, painel de configurações, central de notificações, captura de tela e atalhos de teclado. Além disso, Seiboth desenvolveu ferramentas próprias, como gerenciador de tarefas, editor de texto e instalador do sistema.
+
+Instalação e primeiros passos
+
+A imagem do CapivaOS pode ser baixada no SourceForge. Para testar ou instalar, recomenda‑se usar o Rufus (ou ferramenta similar) para criar um pendrive bootável. É necessário acessar a BIOS/UEFI e desativar o Secure Boot, condição exigida para que o sistema carregue. Na primeira inicialização o usuário configura senha ou PIN, conecta‑se a uma rede Wi‑Fi e tem a opção de migrar dados de um dispositivo Android com LineageOS. O ambiente já inclui o navegador Chromium, suporte ao modo escuro, economia de bateria e controle de notificações.
+
+Limitações e riscos atuais
+
+O CapivaOS ainda está em fase inicial de desenvolvimento. O autor informa que os testes iniciais foram feitos em máquinas virtuais via QEMU/KVM, e que a execução em hardware físico começou recentemente. Por isso, podem surgir problemas de compatibilidade, sobretudo com GPUs e módulos Wi‑Fi. Falhas ou instabilidades são esperadas, e o uso em máquina principal não é recomendado; a prática segura é experimentar em um PC secundário ou em uma VM. O projeto inclui a loja de aplicativos F‑Droid e o microG como alternativa aos serviços do Google Play, além de permitir a instalação de aplicativos originalmente destinados a distribuições Linux.
+
+Quando o CapivaOS pode ser a escolha certa
+
+Para usuários que priorizam o acesso direto a aplicativos Android, valorizam software livre e estão dispostos a tolerar eventuais bugs, o CapivaOS oferece uma experiência mais integrada que um emulador tradicional. Em cenários de teste, desenvolvimento ou uso de dispositivos de baixa potência, a solução pode ser vantajosa. Por outro lado, quem depende de softwares específicos do Windows, jogos com requisitos gráficos avançados ou de drivers certificados deve permanecer com o sistema tradicional até que o CapivaOS amadureça.
+
+Considerações finais
+
+O CapivaOS demonstra que levar um Android livre para o PC é tecnicamente viável, mas ainda requer cautela. Seu potencial está ligado à comunidade que o sustenta e ao ritmo de correções de compatibilidade. Enquanto o projeto evolui, a recomendação é experimentar em ambientes controlados, acompanhar as atualizações no SourceForge e avaliar se os benefícios superam os riscos para o caso de uso específico.
+
+Fonte original: 
+Tecnoblog
+
+Fontes
+
+Tecnoblog
+
+Leia também
+
+Internet satelital em frotas: Starlink tem rival no Brasil
+
+Android MCP: como agentes de IA vão conectar aplicativos
+
+Microsoft pede patente de IA que muda falas e lábios ao vivo

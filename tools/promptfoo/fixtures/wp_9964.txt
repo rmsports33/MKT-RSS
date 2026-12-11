@@ -1,0 +1,62 @@
+# Velocímetro oficial da Anatel: funcionamento e impacto
+
+Por que o velocímetro oficial é necessário
+
+Muitos usuários de internet fixa relatam que a velocidade entregue está abaixo do que foi contratado, gerando reclamações que muitas vezes carecem de evidência técnica. Sem um parâmetro reconhecido legalmente, a assimetria de informação favorece as operadoras e dificulta a solução do problema. O canal oficial de testes da Anatel pretende equilibrar essa relação, oferecendo ao consumidor um instrumento padronizado para comprovar a qualidade do serviço.
+
+Como funciona o canal de testes
+
+A Anatel definiu que o serviço será desenvolvido em parceria com o NIC.br e disponibilizado tanto para computadores (testes via cabo) quanto para smartphones (testes via Wi‑Fi). Para os dispositivos móveis, a metodologia ainda está em fase de definição; caso as condições de sinal não atendam aos requisitos técnicos, o canal interromperá a medição e informará o usuário sobre a causa da falha.
+
+Critérios de medição e margens de erro
+
+Velocidade mínima exigida:
+ 40 % da velocidade anunciada na assinatura.
+
+Média mensal exigida:
+ 80 % da velocidade contratada.
+
+Tolerância adotada:
+ a Anatel considerou inicialmente uma margem de erro de 20 %, mas decidiu aplicar uma tolerância de 
+5 %
+ sobre a velocidade máxima contratada nas medições.
+
+Estrutura das campanhas:
+ cada campanha compreende 12 testes, distribuídos em três dias aleatórios, com quatro medições realizadas por dia. Essa distribuição busca reduzir o impacto de oscilações pontuais.
+
+Prazo de adequação:
+ as operadoras têm até 
+19 de março de 2027
+ para adaptar seus sistemas ao novo canal.
+
+Impactos práticos para o consumidor
+
+Ao concluir uma campanha, o usuário recebe um certificado que pode ser usado como prova documental em reclamações junto à Anatel ou diretamente à operadora. Esse certificado aumenta a probabilidade de solução administrativa, embora não elimine a possibilidade de a operadora apresentar justificativas técnicas para eventuais desvios. Além disso, o canal obriga as operadoras a disponibilizar suporte para que os clientes realizem os testes, reforçando a transparência do serviço.
+
+Limitações e questões pendentes
+
+Metodologia Wi‑Fi ainda indefinida:
+ a falta de critérios consolidados para testes sem fio pode limitar a efetividade do canal em dispositivos móveis, que representam a maior parte do acesso doméstico.
+
+Não autoriza rescisão sem multa:
+ o certificado comprobatório não confere ao consumidor o direito de encerrar o contrato sem penalidades; as operadoras ainda podem contestar os resultados com argumentos técnicos.
+
+Dependência de implementação:
+ a utilidade do velocímetro depende da adoção plena pelos provedores e da manutenção de um banco de dados público e acessível.
+
+Em síntese, o velocímetro oficial da Anatel oferece um caminho estruturado para que usuários de banda larga verifiquem se a velocidade entregue está dentro dos limites legais, mas sua eficácia prática ficará condicionada à definição da metodologia Wi‑Fi e ao cumprimento dos prazos por parte das operadoras.
+
+Fonte original: 
+tecnoblog
+
+Fontes
+
+tecnoblog
+
+Leia também
+
+Internet satelital em frotas: Starlink tem rival no Brasil
+
+Muse Charm Meta: análise, preço e dispositivo IA Tamagotchi
+
+CapivaOS: Android no PC – o que é, como instalar e limites

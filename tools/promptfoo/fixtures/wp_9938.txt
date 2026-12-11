@@ -1,0 +1,50 @@
+# Internet satelital em frotas: Starlink tem rival no Brasil
+
+Um caminhão que perde o sinal no meio de uma rodovia brasileira não perde apenas comunicação. Perde rastreamento, telemetria e, em operações críticas, a possibilidade de acionar suporte em tempo real. O problema não está apenas na ausência de cobertura, mas na falta de uma solução profissional para conexão em deslocamento: antena com furo no teto, equipamento no porta-luvas e fiação direta na bateria, com risco de impedir a partida do veículo.
+
+Essa tensão define o momento em que a internet via satélite no Brasil deixa de ser discutida somente como banda larga fixa e entra na disputa pelo uso em movimento. A entrada da Hughes com o FleetLink, ao lado da Starlink e do Vivo Satélite, sugere que o diferencial passou a ser a gestão profissional da conectividade embarcada. Sem preços ou velocidades divulgados, no entanto, gestores de frota ainda não podem escolher com base em evidência.
+
+O que muda com a chegada do FleetLink
+
+A Hughes do Brasil apresenta o FleetLink como uma oferta corporativa que combina redes móveis e satélite de órbita terrestre baixa (LEO) em um único serviço, com instalação, gerenciamento, monitoramento e suporte técnico. Voltado para veículos, a proposta inclui proteção e gerenciamento da alimentação elétrica, instalação sem alterações permanentes na estrutura do veículo e um temporizador que mantém os equipamentos ligados por um período após o desligamento do motor. A plataforma permite acompanhar centralmente conexão, consumo de energia e localização dos equipamentos, com monitoramento 24 horas por dia, sete dias por semana, e suporte especializado em campo. A empresa aponta operações críticas — energia, segurança pública, apoio portuário com rebocadores e concessões rodoviárias — como público-alvo e afirma cobertura em todo o território nacional, condicionada à infraestrutura e à cobertura disponível em cada região, segundo o texto original do Canaltech.
+
+Starlink e Vivo Satélite no mesmo terreno
+
+A Starlink é a principal referência para uso móvel via satélite no Brasil, funcionando em deslocamento com planos específicos, mas sem combinar satélite com redes móveis 4G ou 5G. O texto original menciona que a Rumo, empresa de logística, já instalou antenas da Starlink em locomotivas para monitorar comboios por trilhos do país. A Vivo entrou no segmento com o Vivo Satélite, em parceria com a Starlink, seguindo o caminho de uma operadora de telecomunicações tradicional. A reportagem cita mais de 10 milhões de clientes no serviço, sem especificar no trecho se o número se refere à Starlink ou ao Vivo Satélite. Os detalhes comerciais do Vivo Satélite não foram divulgados na fonte.
+
+O que ainda não é possível comparar
+
+Não há dados públicos de velocidade de conexão, preços ou planos comerciais do FleetLink. Tampouco foi confirmado se a Hughes opera uma constelação própria de satélites de órbita baixa ou utiliza infraestrutura preexistente. Sem essas informações, não é possível comparar criteriosamente desempenho ou custo-benefício com a Starlink ou com o Vivo Satélite. A ausência de preços e especificações deixa a decisão em aberto para gestores de frota que precisam avaliar investimento e retorno.
+
+Critérios para decidir por qual alternativa
+
+O leitor precisa separar duas necessidades distintas. Quem busca apenas conexão satelital em movimento e já dispõe de equipamento compatível pode encontrar na Starlink uma opção já operante, embora restrita ao modelo via satélite sem integração com rede móvel. Quem precisa de gerenciamento integrado de frotas, proteção elétrica e instalação sem alterações permanentes no veículo encontra no FleetLink uma proposta mais alinhada ao uso corporativo, desde que aceite contratar sem conhecer antes velocidades e custos. O Vivo Satélite representa um caminho via operadora de telecomunicações tradicional em parceria com a Starlink, mas seus detalhes comerciais também não foram detalhados na fonte.
+
+Conexão satelital apenas em movimento: Starlink (operação em andamento, satélite puro).
+
+Gestão integrada de frotas com proteção elétrica e instalação sem alterações permanentes: FleetLink (proposta comercial, sem dados públicos de desempenho ou preço).
+
+Caminho via operadora de telecom tradicional em parceria com satélite: Vivo Satélite (detalhes comerciais não divulgados na fonte).
+
+Consequências para o mercado brasileiro
+
+A entrada da Hughes amplia as opções para conectividade móvel por satélite no Brasil, mas não resolve, por si só, a falta de transparência sobre preços, desempenho e cobertura real. A disputa entre provedores tende a pressionar o mercado por soluções mais profissionais fora da banda larga fixa, mas cabe às empresas esclarecer velocidades, custos e condições regionais antes que gestores de frota possam escolher com base em evidência, e não em promessa. Há ainda um ponto regulatório: homologação de equipamento não comprova autorização de operação da empresa, disponibilidade comercial, cobertura, preço ou contrato. São atos e documentos distintos.
+
+Veredito condicional e limites
+
+A interpretação provisória é que a conectividade via satélite no Brasil entra em uma fase de gestão de serviço para frotas móveis, e não apenas de disponibilidade de sinal. O valor do FleetLink repousa na instalação e no suporte, e não em superioridade técnica divulgada. Essa leitura pode ser revisada se a Hughes publicar velocidades, preços e prova de constelação própria, ou se dados regulatórios — sujeitos a revisão — revelarem cenários diferentes de cobertura ou autorização. Até lá, a escolha fica entre uma alternativa em operação (Starlink), uma proposta gerenciada sem números públicos (FleetLink) e um caminho via operadora com detalhes não divulgados (Vivo Satélite).
+
+Fonte original: 
+Canaltech
+
+Fontes
+
+Canaltech
+
+Leia também
+
+SpaceSail no Brasil: o que a homologação da antena revela — e o que ainda falta
+
+Pane global da Microsoft afeta Brasil e serviços de saúde no Reino Unido
+
+Android Drop: como conferir os novos recursos no seu celular
