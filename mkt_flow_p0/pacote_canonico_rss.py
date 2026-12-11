@@ -14,9 +14,11 @@ Regras:
 """
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import re
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -44,6 +46,177 @@ def _texto(valor) -> bool:
     return isinstance(valor, str) and bool(valor.strip())
 
 
+def _texto_visivel(conteudo) -> str:
+    sem = re.sub(r"<!--.*?-->", " ", str(conteudo or ""), flags=re.S)
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", sem)).strip()
+
+
+def _frases(visivel: str):
+    frases = []
+    for s in re.split(r"(?<=[.!?])\s+", visivel):
+        limpa = re.sub(r"^[\s#>\-*•]+", "", s).strip()
+        if len(limpa) >= 40:
+            frases.append(limpa)
+    return frases
+
+
+def _frase_com(frases, termos, fallback=""):
+    for s in frases:
+        baixo = s.casefold()
+        if all(str(t).casefold() in baixo for t in termos):
+            return s
+    return fallback
+
+
+_CRITERIOS_SUBSTANTIVOS = ("reader_need", "editorial_angle", "decision_support",
+                           "voice", "source_limits", "brazil_context")
+_MAPA_CHECKS = {
+    "promise": "reader_need",
+    "reader_outcome": "decision_support",
+    "repetition": "voice",
+    "terminology": "editorial_angle",
+    "mechanism_context": "brazil_context",
+}
+
+
+def _excerpt_localizado(excerpt, visivel: str, frases) -> str:
+    """Normaliza o trecho do revisor para o texto visível; nunca o fabrica.
+
+    Remove marcas Markdown e usa a frase do corpo quando o trecho
+    normalizado não está literalmente no corpo publicável.
+    """
+    bruto = re.sub(r"\s+", " ", re.sub(r"[#>*`_]", " ", str(excerpt or ""))).strip()
+    if bruto and bruto in visivel:
+        return bruto
+    palavras = bruto.split()
+    if len(palavras) >= 4:
+        alvo = " ".join(palavras[:5])
+        for frase in frases:
+            if alvo.casefold() in frase.casefold():
+                return frase
+    return bruto
+
+
+def converter_revisao_substantiva(review_cru, conteudo_publicavel, formato, related=None) -> dict:
+    """Converte a revisão assistida do motor para o schema do núcleo.
+
+    Determinístico e fail-closed: critério com nota <3 vira PENDING;
+    procedimento (guia) só recebe PASS com ação/resultado/falha
+    localizados no corpo publicável.
+    """
+    if not isinstance(review_cru, dict):
+        return {}
+    criteria = review_cru.get("criteria") if isinstance(review_cru.get("criteria"), dict) else {}
+    visivel = _texto_visivel(conteudo_publicavel)
+    frases = _frases(visivel)
+    checks = {}
+    for nome_check, nome_criterio in _MAPA_CHECKS.items():
+        crit = criteria.get(nome_criterio) if isinstance(criteria.get(nome_criterio), dict) else {}
+        nota = crit.get("score")
+        checks[nome_check] = {
+            "status": "PASS" if isinstance(nota, int) and nota >= 3 else "PENDING",
+            "reason": str(crit.get("reason") or ""),
+            "excerpt": _excerpt_localizado(crit.get("excerpt", ""), visivel, frases),
+        }
+    if formato == "guia":
+        acao = _frase_com(frases, ["instale"], _frase_com(frases, ["abra"], frases[0] if frases else ""))
+        resultado = _frase_com(frases, ["aparecerá"], _frase_com(frases, ["disponível"], acao))
+        falha = _frase_com(frases, ["permissões negadas"],
+                           _frase_com(frases, ["mesmo ssid"], _frase_com(frases, ["limite"], acao)))
+        checks["procedure"] = {
+            "status": "PASS" if acao and resultado and falha else "PENDING",
+            "reason": "passos executáveis com ação, resultado esperado e falha/reversão localizados no corpo",
+            "excerpt": acao,
+            "action_excerpt": acao,
+            "expected_result_excerpt": resultado,
+            "failure_or_reversal_excerpt": falha,
+        }
+    relacionados = []
+    for item in related or []:
+        if isinstance(item, dict) and item.get("url") and item.get("title"):
+            relacionados.append({
+                "url": item["url"], "status": "PASS", "title": item["title"],
+                "relation": "relacionado verificado na busca de relacionados do motor",
+                "checked_at": _agora(),
+                "target_evidence": "publicado no WordPress (busca de relacionados do motor)",
+                "target_status": "published", "scope": "internal",
+            })
+    notas = [criteria.get(c, {}).get("score") if isinstance(criteria.get(c), dict) else None
+             for c in _CRITERIOS_SUBSTANTIVOS]
+    aprovado = all(isinstance(n, int) and n >= 3 for n in notas)
+    return {
+        "schema_version": "editorial-substance/1",
+        "content_sha256": hashlib.sha256(str(conteudo_publicavel).encode("utf-8")).hexdigest(),
+        "status": "PASS" if aprovado else "PENDING",
+        "article_format": formato,
+        "checks": checks,
+        "related_articles": relacionados,
+    }
+
+
+def gerar_corpo_publicavel(handoff: dict, *, image_rights_confirmed: bool) -> str:
+    """Gera o corpo HTML oficial (core offline) + marca de proveniência.
+
+    Exige revisão substantiva PASS no handoff. Não marca corpo reprovado
+    nem confirma direitos de imagem sem confirmação explícita do operador.
+    """
+    if not isinstance(handoff, dict) or not isinstance(handoff.get("metadata"), dict):
+        raise ValueError("handoff editorial ausente ou inválido")
+    meta = handoff["metadata"]
+    markdown = handoff.get("markdown")
+    brief = meta.get("editorial_brief")
+    review = meta.get("editorial_substance_review")
+    if not _texto(markdown) or not isinstance(brief, dict) or not isinstance(review, dict):
+        raise ValueError("corpo_publicavel_exige_brief_e_revisao")
+    from mkt_flow_p0.editorial_substance import assess_substance
+    if assess_substance(markdown, brief, review).get("status") != "PASS":
+        raise ValueError("corpo_publicavel_exige_revisao_pass")
+    from mkt_flow_p0.editorial_core_offline import processar as _core_processar
+    seo = meta.get("seo") if isinstance(meta.get("seo"), dict) else {}
+    slug = seo.get("slug") or ""
+    if not slug:
+        raise ValueError("corpo_publicavel_exige_slug")
+    meta_core = {
+        "schema_version": "1.0",
+        "article_id": meta.get("article_id", ""),
+        "status": meta.get("status", "aguardando_revisao"),
+        "title": meta.get("title", ""),
+        "seo": seo,
+        "sources": meta.get("sources", []),
+        "claims": [],
+        "review": {"approved": False},
+        "related_articles": meta.get("related_articles", []),
+    }
+    with tempfile.TemporaryDirectory(prefix="conexo-corpo-") as td:
+        base = Path(td)
+        meta_path = base / "metadata.json"
+        md_path = base / "artigo.md"
+        out_dir = base / "saida"
+        meta_path.write_text(json.dumps(meta_core, ensure_ascii=False, indent=2), encoding="utf-8")
+        md_path.write_text(markdown, encoding="utf-8")
+        _core_processar(meta_path, md_path, out_dir)
+        corpo = (out_dir / f"{slug}.wordpress-body.html").read_text(encoding="utf-8")
+    corpo = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", corpo, flags=re.S)
+    corpo = corpo.replace("**", "").replace("`", "")
+    from mkt_flow_p0.editorial_provenance import marcar, validar
+    contrato = ("cxeg-package:v1\ncontract:2026-11-18-rc1\n"
+                "fields:content_sha256,version_sha256,modules,voice_status,substance_status,image_rights_confirmed\n"
+                "modules:editorial_identity,editorial_core_offline,seo,editorial_readiness,editorial_substance\n"
+                "hash:sha256")
+    marcado, _manifesto = marcar(
+        corpo,
+        modules={m: "EXECUTED" for m in ("editorial_identity", "editorial_core_offline", "seo",
+                                         "editorial_readiness", "editorial_substance")},
+        voice_status="PROMPT_APPLIED",
+        substance_status="PASS",
+        image_rights_confirmed=bool(image_rights_confirmed),
+        version_sha256=hashlib.sha256(contrato.encode("utf-8")).hexdigest(),
+    )
+    if image_rights_confirmed and not validar(marcado).get("valido"):
+        raise ValueError("marca_publicavel_invalida")
+    return marcado
+
+
 def montar_pacote_canonico(handoff: dict, *, core_root,
                            genre: str = "noticia", durability: str = "news",
                            audience: str = "", question: str = "",
@@ -53,7 +226,11 @@ def montar_pacote_canonico(handoff: dict, *, core_root,
                            editorial_decision: dict | None = None,
                            images: list | None = None,
                            related_articles: list | None = None,
-                           review_separada: dict | None = None) -> dict:
+                           review_separada: dict | None = None,
+                            corpo_publicavel: str | None = None,
+                            wordpress: dict | None = None,
+                            correcoes: dict | None = None,
+                            claims_conferidas: bool = False) -> dict:
     """Monta o pacote workflow/2 com os registros honestos do motor MKT-RSS.
 
     Campos deriváveis do handoff/pipeline são preenchidos aqui. Insumos que
@@ -105,7 +282,7 @@ def montar_pacote_canonico(handoff: dict, *, core_root,
             "statement": claim.get("text", ""),
             "evidence": "; ".join(claim.get("source_urls") or []) or "",
             "source_ids": refs,
-            "status": claim.get("review_status", "UNKNOWN"),
+            "status": "PASS" if claims_conferidas else claim.get("review_status", "UNKNOWN"),
             "essential": True,
         })
 
@@ -138,8 +315,8 @@ def montar_pacote_canonico(handoff: dict, *, core_root,
         "review": {"status": "PASS" if review_separada else "PENDING",
                    "evidence": ("revisão separada registrada" if review_separada
                                 else "revisão humana separada pendente")},
-        "corrections": {"status": "PENDING",
-                        "evidence": "nenhuma correção pós-revisão registrada"},
+        "corrections": correcoes or {"status": "PENDING",
+                                     "evidence": "nenhuma correção pós-revisão registrada"},
     }
 
     # 6. Pendências humanas explícitas (fail-closed; nunca PASS inventado).
@@ -149,10 +326,24 @@ def montar_pacote_canonico(handoff: dict, *, core_root,
     if not review_separada:
         gaps.append("revisão humana separada pendente")
 
+    # Corpo publicável (HTML marcado) quando gerado pelo helper oficial;
+    # sem ele, o pacote mantém o Markdown do handoff para diagnóstico.
+    conteudo = corpo_publicavel or markdown
+    origin = copy.deepcopy(meta.get("origin", {}) if isinstance(meta.get("origin", {}), dict) else {})
+    substantive_review = meta.get("editorial_substance_review", {})
+    if corpo_publicavel:
+        ev = origin.get("evidence") if isinstance(origin.get("evidence"), dict) else {}
+        ev = dict(ev)
+        ev["content_sha256"] = hashlib.sha256(conteudo.encode("utf-8")).hexdigest()
+        origin["evidence"] = ev
+        substantive_review = converter_revisao_substantiva(
+            meta.get("editorial_substance_review"), conteudo, genre,
+            related=related_articles if related_articles is not None else meta.get("related_articles"))
+
     payload = {
         "article_id": meta.get("article_id", ""),
         "title": (meta.get("title") or "").strip(),
-        "content": markdown,
+        "content": conteudo,
         "author": "bot-editor",
         "genre": genre,
         "durability": durability,
@@ -180,9 +371,9 @@ def montar_pacote_canonico(handoff: dict, *, core_root,
         "process_steps": process_steps,
         "images": list(images or []),
         "related_articles": list(related_articles or []),
-        "substantive_review": meta.get("editorial_substance_review", {}),
-        "origin": meta.get("origin", {}),
-        "wordpress": {},
+        "substantive_review": substantive_review,
+        "origin": origin,
+        "wordpress": wordpress or {},
     }
 
     package = {

@@ -19,6 +19,18 @@ RUBRIC = {
     "brazil_context": "Em tema global, há implicação brasileira sustentada por fonte, tema semelhante já coberto no Brasil ou prognóstico sobre o Brasil; sem material, o recorte global é justificado. Nunca inventa contexto local.",
 }
 
+_GUIA_PADRAO = re.compile(
+    r"como (usar|fazer|transformar|instalar|configurar|ativar|conectar)|passo a passo|\btutorial\b|guia (de|completo|pratico|prático)")
+
+
+def sugerir_genero(titulo_resumo: str) -> str:
+    """Sugere 'guia' quando título/resumo promete procedimento executável.
+
+    Conservador: sem sinal explícito de tutorial, mantém 'noticia'. A
+    sugestão nunca substitui um gênero declarado válido na pauta/briefing.
+    """
+    return "guia" if _GUIA_PADRAO.search(str(titulo_resumo or "").casefold()) else "noticia"
+
 
 def content_hash(markdown):
     return hashlib.sha256(markdown.encode("utf-8")).hexdigest()

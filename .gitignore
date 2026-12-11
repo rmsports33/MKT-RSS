@@ -25,6 +25,7 @@ whois_report.*
 MKTFLOW/temp/
 MKTFLOW/venv/
 MKTFLOW/output/
+output/piloto_9960/
 MKTFLOW/site/.vercel
 MKTFLOW/site/node_modules
 
