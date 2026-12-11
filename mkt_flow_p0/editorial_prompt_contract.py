@@ -5,6 +5,15 @@ Call immediately before the actual model request. Never infer missing facts.
 """
 from mkt_flow_p0.editorial_substance import normalize_brief, writing_instruction
 
+REGRAS_PERMANENTES = (
+    "Regras permanentes ConexoTech: "
+    "1) Nunca cite nome proprio de vendedor ou de loja vendedora de marketplace; "
+    "refira-se genericamente a vendedor ou omita a referencia. "
+    "2) Oferta/link de afiliado: apresente em retangulo (bloco com borda) com a imagem "
+    "do produto ao lado do link de afiliado dentro de retangulo clicavel (botao), "
+    "sempre com disclosure de comissao visivel; nunca link solto em lista de bullets."
+)
+
 
 def prepare_editorial_prompt(system_prompt, brief, *, genre, voice_variant="mda"):
     """Fail closed for missing/invalid briefing or mismatched genre."""
@@ -13,7 +22,8 @@ def prepare_editorial_prompt(system_prompt, brief, *, genre, voice_variant="mda"
     normalized = normalize_brief(brief)
     if normalized["genre"] != genre:
         raise ValueError("gênero do briefing diverge do artigo")
-    return system_prompt + "\n" + writing_instruction(normalized, voice_variant=voice_variant)
+    return (system_prompt + "\n" + writing_instruction(normalized, voice_variant=voice_variant)
+            + "\n" + REGRAS_PERMANENTES)
 
 
 def prepare_editorial_request(system_prompt, user_payload, brief, *, genre,
