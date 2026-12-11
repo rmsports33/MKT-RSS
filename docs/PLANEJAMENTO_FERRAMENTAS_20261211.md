@@ -58,6 +58,14 @@ latência, erro) num painel, em vez de caçar em log de texto.
   callback opcional por env (`LANGFUSE_*`); sem env, zero mudança.
 - **Pronto quando:** uma pauta inteira for rastreável ponta a ponta
   (planejamento, reescritas, revisão) com custo somado.
+- **Executado em 11/12/2026:** compose enxuto em `infra/langfuse/`
+  (web loopback `127.0.0.1:3100`, segredos só no `.env` local ignorado);
+  saúde `200` na v4.97.0; instrumentação opcional em
+  `provider_budget._registrar_langfuse` (só contagens, sem conteúdo bruto,
+  nunca quebra a geração) com SDK v5 (`start_observation`) — observação
+  `chamar_json` confirmada via API. Ajustes que o ambiente exigiu:
+  `DATABASE_URL` com a senha do Postgres, cluster ClickHouse desligado e
+  e-mail inicial com domínio válido.
 
 ## Fase 4 — C2PA (provar origem de imagem) · teto: 2 dias, futuro
 
@@ -72,6 +80,15 @@ latência, erro) num painel, em vez de caçar em log de texto.
   haver ecossistema/verificação madura no WordPress.
 - **Pronto quando:** o manifesto for gerado, verificado por ferramenta
   independente e arquivado com a mídia. Sem isso, não prometer nada ao leitor.
+- **Piloto executado em 11/12/2026:** `tools/c2pa_piloto.py` assina uma cópia
+  da capa do 9960 com `c2patool` v0.27.23 (binário oficial, tag
+  `c2patool-v0.27.23-x86_64-pc-windows-msvc.zip`). Com o par de amostra
+  oficial, a assinatura do claim é **válida** (cadeia não confiável, como
+  esperado em credenciais de teste) e hashes dados conferem. Limitação
+  aberta e registrada: cadeia própria autoassinada (raiz+folha EC P-256,
+  perfis espelhados da amostra) produz `claimSignature.mismatch` no
+  verifier — investigação futura antes de qualquer uso com identidade
+  própria. Artefatos em `output/c2pa_piloto/` (fora do Git).
 
 ## Fora de escopo agora (reavaliar só com dor medida)
 
