@@ -63,7 +63,7 @@ def test_import_trace_is_metadata_only_and_does_not_claim_ai_generation():
 
 
 def test_unverified_check_does_not_become_trace_pass():
-    p=packet(); p['payload']['checks']['fontes']['estado']='PENDENTE'
+    p=packet(); p['payload']['checks']['revisao_substantiva']['estado']='PENDENTE'
     with pytest.raises(BrokerBlocked,match='OWNER_CHECK_MISSING'): owner_trace(p)
 
 
