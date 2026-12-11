@@ -254,7 +254,7 @@ def _linhas_modelo(post_texto: str) -> set:
             modelo.add(i)
         elif s == CTA_SEM_LINK:
             modelo.add(i)
-        elif s.startswith("Leia o review completo:"):
+        elif s.startswith("Leia o review completo:") or s.startswith("Leia a matéria completa:"):
             modelo.add(i)
         elif s.startswith("Nota editorial:") and s.endswith("/10."):
             modelo.add(i)
@@ -498,7 +498,9 @@ def gerar_post(artigo: dict, rede: str, resumo: list, fatos: list,
         )
     linhas.append(LINHA_METODO)
     if spec["link_no_corpo"]:
-        linhas.append(f"Leia o review completo: {artigo['url']}")
+        genero = (artigo.get("genero") or "review").strip().lower()
+        cta = "Leia o review completo" if genero == "review" else "Leia a matéria completa"
+        linhas.append(f"{cta}: {artigo['url']}")
     else:
         linhas.append(CTA_SEM_LINK)
     todas_tags = list(dict.fromkeys(tags + ["ConexoTech"]))  # sem hashtag duplicada
