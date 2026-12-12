@@ -61,6 +61,56 @@ def test_searxng_http_fora_de_loopback_e_rejeitado():
     assert chamadas == []
 
 
+class _GetterSobDemanda:
+    """Falha ate o autostart ligar a flag; depois responde saude e busca."""
+
+    def __init__(self):
+        self.ligado = False
+        self.chamadas = []
+
+    def __call__(self, url, params=None, timeout=None):
+        self.chamadas.append(url)
+        if not self.ligado:
+            raise ConnectionError("down")
+        if url.endswith("/search"):
+            return _Resp({"results": [
+                {"title": "DroidCam: celular como webcam no PC",
+                 "url": "https://droidcam.app/",
+                 "content": "DroidCam transforma o celular em webcam por Wi-Fi local ou USB para chamadas e OBS."}]})
+        return _Resp({})
+
+
+def test_autostart_sobe_searxng_parado_quando_necessario():
+    getter = _GetterSobDemanda()
+
+    def ligar(base_url, getter_inner):
+        getter.ligado = True
+        return True
+
+    p = descobrir_fontes_candidatas(
+        TITULO, ORIGINAL, feed_urls={}, fetcher=lambda *a, **k: {"itens": []},
+        searxng_url="http://127.0.0.1:8888", searxng_getter=getter,
+        searxng_autostart=ligar)
+    assert len(p["sources"]) == 1
+    assert p["sources"][0]["url"] == "https://droidcam.app/"
+
+
+def test_sem_autostart_nao_tenta_subir():
+    getter = _GetterSobDemanda()
+    ligou = []
+
+    def ligar(base_url, getter_inner):
+        ligou.append(True)
+        return True
+
+    p = descobrir_fontes_candidatas(
+        TITULO, ORIGINAL, feed_urls={}, fetcher=lambda *a, **k: {"itens": []},
+        searxng_url="http://127.0.0.1:8888", searxng_getter=getter,
+        searxng_autostart=False)
+    assert p == {"sources": []}
+    assert ligou == []
+
+
 def test_sem_searxng_preserva_comportamento_rss():
     p = descobrir_fontes_candidatas(
         TITULO, ORIGINAL, feed_urls={}, fetcher=lambda *a, **k: {"itens": []},
