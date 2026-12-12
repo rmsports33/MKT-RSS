@@ -154,14 +154,16 @@ def gerar_bloco(*, titulo: str, briefing: dict, limits: str,
     if erro:
         return {"status": "BLOQUEADO", "erro": erro, "prompt_sha256": prompt_sha}
     modelo = modelo_disponivel(client, _modelo())
-    chamada = chamar_json(client, model=modelo, messages=[
+    messages = [
         {"role": "system", "content": (
             "Voce gera um unico bloco editorial de indicacao afiliada. "
             "Nao altera fatos nem inventa preco. Usa somente o link curto "
             "fornecido, sem inventar ou alterar o token."
         )},
         {"role": "user", "content": prompt},
-    ], temperature=0.2, max_tokens=600, timeout=60, budget=BUDGET)
+    ]
+    chamada = chamar_json(client, model=modelo, messages=messages,
+                          temperature=0.2, max_tokens=600, timeout=60, budget=BUDGET)
     if "erro" in chamada:
         return {"status": "BLOQUEADO", "erro": chamada["erro"],
                 "error_code": chamada.get("error_code"), "prompt_sha256": prompt_sha}
@@ -181,6 +183,38 @@ def gerar_bloco(*, titulo: str, briefing: dict, limits: str,
                 if isinstance(texto, str) else
                 {"valido": False, "erros": ["texto_ausente"],
                  "link_modo": "curto_real_fornecido" if link else "placeholder_pendente"})
+    if not checagem["valido"]:
+        # Uma unica reparacao no mesmo orcamento: o provedor as vezes omite
+        # o marcador ou inclui preco; corrigir apontando os erros, sem token.
+        try:
+            reparo = chamar_json(
+                client, model=modelo,
+                messages=messages + [
+                    {"role": "assistant", "content": (corpo or "")[:12000]},
+                    {"role": "user", "content": (
+                        "A resposta anterior falhou na validacao do bloco (erros: " +
+                        ", ".join(checagem["erros"]) + "). Reescreva SOMENTE o JSON "
+                        "completo corrigindo: titulo exato, disclosure visivel, sem "
+                        "preco/HTML/outras URLs" +
+                        ("; marcador " + LINK_MARKER + " exatamente uma vez como "
+                         "destino de link Markdown, sem digitar dominio nem token."
+                         if link else
+                         "; placeholder [LINK AFILIADO: loja — produto] presente.") +
+                        " Sem texto fora do JSON.")},
+                ], temperature=0, max_tokens=600, timeout=60, budget=BUDGET)
+            if "response" in reparo:
+                corpo_r = reparo["response"].choices[0].message.content
+                dados_r = json.loads(re.sub(r"^```(?:json)?|```$", "",
+                                            (corpo_r or "").strip(), flags=re.M))
+                texto_r = dados_r.get("texto_markdown") if isinstance(dados_r, dict) else None
+                if link and isinstance(texto_r, str):
+                    texto_r = texto_r.replace(LINK_MARKER, link)
+                if isinstance(texto_r, str):
+                    checagem_r = validar_bloco(texto_r, link_afiliado_curto=link)
+                    if checagem_r["valido"]:
+                        texto, checagem = texto_r, checagem_r
+        except Exception:
+            pass
     if not checagem["valido"]:
         return {"status": "BLOQUEADO", "erro": "VALIDACAO_FALHOU",
                 "erros": checagem["erros"], "prompt_sha256": prompt_sha, "modelo": modelo}

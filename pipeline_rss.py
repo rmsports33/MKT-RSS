@@ -309,8 +309,14 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
         if "erro" in rw:
             from mkt_flow_p0.editorial_trace import make_trace
             trace = make_trace(url_fonte, "", error=rw["erro"])
-            return {"acao": "falha", "motivo": rw["erro"], "url": url_fonte,
-                    "editorial_trace": trace}
+            falha = {"acao": "falha", "motivo": rw["erro"], "url": url_fonte,
+                     "editorial_trace": trace}
+            bloco_falha = rw.get("bloco_afiliado") if isinstance(rw.get("bloco_afiliado"), dict) else None
+            if bloco_falha:
+                falha["bloco_afiliado"] = {k: bloco_falha.get(k) for k in (
+                    "status", "erro", "error_code", "erros", "modelo",
+                    "prompt_sha256", "validacao", "link_modo", "link_host")}
+            return falha
         texto_final = adicionar_atribuicao(rw["texto_markdown"], item.get("fonte", ""), url_fonte)
         # Interligacao editorial padrao: apenas posts realmente publicados, nunca rascunhos.
         # Falha de rede = nenhum link, nao URLs inventadas nem bloqueio da geracao.

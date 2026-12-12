@@ -163,6 +163,46 @@ def test_gerar_bloco_substitui_marcador_pelo_link_verificado(monkeypatch):
     assert "__LINK_AFILIADO_CURTO__" not in r["texto_markdown"]
 
 
+def test_gerar_bloco_repara_uma_vez_quando_provedor_falha(monkeypatch):
+    import json
+    from types import SimpleNamespace
+    import mkt_flow_p0.affiliate_block as A
+    import mkt_flow_p0.provider_budget as PB
+    import mkt_flow_p0.rewriter as R
+
+    def _resp(texto):
+        return {"response": SimpleNamespace(choices=[SimpleNamespace(
+            message=SimpleNamespace(content=json.dumps(
+                {"titulo_secao": "Onde comprar", "texto_markdown": texto})))])}
+
+    chamadas = {"n": 0}
+
+    def _chamar(client, **kw):
+        chamadas["n"] += 1
+        if chamadas["n"] == 1:
+            return _resp("## Onde comprar\n\nSem link aqui.\n\n"
+                         "A ConexoTech pode receber comissão.\n")
+        return _resp("## Onde comprar\n\n[Ver oferta na Shopee](__LINK_AFILIADO_CURTO__)\n\n"
+                     "A ConexoTech pode receber comissão se você comprar por este link.\n")
+
+    monkeypatch.setattr(R, "_get_client", lambda: (object(), ""))
+    monkeypatch.setattr(PB, "modelo_disponivel", lambda client, pref=None: "fake/modelo")
+    monkeypatch.setattr(PB, "chamar_json", _chamar)
+    brief = {
+        "genre": "noticia",
+        "reader": "Leitores que precisam interpretar documentação técnica disponível.",
+        "need": "Identificar consequências e limites dos fatos fornecidos nas fontes.",
+        "angle": "Distinguir informação documentada de hipótese ainda não demonstrada.",
+        "contribution": "Explicar critérios práticos sustentados pelos documentos fornecidos.",
+        "limits": "Não inventar testes próprios, preços, medições ou experiências de uso.",
+    }
+    r = A.gerar_bloco(titulo="Titulo", briefing=brief, limits=brief["limits"],
+                      link_afiliado_curto=LINK_CURTO)
+    assert r["status"] == "PASS"
+    assert chamadas["n"] == 2
+    assert LINK_CURTO in r["texto_markdown"]
+
+
 def test_flag_e_opcional_e_desligada_por_padrao():
     import inspect
     import mkt_flow_p0.rewriter as R
