@@ -26,7 +26,12 @@ No `.env` local (não versionado):
 
 ```
 CONEXO_SEARXNG_URL=http://127.0.0.1:8888
+CONEXO_SEARXNG_AUTOSTART=1
 ```
+
+Com o autostart ligado, o motor **sobe o container sob demanda** quando
+precisa buscar e ele está parado (não precisa deixar sempre no ar). Sem a
+variável, vale o comportamento anterior (só responde se já estiver no ar).
 
 Sem essa variável, `descobrir_fontes_candidatas` mantém o comportamento
 anterior (somente feeds RSS). Com ela, até `limite` candidatos da web são

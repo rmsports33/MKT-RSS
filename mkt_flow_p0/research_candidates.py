@@ -47,12 +47,48 @@ def _url_https_valida(url):
         return False
 
 
+def _searxng_disponivel(getter, base) -> bool:
+    for caminho in ("/healthz", "/"):
+        try:
+            resp = getter(base + caminho, timeout=2)
+            if getattr(resp, "status_code", 200) == 200:
+                return True
+        except Exception:
+            continue
+    return False
+
+
+def _subir_searxng_local(base, getter) -> bool:
+    """Sobe o container local via compose do repo e aguarda a saúde."""
+    import subprocess
+    from pathlib import Path
+
+    compose = Path(__file__).resolve().parents[1] / "infra" / "searxng" / "docker-compose.yml"
+    if not compose.exists():
+        return False
+    try:
+        r = subprocess.run(["docker", "compose", "-f", str(compose), "up", "-d"],
+                           capture_output=True, text=True, timeout=180)
+    except Exception:
+        return False
+    if r.returncode != 0:
+        return False
+    import time as _time
+    for _ in range(6):
+        if _searxng_disponivel(getter, base):
+            return True
+        _time.sleep(5)
+    return False
+
+
 def _candidatos_searxng(titulo, url_original, limite, seen_hosts, *,
-                        base_url=None, http_get=None):
+                        base_url=None, http_get=None, autostart=None):
     """Candidatos via SearXNG local (Fase 2): descoberta, nunca aprovação.
 
     Só roda com CONEXO_SEARXNG_URL configurada; http só em loopback.
-    Qualquer falha retorna [] e preserva o caminho RSS existente.
+    Sob demanda: com CONEXO_SEARXNG_AUTOSTART=1 (ou autostart injetado),
+    se o servidor estiver parado ele é subido via compose do repo e a
+    busca é refeita; qualquer falha retorna [] e preserva o caminho RSS.
     """
     base = (base_url if base_url is not None
             else os.getenv("CONEXO_SEARXNG_URL", "") or "").rstrip("/")
@@ -70,6 +106,17 @@ def _candidatos_searxng(titulo, url_original, limite, seen_hosts, *,
     if getter is None:
         import requests as _rq
         getter = _rq.get
+    ligar = autostart
+    if ligar is None:
+        ligar = os.getenv("CONEXO_SEARXNG_AUTOSTART", "") == "1"
+    if ligar:
+        if not _searxng_disponivel(getter, base):
+            try:
+                subiu = ligar(base, getter) if callable(ligar) else _subir_searxng_local(base, getter)
+            except Exception:
+                subiu = False
+            if not subiu:
+                return []
     try:
         resp = getter(base + "/search",
                       params={"q": titulo, "format": "json", "pageno": "1"},
@@ -113,7 +160,8 @@ def _candidatos_searxng(titulo, url_original, limite, seen_hosts, *,
 
 def descobrir_fontes_candidatas(titulo, url_original, *, fonte_original="",
                                feed_urls=None, fetcher=None, max_feeds=3,
-                               limite=2, searxng_url=None, searxng_getter=None):
+                               limite=2, searxng_url=None, searxng_getter=None,
+                               searxng_autostart=None):
     """Select up to two independently sourced candidate excerpts by title.
 
     Structural overlap is only a discovery heuristic. Human verification must
@@ -172,7 +220,8 @@ def descobrir_fontes_candidatas(titulo, url_original, *, fonte_original="",
         try:
             selections.extend(_candidatos_searxng(
                 titulo, url_original, limite - len(selections), seen_sites,
-                base_url=searxng_url, http_get=searxng_getter))
+                base_url=searxng_url, http_get=searxng_getter,
+                autostart=searxng_autostart))
         except Exception:
             pass  # SearXNG é complemento opcional; nunca derruba o caminho RSS
     return {"sources": selections}
