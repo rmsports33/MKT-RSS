@@ -586,6 +586,50 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
                 core_root=core_root, actor_id=actor_id,
                 origin_kind=origin_kind,
             )
+        # Gate editorial canonico: o transporte assinado do nucleo avalia o
+        # pacote (workflow/2). Sem apuracao/imagens/revisao humanas o pacote
+        # nasce stage="research" com gaps explicitos e a escrita e BLOQUEADA
+        # (fail-closed) — o pacote e salvo em disco para o editor completar.
+        gate_editorial = None
+        _motivo_staged = str(staged.get("motivo") or staged.get("reason") or "")
+        if (core_root and isinstance(staged, dict)
+                and _motivo_staged.startswith("transporte_editorial:")):
+            try:
+                from mkt_flow_p0.pacote_canonico_rss import (
+                    montar_pacote_canonico, diagnosticar_pacote)
+                pacote_canonico = montar_pacote_canonico(
+                    handoff, core_root=core_root,
+                    genre=item.get("genero", "noticia"))
+                gate_editorial = diagnosticar_pacote(pacote_canonico, core_root)
+                saida_dir = Path(__file__).parent / "output" / "handoffs"
+                saida_dir.mkdir(parents=True, exist_ok=True)
+                nome = (pacote_canonico["payload"].get("article_id", "rss")
+                        + "-" + pacote_canonico["version_sha256"][:12] + ".json")
+                destino = saida_dir / nome
+                destino.write_text(json.dumps(pacote_canonico, ensure_ascii=False,
+                                              indent=2), encoding="utf-8")
+                gate_editorial["pacote_salvo"] = str(destino)
+                logger.warning("Gate editorial bloqueou staging; pacote canonico "
+                               "salvo para o editor: %s", destino)
+                staged = {**staged,
+                          "gate_editorial": gate_editorial,
+                          "acao": "bloqueado"}
+            except (ValueError, OSError) as exc_gate:
+                logger.warning("Pacote canonico nao montado: %s", exc_gate)
+        if gate_editorial is not None and staged.get("acao") == "bloqueado":
+            return {**staged,
+                    "editorial_provenance": {
+                        "origin_kind": origin_kind,
+                        "producer": "mkt_rss",
+                        "version_sha256": handoff.get("version_sha256"),
+                        "content_sha256": hashlib.sha256(html.encode("utf-8")).hexdigest(),
+                    },
+                    "editorial_trace": trace,
+                    "qualidade_editorial": qualidade_editorial,
+                    "editorial_handoff": handoff,
+                    "url": url_fonte,
+                    "verificacao_factual": verificacao_factual,
+                    "escreveu": False}
         # Vínculo auxiliar somente após readback positivo pelo adaptador WP.
         # Não tenta criar pauta nem permite publicação. Falha é auditável,
         # sem alterar recibo WordPress já confirmado.
@@ -972,6 +1016,13 @@ def main():
         print(json.dumps({"erro": f"fonte desconhecida: {args.fonte}. Opções: {sorted(FEEDS_PADRAO)}"}))
         sys.exit(2)
     total = {"publicado_rascunho": 0, "pacote_editorial_criado": 0, "bloqueado": 0, "falha": 0, "feed_error": 0, "dry_run_ok": 0}
+    # Artigos de oferta/listas longas truncam com o default (2500); o env
+    # sobe o teto ate 8000 sem mudar o comportamento padrao.
+    try:
+        max_tokens_reescrita = int(os.getenv("CONEXO_RSS_MAX_TOKENS_REESCRITA", "") or 2500)
+    except ValueError:
+        max_tokens_reescrita = 2500
+    max_tokens_reescrita = max(500, min(8000, max_tokens_reescrita))
     contexto_usado = False
     batch_image_used = set()
     batch_media_used = set()
@@ -1000,7 +1051,8 @@ def main():
                                media_rights_confirmed=args.confirm_media_rights,
                                image_batch_used=batch_image_used,
                                image_batch_media_used=batch_media_used,
-                               core_root=args.core_root, actor_id=args.actor_id)
+                               core_root=args.core_root, actor_id=args.actor_id,
+                               max_tokens_reescrita=max_tokens_reescrita)
             if r.get('escreveu') is True and args.featured_media_id is not None:
                 batch_media_used.add(args.featured_media_id)
             if args.handoff_dir and isinstance(r.get("editorial_handoff"), dict):
