@@ -127,6 +127,14 @@ def _candidatos_searxng(titulo, url_original, limite, seen_hosts, *,
     resultados = data.get("results") if isinstance(data, dict) else None
     if not isinstance(resultados, list):
         return []
+    try:  # heartbeat p/ o plugin do OpenCode saber que houve uso recente
+        from datetime import datetime, timezone
+        from pathlib import Path as _Path
+        _hb = _Path(__file__).resolve().parents[1] / "output" / ".searxng_last_use"
+        _hb.parent.mkdir(parents=True, exist_ok=True)
+        _hb.write_text(datetime.now(timezone.utc).isoformat(), encoding="utf-8")
+    except Exception:
+        pass
     source_host = (urlsplit(url_original or "").hostname or "").removeprefix("www.")
     terms = _tokens(titulo)
     vistos = set(seen_hosts)

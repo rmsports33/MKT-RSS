@@ -33,6 +33,12 @@ Com o autostart ligado, o motor **sobe o container sob demanda** quando
 precisa buscar e ele está parado (não precisa deixar sempre no ar). Sem a
 variável, vale o comportamento anterior (só responde se já estiver no ar).
 
+**Automação no OpenCode:** o plugin de projeto
+`.opencode/plugins/searxng-autostart.js` acorda Docker + SearXNG antes de
+comandos de pesquisa e **desliga após 15 min sem uso**
+(`SEARXNG_IDLE_STOP_MINUTES` ajusta). Ele carrega na próxima sessão do
+OpenCode neste repositório. Uso manual continua via bootstrap/compose.
+
 Sem essa variável, `descobrir_fontes_candidatas` mantém o comportamento
 anterior (somente feeds RSS). Com ela, até `limite` candidatos da web são
 somados aos de RSS, com o mesmo filtro de sobreposição de título e resumo

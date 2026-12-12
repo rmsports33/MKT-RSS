@@ -28,6 +28,7 @@ MKTFLOW/output/
 output/piloto_9960/
 output/c2pa_piloto/
 output/9962_regenerado/
+output/.searxng_last_use
 tools/promptfoo/resultados.json
 infra/searxng/settings.yml
 infra/langfuse/.env
