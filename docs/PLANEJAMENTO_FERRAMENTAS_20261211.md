@@ -110,3 +110,26 @@ latência, erro) num painel, em vez de caçar em log de texto.
 
 Total máximo: ~5 dias de trabalho, sempre com o motor atual funcionando.
 Cada fase só abre a próxima se a anterior tiver ganho medido.
+
+## Saúde do projeto — recomendações (12/12/2026)
+
+1. **Branches vivas curtas:** fundir `fix/windows-portabilidade-20261207`
+   na master quando o lote estiver estável (evita divergência grande e
+   conflitos com sessões paralelas). Mesma disciplina no repo do site:
+   uma branch por frente, merge ao concluir.
+2. **Um escritor por artigo/versão:** artefatos em `output/` são locais
+   por padrão (ignorados no Git); relatório que deve persistir entra
+   como arquivo nomeado por decisão, não por acidente.
+3. **Conjunto dourado vivo:** ao publicar artigo novo, adicionar o caso
+   ao Promptfoo na mesma semana (o 10003 entra na próxima rodada).
+4. **Backup dos volumes do Langfuse** já feito em 12/12/2026
+   (`~/.local/share/conexo/backups/langfuse-20261212/`, ~118 MB);
+   repetir mensalmente ou antes de trocar de máquina. Segredos locais
+   (`.env`, `settings.yml`, chaves C2PA) ficam fora do Git por desenho —
+   guardar a lista do que existe num cofre de senhas.
+5. **C2PA:** confiança pública só com certificado de CA reconhecida
+   (custo/decisão futura). Até lá, piloto com assinatura válida e cadeia
+   não confiável — nunca apresentar como selo verificado ao leitor.
+6. **Anti-perfeccionismo:** orçamento por artigo (tentativas, tokens,
+   tempo) já registrado no desenvolvimento do pacote; defeito novo vira
+   caso no conjunto dourado, não loop infinito de correção.
