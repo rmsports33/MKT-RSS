@@ -74,9 +74,14 @@ def main() -> int:
         return 3
 
     if not args.dry_run:
+        if estado == "BLOQUEADA":
+            fila_pautas.mudar_estado(_id, "DESCOBERTA", "nova tentativa de automacao afiliado")
+            estado = "DESCOBERTA"
         if estado == "DESCOBERTA":
             fila_pautas.mudar_estado(_id, "SELECIONADA", "automacao afiliado")
-        fila_pautas.mudar_estado(_id, "EM_PRODUCAO", "automacao afiliado")
+            estado = "SELECIONADA"
+        if estado != "EM_PRODUCAO":
+            fila_pautas.mudar_estado(_id, "EM_PRODUCAO", "automacao afiliado")
 
     item = {"link": url, "titulo": titulo, "fonte": fonte or "fila", "resumo": ""}
     resultado = P.processar_item(
