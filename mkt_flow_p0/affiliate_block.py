@@ -21,6 +21,7 @@ from urllib.parse import urlsplit
 
 
 TITULO_SECAO = "Onde comprar"
+LINK_MARKER = "__LINK_AFILIADO_CURTO__"
 # Apenas dominios curtos de programas oficiais ja homologados/configurados.
 # Ampliar exige credencial do programa e registro explicito aqui.
 HOSTS_CURTOS_AFILIADO = frozenset({"s.shopee.com.br"})
@@ -57,10 +58,10 @@ def montar_prompt_bloco(*, titulo: str, briefing: dict, limits: str,
     link = (link_afiliado_curto or "").strip()
     if link:
         regra_link = (
-            "2. Use exatamente UMA vez, como link Markdown, o link curto real "
-            "fornecido abaixo. Nunca invente, altere, encurte de novo ou "
-            "troque o token. Nao use placeholder.\n"
-            "Link curto real fornecido: " + link
+            "2. Escreva o link Markdown exatamente como "
+            "[Ver oferta na Shopee](" + LINK_MARKER + "), uma unica vez. "
+            "Nao escreva dominio nem token: o motor substitui o marcador "
+            "pelo link curto verificado. Nunca invente URL."
         )
     else:
         regra_link = (
@@ -174,6 +175,8 @@ def gerar_bloco(*, titulo: str, briefing: dict, limits: str,
                 "prompt_sha256": prompt_sha, "modelo": modelo}
 
     texto = dados.get("texto_markdown") if isinstance(dados, dict) else None
+    if link and isinstance(texto, str):
+        texto = texto.replace(LINK_MARKER, link)
     checagem = (validar_bloco(texto, link_afiliado_curto=link)
                 if isinstance(texto, str) else
                 {"valido": False, "erros": ["texto_ausente"],
