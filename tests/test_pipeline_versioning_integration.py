@@ -98,7 +98,8 @@ def test_pipeline_passa_db_path_para_atualizar_handoff_revisao(tmp_path):
 
     def fake_atualizar(handoff, markdown_final, *, related_articles=None,
                        featured_media_id=None, media_rights_confirmed=False,
-                       image_resource=None, db_path=None):
+                       affiliate_product_image=None, affiliate_offer=None,
+                       manufacturer_product_image=None, db_path=None):
         chamadas["atualizar_db_path"] = db_path
         return handoff
 
