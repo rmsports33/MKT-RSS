@@ -85,6 +85,20 @@ def pontuar(item: dict, canais_aprovados: tuple = (), bonus_pt: float = 0.0) -> 
     return round(nota, 2)
 
 
+def selecionar_aprovado(candidatos: list) -> dict:
+    """Critério do proprietário (11-14/12/2026), aplicado à ficha.
+
+    Prioriza vídeo-review em português; entre os em português, o de MAIOR
+    número de visualizações. Vídeo em outro idioma só quando não houver
+    opção em português. Curadoria humana continua aprovando o escolhido.
+    """
+    validos = [c for c in (candidatos or []) if isinstance(c, dict)]
+    if not validos:
+        return {}
+    em_pt = [c for c in validos if eh_pt(c.get("titulo", ""))]
+    return max(em_pt or validos, key=lambda c: int(c.get("views", 0) or 0))
+
+
 def _get_json(url: str, params: dict) -> dict:
     qs = urllib.parse.urlencode(params)
     req = urllib.request.Request(url + "?" + qs, headers={"User-Agent": "ConexoTech-VideoSuggester/1.0"})
@@ -136,10 +150,10 @@ def relatorio(modelo: str, key: str, canais: tuple = (), max_results: int = 10,
         c["flags"] = flags_clickbait(c["titulo"])
     cands.sort(key=lambda c: c["score"], reverse=True)
     ficha = {}
-    if cands:
-        top = cands[0]
-        ficha = {"youtube_id": top["youtube_id"], "youtube_titulo": top["titulo"],
-                 "youtube_canal": top["canal"]}
+    escolhido = selecionar_aprovado(cands)
+    if escolhido:
+        ficha = {"youtube_id": escolhido["youtube_id"], "youtube_titulo": escolhido["titulo"],
+                 "youtube_canal": escolhido["canal"]}
     return {"modelo": modelo, "candidatos": cands, "sugestao_ficha_top1": ficha}
 
 

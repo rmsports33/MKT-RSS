@@ -8,6 +8,7 @@ Formato espelha o sample publicado (artigo-a54-vs-redmi.html).
 import html
 import json
 import re
+import unicodedata
 from datetime import datetime, timezone
 
 ALUSOES_TESTE = [
@@ -307,18 +308,19 @@ def videoobject_jsonld(video: dict) -> str:
     if not _video_valido(video):
         return ""
     vid = str(video["youtube_id"])
-    titulo = str(video.get("titulo") or "Review em vídeo").strip()
-    desc = str(video.get("resumo") or titulo).strip()
-    campos = [f'"name": "{html.escape(titulo)}"',
-              f'"description": "{html.escape(desc)}"',
-              f'"thumbnailUrl": "https://i.ytimg.com/vi/{vid}/hqdefault.jpg"',
-              f'"embedUrl": "https://www.youtube-nocookie.com/embed/{vid}"']
+    dados = {
+        "@context": "https://schema.org",
+        "@type": "VideoObject",
+        "name": str(video.get("titulo") or "Review em vídeo").strip(),
+        "description": str(video.get("resumo") or video.get("titulo") or "Review em vídeo").strip(),
+        "thumbnailUrl": f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
+        "embedUrl": f"https://www.youtube-nocookie.com/embed/{vid}",
+    }
     if str(video.get("uploadDate") or "").strip():
-        campos.append(f'"uploadDate": "{html.escape(str(video["uploadDate"]).strip())}"')
+        dados["uploadDate"] = str(video["uploadDate"]).strip()
     if str(video.get("duracao_iso") or "").strip():
-        campos.append(f'"duration": "{html.escape(str(video["duracao_iso"]).strip())}"')
-    inner = ",\n".join(campos)
-    return f'<script type="application/ld+json">{{"@context": "https://schema.org", "@type": "VideoObject",\n{inner}}}</script>'
+        dados["duration"] = str(video["duracao_iso"]).strip()
+    return _json_ld(dados)
 
 
 def montar_tabela_specs(modelos: list) -> str:
@@ -369,6 +371,245 @@ def _preco_br(valor) -> str:
         return str(valor).strip()
 
 
+def _preco_numerico(valor) -> float:
+    """Preço em float para gráfico/schema; inválido -> None."""
+    texto = _preco_br(valor)
+    if not texto:
+        return None
+    try:
+        return float(texto.replace("R$", "").replace(".", "").replace(",", "."))
+    except ValueError:
+        return None
+
+
+def _chave_data(texto: str):
+    """Chave de ordenação para datas ISO ou DD/MM/AAAA; resto vai ao fim."""
+    valor = str(texto or "").strip().split("T")[0]
+    for formato in ("%d/%m/%Y", "%Y-%m-%d", "%Y/%m/%d"):
+        try:
+            return (0, datetime.strptime(valor, formato).isoformat())
+        except ValueError:
+            continue
+    return (1, valor)
+
+
+def _dados_grafico(price_history: dict) -> dict:
+    """Série numérica alinhada por data: {"labels": [...], "datasets": [...]}.
+
+    Corrige dois defeitos do gráfico anterior: o eixo usava só as datas do
+    PRIMEIRO modelo (dessincronizando os demais) e os valores iam crus — o
+    coletor entrega "R$ 5.999,00", que o Chart.js não trata como número.
+    A união das datas de todos os modelos vira o eixo; lacuna é None.
+    """
+    series, datas = {}, {}
+    for modelo, pontos in (price_history or {}).items():
+        serie = {}
+        for ponto in pontos or []:
+            if not isinstance(ponto, dict):
+                continue
+            preco = _preco_numerico(ponto.get("preco"))
+            data = str(ponto.get("data") or "").strip()
+            if preco is None or not data:
+                continue
+            serie[data] = preco
+            datas[data] = _chave_data(data)
+        if serie:
+            series[str(modelo)] = serie
+    if not series:
+        return {"labels": [], "datasets": []}
+    labels = sorted(datas, key=lambda d: datas[d])
+    return {
+        "labels": labels,
+        "datasets": [{"label": modelo, "data": [serie.get(d) for d in labels]}
+                     for modelo, serie in series.items()],
+    }
+
+
+def _json_ld(dados: dict) -> str:
+    """JSON-LD com escape seguro para dentro de <script>."""
+    texto = json.dumps(dados, ensure_ascii=False)
+    return ('<script type="application/ld+json">'
+            + texto.replace("<", "\\u003c") + "</script>")
+
+
+def _entidade_produto(modelo: dict, categoria: str, price_history: dict = None) -> dict:
+    """Product JSON-LD; Offer só com preço datado e fonte verificável.
+
+    Nunca inventa disponibilidade, validade ou imagem: o preço vem do ponto
+    mais recente do histórico e a URL, do marketplace que o originou.
+    """
+    nome = str(modelo.get("nome") or "")
+    entidade = {"@type": "Product", "name": nome, "category": categoria}
+    ponto = _pontos_de_preco(price_history, nome)
+    if ponto:
+        oferta = {"@type": "Offer", "price": ponto[0], "priceCurrency": "BRL"}
+        if str(ponto[2]).startswith("http"):
+            oferta["url"] = ponto[2]
+        entidade["offers"] = oferta
+    return entidade
+
+
+def _normalizar_texto(texto) -> str:
+    valor = unicodedata.normalize("NFKD", str(texto or "").casefold())
+    return "".join(c for c in valor if not unicodedata.combining(c))
+
+
+def _sumario(secoes_html: str) -> tuple:
+    """Dá id a cada <h2> e monta o sumário. Devolve (html, sumario_html)."""
+    itens = []
+    usados = {}
+
+    def _troca(match):
+        conteudo = match.group(1)
+        texto = re.sub(r"<[^>]+>", "", conteudo).strip()
+        base = re.sub(r"[^a-z0-9]+", "-", _normalizar_texto(texto)).strip("-") or "secao"
+        indice = usados.get(base, 0)
+        usados[base] = indice + 1
+        ident = base if indice == 0 else f"{base}-{indice + 1}"
+        itens.append((ident, texto))
+        return f'<h2 id="{ident}">{conteudo}</h2>'
+
+    com_ids = re.sub(r"<h2(?:\s[^>]*)?>(.*?)</h2>", _troca, secoes_html or "",
+                     flags=re.IGNORECASE | re.DOTALL)
+    if not itens:
+        return secoes_html, ""
+    lis = "".join(f'<li><a href="#{i}">{html.escape(t)}</a></li>' for i, t in itens)
+    return com_ids, (f'<nav class="toc" aria-label="Sumário">'
+                     f'<h2>Neste artigo</h2><ol>{lis}</ol></nav>')
+
+
+def _pontos_de_preco(price_history: dict, nome: str):
+    """Ponto mais recente de preço do produto: (valor numérico, data, fonte)."""
+    melhor, melhor_chave = None, None
+    for ponto in ((price_history or {}).get(nome) or []):
+        if not isinstance(ponto, dict):
+            continue
+        preco = _preco_numerico(ponto.get("preco"))
+        data = str(ponto.get("data") or "").strip()
+        if preco is None or not data:
+            continue
+        fonte = ""
+        for campo in ("fonte", "url", "link", "fonte_preco"):
+            valor = str(ponto.get(campo) or "").strip()
+            if valor.startswith("http"):
+                fonte = valor
+                break
+        chave = (_chave_data(data), bool(fonte))
+        if melhor_chave is None or chave > melhor_chave:
+            melhor, melhor_chave = (preco, data, fonte), chave
+    return melhor
+
+
+def _faq(modelos: list, price_history: dict = None, maximo: int = 6) -> list:
+    """Perguntas/respostas factuais da ficha. Nunca inventa o que não existe.
+
+    Só gera pergunta onde há resposta verificável: especificação com valores
+    DIVERGENTES entre modelos ou preço datado no histórico.
+    """
+    modelos = [m for m in (modelos or []) if isinstance(m, dict)]
+    perguntas = []
+    chaves = []
+    for modelo in modelos:
+        for chave in (modelo.get("specs") or {}):
+            if chave in META_SPEC_KEYS or chave.startswith("youtube_") or chave in chaves:
+                continue
+            chaves.append(chave)
+    for chave in chaves:
+        valores = {}
+        for modelo in modelos:
+            valor = (modelo.get("specs") or {}).get(chave)
+            texto = str(valor).strip() if valor is not None else ""
+            if not texto or texto == "—":
+                continue
+            valores.setdefault(texto, []).append(str(modelo.get("nome") or "").strip())
+        if len(valores) < 2:
+            continue
+        rotulo = LABEL_SPEC.get(chave, chave)
+        resposta = "; ".join(f"{', '.join(nomes)}: {valor}"
+                             for valor, nomes in valores.items())
+        perguntas.append((f"Qual a diferença em {rotulo.lower()} entre os modelos?", resposta))
+        if len(perguntas) >= maximo:
+            break
+    for modelo in modelos:
+        ponto = _pontos_de_preco(price_history, str(modelo.get("nome") or ""))
+        if not ponto:
+            continue
+        preco, data, fonte = ponto
+        texto = f"R$ {_preco_br(preco)}, capturado em {data}"
+        texto += f" na fonte {fonte}." if fonte else " (sem link de marketplace verificado)."
+        perguntas.append((f"Qual o preço do {modelo.get('nome')}?", texto))
+        if len(perguntas) >= maximo:
+            break
+    return perguntas[:maximo]
+
+
+def _faq_html(perguntas: list) -> str:
+    if not perguntas:
+        return ""
+    itens = "".join(
+        f"<details><summary>{html.escape(p)}</summary><p>{html.escape(r)}</p></details>"
+        for p, r in perguntas)
+    return f'<section id="faq"><h2>Perguntas frequentes</h2>{itens}</section>'
+
+
+def _faq_jsonld(perguntas: list) -> str:
+    if not perguntas:
+        return ""
+    return _json_ld({
+        "@context": "https://schema.org", "@type": "FAQPage",
+        "mainEntity": [{"@type": "Question", "name": p,
+                        "acceptedAnswer": {"@type": "Answer", "text": r}}
+                       for p, r in perguntas],
+    })
+
+
+def _figura_produto(modelo: dict) -> str:
+    """Imagem só com URL https, crédito e alt fornecidos pelo chamador.
+
+    Nunca usa og_image/fotos coletados automaticamente: direito de imagem
+    exige confirmação humana (hierarquia de fontes do AGENTS.md).
+    """
+    dado = modelo.get("imagem") if isinstance(modelo, dict) else None
+    if not isinstance(dado, dict):
+        return ""
+    url = str(dado.get("url") or "").strip()
+    credito = str(dado.get("credito") or "").strip()
+    if not url.startswith("https://") or not credito:
+        return ""
+    alt = str(dado.get("alt") or modelo.get("nome") or "").strip()
+    return (f'<figure class="produto-imagem">'
+            f'<img src="{html.escape(url, quote=True)}" alt="{html.escape(alt, quote=True)}" loading="lazy">'
+            f'<figcaption>{html.escape(credito)}</figcaption></figure>')
+
+
+def _galeria(modelos: list) -> str:
+    figuras = "".join(_figura_produto(m) for m in (modelos or []))
+    if not figuras:
+        return ""
+    return (f'<section id="imagens"><h2>Imagens dos produtos</h2>'
+            f'<div class="galeria">{figuras}</div></section>')
+
+
+def _revisar_secoes(conteudo: str, fontes: list) -> dict:
+    """Segunda passada determinística sobre o texto sanitizado.
+
+    Não reescreve e não aprova: aponta o que exige olho humano antes do Gate.
+    """
+    pendencias = []
+    secoes = len(re.findall(r"<h2\b", conteudo or "", re.IGNORECASE))
+    if secoes < 3:
+        pendencias.append(f"poucas seções ({secoes}): comparativo completo tem ao menos 3")
+    if not re.search(r'class="fonte-ref"', conteudo or ""):
+        pendencias.append("nenhuma citação de fonte sobreviveu à sanitização")
+    if re.search(r"\[fonte:", conteudo or "", re.IGNORECASE):
+        pendencias.append("marcador de fonte não resolvido no corpo")
+    if re.search(r"\[[A-ZÁÉÍÓÚÇ][A-ZÁÉÍÓÚÇ0-9 :_-]+\]", conteudo or ""):
+        pendencias.append("marcador de placeholder em caixa alta no texto")
+    if fontes and not any(str(f).strip() for f in fontes):
+        pendencias.append("lista de fontes vazia")
+    return {"ok": not pendencias, "secoes": secoes, "pendencias": pendencias}
+
+
 def _precos_em_texto(price_history: dict) -> str:
     """Fallback textual do gráfico de preço (a informação não some sem Chart.js).
 
@@ -401,19 +642,30 @@ def montar_pagina(titulo: str, descricao: str, modelos: list, categoria: str,
     """
     data_iso = data_iso or datetime.now(timezone.utc).isoformat()
     nomes = " vs ".join(m.get("nome", "") for m in modelos)
-    about = ",\n".join(
-        f'    {{"@type": "Product", "name": "{html.escape(m.get("nome", ""))}", "category": "{html.escape(categoria)}"}}'
-        for m in modelos
-    )
+    artigo_ld = _json_ld({
+        "@context": "https://schema.org",
+        "@type": "Article",
+        "headline": nomes,
+        "datePublished": data_iso,
+        "dateModified": data_iso,
+        "author": {"@type": "Person", "name": "Reinaldo Mendes"},
+        "about": [_entidade_produto(m, categoria, price_history) for m in modelos],
+    })
     tabela = montar_tabela_specs(modelos)
     bloco_video = montar_bloco_video(video)
     video_ld = videoobject_jsonld(video)
-    hist_json = json.dumps(price_history or {}, ensure_ascii=False)
+    secoes_com_ids, sumario = _sumario(secoes_html)
+    perguntas = _faq(modelos, price_history)
+    faq_html = _faq_html(perguntas)
+    faq_ld = _faq_jsonld(perguntas)
+    galeria = _galeria(modelos)
     grafico = ""
-    if price_history and any(pts for pts in price_history.values()) and _precos_em_texto(price_history):
+    dados_grafico = _dados_grafico(price_history)
+    if dados_grafico["datasets"] and _precos_em_texto(price_history):
+        hist_json = json.dumps(dados_grafico, ensure_ascii=False).replace("<", "\\u003c")
         grafico = f"""
     <section id="price-history">
-      <h2>Variação de preço (30 dias)</h2>
+      <h2>Histórico de preço</h2>
       <canvas id="priceChart" width="600" height="300"></canvas>
       {_precos_em_texto(price_history)}
       <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -421,11 +673,10 @@ def montar_pagina(titulo: str, descricao: str, modelos: list, categoria: str,
         const hist = {hist_json};
         const ctx = document.getElementById('priceChart');
         if (ctx) {{
-          const datasets = Object.entries(hist).map(([modelo, pontos], i) => ({{
-            label: modelo, data: pontos.map(p => p.preco),
+          const datasets = hist.datasets.map((d, i) => ({{
+            label: d.label, data: d.data,
             borderColor: ['#1976d2','#d32f2f','#388e3c'][i%3], fill: false }}));
-          const labels = hist[Object.keys(hist)[0]]?.map(p => p.data) || [];
-          new Chart(ctx, {{type:'line', data: {{labels, datasets}}, options: {{responsive:true}}}});
+          new Chart(ctx, {{type:'line', data: {{labels: hist.labels, datasets}}, options: {{responsive:true}}}});
         }}
       </script>
     </section>"""
@@ -436,22 +687,23 @@ def montar_pagina(titulo: str, descricao: str, modelos: list, categoria: str,
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{html.escape(titulo)} | ConexoTech</title>
   <meta name="description" content="{html.escape(descricao)}">
-  <script type="application/ld+json">{{"@context": "https://schema.org", "@type": "Article",
-"headline": "{html.escape(nomes)}", "datePublished": "{data_iso}", "dateModified": "{data_iso}",
-"author": {{"@type": "Person", "name": "Reinaldo Mendes"}},
-"about": [{about}]}}</script>
+  {artigo_ld}
+  {faq_ld}
 {video_ld}
 </head>
 <body>
   <article>
     <h1>{html.escape(titulo)}</h1>
-{secoes_html}
+    {sumario}
+{secoes_com_ids}
     {bloco_video}
+    {galeria}
     <section id="tabela-comparativa">
       <h2>Tabela comparativa</h2>
       {tabela}
     </section>
     {grafico}
+    {faq_html}
     <div class="adsense"><!-- adsense-top --></div>
     <div class="adsense"><!-- adsense-middle --></div>
     <div class="adsense"><!-- adsense-bottom --></div>
@@ -464,16 +716,22 @@ CAMPOS_VIDEO_FICHA = {
     "youtube_id": "youtube_id", "youtube_titulo": "titulo", "youtube_canal": "canal",
     "youtube_resumo": "resumo", "youtube_pontos": "pontos", "youtube_duracao": "duracao",
     "youtube_uploadDate": "uploadDate", "youtube_duracao_iso": "duracao_iso",
+    "youtube_views": "views",
 }
 
 
 def _video_da_ficha(modelos: list) -> dict:
-    """Monta o dict do bloco de vídeo a partir dos campos youtube_* da ficha.
+    """Monta o vídeo a partir dos campos youtube_* da ficha.
 
-    Primeiro modelo com youtube_id válido vence. Sem campo válido -> {}.
+    Critério do proprietário (11-14/12/2026): português primeiro; entre os
+    em português, o de MAIOR número de visualizações; outro idioma só sem
+    opção em português. Sem youtube_id válido -> {}.
     """
-    for m in modelos or []:
-        specs = m.get("specs") or {}
+    from src.collectors.sugerir_video import eh_pt
+
+    candidatos = []
+    for ordem, modelo in enumerate(modelos or []):
+        specs = modelo.get("specs") or {}
         vid = str(specs.get("youtube_id", ""))
         if not YOUTUBE_ID_RE.match(vid):
             continue
@@ -488,8 +746,17 @@ def _video_da_ficha(modelos: list) -> dict:
                     video[chave] = itens
             elif valor is not None and str(valor).strip():
                 video[chave] = str(valor).strip()
-        return video
-    return {}
+        video["_ordem"] = ordem
+        candidatos.append(video)
+    if not candidatos:
+        return {}
+    escolhido = max(candidatos, key=lambda v: (
+        eh_pt(v.get("titulo", "")),
+        int(re.sub(r"\D", "", str(v.get("views") or "0")) or 0),
+        -v["_ordem"],
+    ))
+    escolhido.pop("_ordem", None)
+    return escolhido
 
 
 def gerar_comparativo(modelos: list, categoria: str = "celular", price_history: dict = None,
@@ -548,14 +815,15 @@ def gerar_comparativo(modelos: list, categoria: str = "celular", price_history: 
                               "video_id": (video or {}).get("youtube_id", ""),
                               "forcar": False}}
     secoes = _sanitizar_llm_html(texto_llm, fontes)
+    revisao = _revisar_secoes(secoes, fontes)
     nomes = " vs ".join(m.get("nome", "") for m in modelos)
     titulo = f"{nomes} — Comparativo completo ({categoria})"
     html_pag = montar_pagina(titulo, f"Comparativo {nomes}: ficha técnica, prós e contras verificados e veredito para {categoria}.",
                              modelos, categoria, secoes, price_history, video=video)
     return {"titulo": titulo, "html": html_pag, "provedor": provedor,
-            "suspeitas_hallucination": suspeitas,
+            "suspeitas_hallucination": suspeitas, "revisao": revisao,
             "auditoria": {"specs_usadas": list(uniao_specs), "fontes": fontes,
                           "unknown_fields": unknown_fields or [],
                           "video_id": (video or {}).get("youtube_id", ""),
-                          "forcar": forcar}}
+                          "forcar": forcar, "revisao_ok": revisao["ok"]}}
 

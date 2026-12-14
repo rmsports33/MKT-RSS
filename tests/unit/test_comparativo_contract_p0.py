@@ -150,6 +150,17 @@ def test_preco_sem_fonte_de_marketplace_fica_sem_evidencia():
     assert "preco_br_data" not in avaliacao["gate"]["criterios_por_produto"]["Galaxy S26"]
 
 
+def test_data_mais_recente_vence_mesmo_fora_de_ordem():
+    """O ponto mais NOVO vence, mesmo que um ponto antigo venha depois na lista."""
+    historico = {"Galaxy S26": [
+        {"data": "2026-09-18", "preco": 5999.00, "fonte": AMAZON},
+        {"data": "2026-09-01", "preco": 6999.00, "fonte": AMAZON},
+    ], "Pixel 11": [{"data": "2026-09-17", "preco": 4299.00, "fonte": ML}]}
+    contrato = _contrato_completo(price_history=historico)
+    assert contrato["produtos"][0]["data_captura"] == "18/09/2026"
+    assert contrato["produtos"][0]["preco"] == "R$ 5.999,00"
+
+
 def test_ultimo_ponto_valido_vence():
     historico = {"Galaxy S26": [
         {"data": "2026-09-01", "preco": 6999.00, "fonte": AMAZON},
@@ -236,6 +247,35 @@ def test_vencedor_fora_de_faixa_reprova():
     validacao = validar_contrato(contrato)
     assert validacao["ok"] is False
     assert any("vencedor fora da faixa" in e for e in validacao["erros"])
+
+
+def test_produto_repetido_reprova():
+    contrato = _contrato_completo(
+        modelos=[MODELOS[0], dict(MODELOS[0])],
+        price_history={"Galaxy S26": HISTORICO_COM_FONTE["Galaxy S26"]})
+    validacao = validar_contrato(contrato)
+    assert validacao["ok"] is False
+    assert any("repetido" in e for e in validacao["erros"])
+
+
+def test_veredito_vazio_reprova():
+    validacao = validar_contrato(_contrato_completo(veredito=""))
+    assert validacao["ok"] is False
+    assert any("veredito" in e for e in validacao["erros"])
+
+
+def test_cat_slug_invalido_reprova():
+    validacao = validar_contrato(_contrato_completo(cat_slug="Celular / TV"))
+    assert validacao["ok"] is False
+    assert any("cat_slug" in e for e in validacao["erros"])
+
+
+def test_vencedor_sem_valor_reprova():
+    contrato = _contrato_completo(criterios=[
+        {"label": "Bateria", "vals": ["", "4600 mAh"], "win": 0}])
+    validacao = validar_contrato(contrato)
+    assert validacao["ok"] is False
+    assert any("vencedor sem valor" in e for e in validacao["erros"])
 
 
 def test_conteudo_com_documento_completo_reprova():

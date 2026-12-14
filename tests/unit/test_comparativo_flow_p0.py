@@ -291,6 +291,7 @@ def test_cli_dry_run_le_o_json_e_nao_escreve(tmp_path, capsys):
     entrada.write_text(json.dumps({
         "modelos": MODELOS, "price_history": HISTORICO,
         "conteudo_html": "<p>corpo</p>", "titulo": "A vs B",
+        "veredito": "O Galaxy S26 vence em bateria.",
         "notas": {"Galaxy S26": 9.0, "Pixel 11": 8.5},
         "compras": {"Galaxy S26": AMAZON, "Pixel 11": ML},
         "criterios": CRITERIOS,
