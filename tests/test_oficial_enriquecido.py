@@ -99,6 +99,41 @@ def _handoff(review=None):
     }
 
 
+def test_prompt_tem_regras_permanentes_vendedor_e_oferta():
+    from mkt_flow_p0.editorial_prompt_contract import prepare_editorial_prompt
+    prompt = prepare_editorial_prompt("base", BRIEF_GUIA, genre="guia")
+    assert "vendedor" in prompt.casefold()
+    assert "retangulo" in prompt.casefold()
+    assert "imagem do produto" in prompt.casefold()
+    assert "divulga" in prompt.casefold()
+
+
+def test_caixa_oferta_sobrevive_ao_core_offline():
+    from mkt_flow_p0.editorial_core_offline import gerar_corpo_wordpress
+    article = {
+        "schema_version": "1.0", "article_id": "rss_teste123",
+        "status": "aguardando_revisao", "title": "Titulo do artigo",
+        "seo": {"title": "Titulo SEO", "description": "Descricao SEO do artigo",
+                "slug": "titulo-do-artigo"},
+        "sources": [{"name": "Fonte X", "url": "https://exemplo.com.br/x"}],
+        "claims": [], "review": {"approved": False}, "related_articles": [],
+    }
+    caixa = ('<div style="border:2px solid #9aa3ad; padding:14px; display:flex; gap:16px;">'
+             '<img src="https://conexotech.com.br/wp-content/uploads/produto.jpg" alt="Produto" '
+             'style="width:150px;">'
+             '<div><p style="margin:0 0 8px;"><strong>Valor anunciado: R$ 1.579,00</strong> '
+             '(leitura de 09/12/2026).</p>'
+             '<p style="margin:0;"><a href="https://s.shopee.com.br/abc123" rel="sponsored" '
+             'target="_blank">Ver oferta na Shopee</a></p>'
+             '<p style="margin:8px 0 0; font-size:0.9em;">Link de afiliado — comissao sem custo extra.</p>'
+             '</div></div>')
+    corpo = gerar_corpo_wordpress(article, MARKDOWN_GUIA + "\n\n## Onde comprar\n\n" + caixa)
+    assert "conexo-oferta-box" in corpo
+    assert "https://s.shopee.com.br/abc123" in corpo
+    assert "Ver oferta na Shopee" in corpo
+    assert 'rel="sponsored noopener noreferrer"' in corpo
+
+
 def test_sugerir_genero_tutorial_vira_guia():
     assert sugerir_genero("Como usar o celular como webcam no PC") == "guia"
     assert sugerir_genero("Tutorial passo a passo de instalação do app") == "guia"
@@ -137,6 +172,23 @@ def test_gerar_corpo_publicavel_exige_pass():
     review["criteria"]["voice"]["score"] = 1
     with pytest.raises(ValueError):
         gerar_corpo_publicavel(_handoff(review), image_rights_confirmed=True)
+
+
+def test_corpo_publicavel_deduplica_fecho_e_desescapa_titulo():
+    md = MARKDOWN_GUIA + (
+        "\n\n---\n\n*Fonte original: [Fonte X](https://exemplo.com.br/x)*\n\n"
+        "## Leia também\n\n- [Relacionado A](https://conexotech.com.br/a/)\n")
+    review = _review()
+    review["content_sha256"] = content_hash(md)
+    handoff = _handoff(review)
+    handoff["markdown"] = md
+    handoff["metadata"]["related_articles"] = [
+        {"url": "https://conexotech.com.br/a/", "title": "Relacionado &#8243; teste"}]
+    corpo = gerar_corpo_publicavel(handoff, image_rights_confirmed=True)
+    assert corpo.count("<h2>Leia também</h2>") == 1
+    assert corpo.count("<h2>Fontes</h2>") == 1
+    assert "Fonte original" not in corpo
+    assert "&#8243;" not in corpo
 
 
 @pytest.mark.skipif(not CORE_OK, reason="núcleo conexo-os não disponível")

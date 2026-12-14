@@ -143,6 +143,9 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
                    image_batch_used=None, image_batch_media_used=None,
                    origin_kind: str = "RSS_LIVE",
                    incluir_bloco_afiliado: bool = False,
+                   link_afiliado_curto: str = "",
+                   affiliate_product_image=None, affiliate_offer=None,
+                   manufacturer_product_image=None,
                    editorial_feedback_inicial=None, rodadas_extras: int = 0,
                    max_tokens_reescrita: int = 2500) -> dict:
     """Processa RSS: rascunho WP, handoff offline ou bloqueio sem publicar.
@@ -160,6 +163,28 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
             not isinstance(editorial_feedback_inicial, (str, dict))
             or len(str(editorial_feedback_inicial)) > 18000):
         return {"acao": "bloqueado", "motivo": "feedback_inicial_invalido", "escreveu": False}
+    if incluir_bloco_afiliado and (link_afiliado_curto or "").strip():
+        from mkt_flow_p0.affiliate_block import validar_link_curto_afiliado
+        if not validar_link_curto_afiliado(link_afiliado_curto):
+            return {"acao": "bloqueado", "motivo": "link_curto_afiliado_invalido",
+                    "escreveu": False}
+    if affiliate_product_image is not None:
+        try:
+            from mkt_flow_p0.image_protocol import validate_affiliate_image
+            validate_affiliate_image(affiliate_product_image)
+        except (ValueError, KeyError, TypeError):
+            return {"acao": "bloqueado", "motivo": "imagem_afiliada_invalida",
+                    "escreveu": False}
+    if affiliate_offer is not None and not isinstance(affiliate_offer, dict):
+        return {"acao": "bloqueado", "motivo": "evidencia_afiliada_invalida",
+                "escreveu": False}
+    if manufacturer_product_image is not None:
+        try:
+            from mkt_flow_p0.image_protocol import validate_manufacturer_image
+            validate_manufacturer_image(manufacturer_product_image)
+        except (ValueError, KeyError, TypeError):
+            return {"acao": "bloqueado", "motivo": "imagem_fabricante_invalida",
+                    "escreveu": False}
     if (featured_media_id is not None and image_batch_media_used is not None
             and featured_media_id in image_batch_media_used):
         # A one-image CLI input must not silently become multiple article covers.
@@ -279,12 +304,19 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
                                 max_tokens=max_tokens_reescrita,
                                 genre=genero_item,
                                 origin_kind=origin_kind,
-                                incluir_bloco_afiliado=incluir_bloco_afiliado)
+                                incluir_bloco_afiliado=incluir_bloco_afiliado,
+                                link_afiliado_curto=link_afiliado_curto)
         if "erro" in rw:
             from mkt_flow_p0.editorial_trace import make_trace
             trace = make_trace(url_fonte, "", error=rw["erro"])
-            return {"acao": "falha", "motivo": rw["erro"], "url": url_fonte,
-                    "editorial_trace": trace}
+            falha = {"acao": "falha", "motivo": rw["erro"], "url": url_fonte,
+                     "editorial_trace": trace}
+            bloco_falha = rw.get("bloco_afiliado") if isinstance(rw.get("bloco_afiliado"), dict) else None
+            if bloco_falha:
+                falha["bloco_afiliado"] = {k: bloco_falha.get(k) for k in (
+                    "status", "erro", "error_code", "erros", "modelo",
+                    "prompt_sha256", "validacao", "link_modo", "link_host")}
+            return falha
         texto_final = adicionar_atribuicao(rw["texto_markdown"], item.get("fonte", ""), url_fonte)
         # Interligacao editorial padrao: apenas posts realmente publicados, nunca rascunhos.
         # Falha de rede = nenhum link, nao URLs inventadas nem bloqueio da geracao.
@@ -310,6 +342,9 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
                     rw["editorial_handoff"], texto_final, related_articles=relacionados,
                     featured_media_id=featured_media_id,
                     media_rights_confirmed=media_rights_confirmed,
+                    affiliate_product_image=affiliate_product_image,
+                    affiliate_offer=affiliate_offer,
+                    manufacturer_product_image=manufacturer_product_image,
                     db_path=str(DB_PATH) if DB_PATH else None)
             except ValueError as exc:
                 # Never retain the original handoff after the final Markdown changed.
@@ -384,12 +419,19 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
         direitos_imagem_confirmados=media_rights_confirmed,
         verified_related_urls=[x["url"] for x in relacionados])
 
+    bloco_diag = rw.get("bloco_afiliado") if isinstance(rw.get("bloco_afiliado"), dict) else {}
     qualidade_editorial["desenvolvimento"] = {"planning":planning,"attempts":editorial_attempts,
         "outcome":assessment["status"],"human_acceptance":"PENDING",
         "genero_sugerido":genero_item,
         "feedback_inicial": editorial_feedback_inicial is not None,
         "rodadas_extras": rodadas_extras,
         "max_tokens_reescrita": max_tokens_reescrita,
+        "afiliado": {"incluido": bool(incluir_bloco_afiliado),
+                     "link_modo": bloco_diag.get("link_modo"),
+                     "link_host": bloco_diag.get("link_host"),
+                     "imagem_afiliada": affiliate_product_image is not None,
+                     "imagem_fabricante": manufacturer_product_image is not None,
+                     "oferta": affiliate_offer},
         "fontes_complementares": len(contexto_pesquisa.get("sources", [])) if isinstance(contexto_pesquisa, dict) else 0}
 
     # C19: nunca considerar a ausencia de alertas como aprovacao factual.
@@ -544,6 +586,50 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
                 core_root=core_root, actor_id=actor_id,
                 origin_kind=origin_kind,
             )
+        # Gate editorial canonico: o transporte assinado do nucleo avalia o
+        # pacote (workflow/2). Sem apuracao/imagens/revisao humanas o pacote
+        # nasce stage="research" com gaps explicitos e a escrita e BLOQUEADA
+        # (fail-closed) — o pacote e salvo em disco para o editor completar.
+        gate_editorial = None
+        _motivo_staged = str(staged.get("motivo") or staged.get("reason") or "")
+        if (core_root and isinstance(staged, dict)
+                and _motivo_staged.startswith("transporte_editorial:")):
+            try:
+                from mkt_flow_p0.pacote_canonico_rss import (
+                    montar_pacote_canonico, diagnosticar_pacote)
+                pacote_canonico = montar_pacote_canonico(
+                    handoff, core_root=core_root,
+                    genre=item.get("genero", "noticia"))
+                gate_editorial = diagnosticar_pacote(pacote_canonico, core_root)
+                saida_dir = Path(__file__).parent / "output" / "handoffs"
+                saida_dir.mkdir(parents=True, exist_ok=True)
+                nome = (pacote_canonico["payload"].get("article_id", "rss")
+                        + "-" + pacote_canonico["version_sha256"][:12] + ".json")
+                destino = saida_dir / nome
+                destino.write_text(json.dumps(pacote_canonico, ensure_ascii=False,
+                                              indent=2), encoding="utf-8")
+                gate_editorial["pacote_salvo"] = str(destino)
+                logger.warning("Gate editorial bloqueou staging; pacote canonico "
+                               "salvo para o editor: %s", destino)
+                staged = {**staged,
+                          "gate_editorial": gate_editorial,
+                          "acao": "bloqueado"}
+            except (ValueError, OSError) as exc_gate:
+                logger.warning("Pacote canonico nao montado: %s", exc_gate)
+        if gate_editorial is not None and staged.get("acao") == "bloqueado":
+            return {**staged,
+                    "editorial_provenance": {
+                        "origin_kind": origin_kind,
+                        "producer": "mkt_rss",
+                        "version_sha256": handoff.get("version_sha256"),
+                        "content_sha256": hashlib.sha256(html.encode("utf-8")).hexdigest(),
+                    },
+                    "editorial_trace": trace,
+                    "qualidade_editorial": qualidade_editorial,
+                    "editorial_handoff": handoff,
+                    "url": url_fonte,
+                    "verificacao_factual": verificacao_factual,
+                    "escreveu": False}
         # Vínculo auxiliar somente após readback positivo pelo adaptador WP.
         # Não tenta criar pauta nem permite publicação. Falha é auditável,
         # sem alterar recibo WordPress já confirmado.
@@ -930,6 +1016,13 @@ def main():
         print(json.dumps({"erro": f"fonte desconhecida: {args.fonte}. Opções: {sorted(FEEDS_PADRAO)}"}))
         sys.exit(2)
     total = {"publicado_rascunho": 0, "pacote_editorial_criado": 0, "bloqueado": 0, "falha": 0, "feed_error": 0, "dry_run_ok": 0}
+    # Artigos de oferta/listas longas truncam com o default (2500); o env
+    # sobe o teto ate 8000 sem mudar o comportamento padrao.
+    try:
+        max_tokens_reescrita = int(os.getenv("CONEXO_RSS_MAX_TOKENS_REESCRITA", "") or 2500)
+    except ValueError:
+        max_tokens_reescrita = 2500
+    max_tokens_reescrita = max(500, min(8000, max_tokens_reescrita))
     contexto_usado = False
     batch_image_used = set()
     batch_media_used = set()
@@ -958,7 +1051,8 @@ def main():
                                media_rights_confirmed=args.confirm_media_rights,
                                image_batch_used=batch_image_used,
                                image_batch_media_used=batch_media_used,
-                               core_root=args.core_root, actor_id=args.actor_id)
+                               core_root=args.core_root, actor_id=args.actor_id,
+                               max_tokens_reescrita=max_tokens_reescrita)
             if r.get('escreveu') is True and args.featured_media_id is not None:
                 batch_media_used.add(args.featured_media_id)
             if args.handoff_dir and isinstance(r.get("editorial_handoff"), dict):

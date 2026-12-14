@@ -10,7 +10,7 @@ O texto do bloco vem de mkt_flow_p0.affiliate_block (Groq pela pilha do
 motor), NAO da escrita manual do agente. Falha de provedor ou validacao
 bloqueia a operacao sem apagar o prototipo existente.
 
-Nao publica, nao gera URL real de afiliado e NAO altera o artefato canonico.
+Nao publica, nao inventa URL de afiliado e NAO altera o artefato canonico.
 O processar() le o metadata.json do disco e preserva campos enriquecidos
 (contrato, capa, links relacionados). Por isso NAO usamos o handoff aqui.
 """
@@ -34,6 +34,8 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="Prototipo de bloco gerado pelo motor")
     ap.add_argument("--dir", type=Path, required=True, help="artefato canonico (somente leitura)")
     ap.add_argument("--out", type=Path, required=True, help="diretorio do prototipo")
+    ap.add_argument("--link-afiliado-curto", default="",
+                    help="link curto real de programa oficial/API; sem ele, placeholder pendente")
     args = ap.parse_args()
 
     origem, destino = args.dir, args.out
@@ -51,6 +53,7 @@ def main() -> int:
         limits=metadata.get("editorial_brief", {}).get("limits", ""),
         fonte_nome=(metadata.get("sources") or [{}])[0].get("name", ""),
         url_fonte=(metadata.get("sources") or [{}])[0].get("url", ""),
+        link_afiliado_curto=args.link_afiliado_curto,
     )
     if gerado.get("status") != "PASS":
         print(json.dumps({"status": "BLOQUEADO", "motivo": gerado},
@@ -91,6 +94,8 @@ def main() -> int:
             "modelo": gerado.get("modelo"),
             "prompt_sha256": gerado.get("prompt_sha256"),
             "content_sha256": gerado.get("content_sha256"),
+            "link_modo": gerado.get("link_modo"),
+            "link_host": gerado.get("link_host"),
             "validacao": gerado.get("validacao"),
             "provider_budget": gerado.get("provider_budget"),
         },
@@ -101,7 +106,9 @@ def main() -> int:
         ),
         "publicacao_autorizada": False,
         "wordpress_escrito": False,
-        "link": "placeholder [LINK AFILIADO: loja — produto]; nenhuma URL real gerada",
+        "link": ("link curto real fornecido por programa oficial/API"
+                 if args.link_afiliado_curto else
+                 "placeholder pendente; nao publicar sem link curto real verificado"),
         "disclosure": "visível, junto do link",
         "foto_produto": "PENDENTE_API — nao incluida neste prototipo",
         "aprovacao_humana_pendente": True,
@@ -131,7 +138,8 @@ def main() -> int:
         },
         "disclosure_presente": "comiss" in novo_markdown.casefold(),
         "link_placeholder": "[LINK AFILIADO:" in novo_markdown,
-        "sem_url_real_no_bloco": "http" not in bloco,
+        "link_curto_real_presente": bool(args.link_afiliado_curto and args.link_afiliado_curto in bloco),
+        "sem_url_indevida_no_bloco": (not args.link_afiliado_curto and "http" not in bloco),
     }, ensure_ascii=False, indent=2))
     return 0
 

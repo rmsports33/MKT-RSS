@@ -1,0 +1,210 @@
+# Como usar Android ou iPhone como webcam no PC
+
+Por que transformar o celular em webcam?
+
+A maioria dos notebooks tem câmeras integradas de baixa resolução, o que compromete a nitidez em videochamadas profissionais ou em transmissões ao vivo. Como o Brasil já ultrapassa 217 milhões de conexões móveis (DataReportal, 2025) e 86 % da população tem acesso à internet, o smartphone costuma ser o dispositivo com câmera de melhor qualidade que o usuário possui. Usá‑lo como webcam elimina a necessidade de comprar um equipamento dedicado e aproveita o sensor já otimizado para fotos e vídeos.
+
+Android com recurso nativo do Windows
+
+O Windows 10/11 oferece integração direta com smartphones 
+Android
+ via o app 
+Vincular ao Windows
+. O procedimento funciona sem cabos e mantém a transmissão em Wi‑Fi local.
+
+Passo a passo – Android
+
+Instalar o app
+: na Play Store, baixe ou atualize 
+Vincular ao Windows
+.
+
+Configurar no PC
+: abra 
+Configurações
+ → 
+Bluetooth e dispositivos
+ → 
+Dispositivos móveis
+.
+
+Adicionar dispositivo
+: clique em 
+Adicionar dispositivo
+ e escaneie o QR‑code exibido na tela usando o app do celular.
+
+Autorizar a conta
+: o app deve estar logado na mesma conta Microsoft usada no PC.
+
+Ativar câmera
+: na lista de dispositivos, selecione seu telefone e habilite 
+Usar como uma câmera conectada
+.
+
+Testar
+: abra o aplicativo nativo 
+Câmera
+ do Windows; a imagem do celular aparecerá como webcam virtual.
+
+Selecionar nas chamadas
+: nos programas de reunião (Google Meet, Zoom, Teams) escolha o nome do telefone como fonte de vídeo.
+
+Resultado esperado
+ – A câmera do Android passa a ser reconhecida como dispositivo de vídeo padrão, sem necessidade de cabos. A qualidade depende da câmera do telefone e da estabilidade da rede Wi‑Fi.
+
+iPhone com Iriun Webcam (Windows e macOS)
+
+Para iOS não há integração nativa no Windows; a solução mais simples é o aplicativo 
+Iriun Webcam
+.
+
+Passo a passo – iPhone
+
+Instalar no PC
+: baixe o instalador do site da Iriun, aceite o contrato de licença e conclua a instalação do driver de vídeo virtual.
+
+Instalar
+ no iPhone
+: na App Store, faça download do app 
+Iriun Webcam
+.
+
+Conectar à mesma rede
+: certifique‑se de que o PC e o iPhone estejam na mesma rede Wi‑Fi.
+
+Conceder permissões
+: ao abrir o app no iPhone, autorize acesso à câmera, ao microfone e à rede local.
+
+Iniciar a transmissão
+: abra o Iriun no PC; ele aguardará a conexão. Quando o iPhone estiver ativo, a imagem aparecerá automaticamente.
+
+Selecionar nas chamadas
+: escolha o driver 
+Iriun
+ nas configurações de vídeo dos aplicativos de reunião.
+
+Encerrar
+: ao finalizar a chamada, feche o programa no PC e o app no iPhone para economizar bateria.
+
+Resultado esperado
+ – O iPhone funciona como webcam virtual em Windows e macOS, com qualidade limitada à resolução suportada pelo app gratuito.
+
+Alternativas multiplataforma
+
+Além das soluções nativas, três aplicativos são amplamente usados e oferecem versões gratuitas com restrições claras.
+
+Aplicativo
+
+Plataformas
+
+Como funciona
+
+Limite da versão gratuita
+
+DroidCam
+
+Android, Windows, macOS, Linux
+
+Instala‑se o app no celular e o cliente no computador; a conexão pode ser por Wi‑Fi ou USB.
+
+Resolução padrão (640×480) sem marca‑d’água; recursos avançados (1080p, 4K, áudio) exigem a versão paga (DroidCam Pro). (Fonte: droidcam.app)
+
+Camo
+
+iOS, Android, Windows, macOS
+
+Conecta‑se via cabo ou Wi‑Fi; oferece controle avançado de foco, exposição e recorte.
+
+Até 720p, sem marca‑d’água e sem anúncios na versão gratuita; recursos profissionais (4K, múltiplos monitores) são pagos. (Fonte: reincubate.com/camo)
+
+Iriun Webcam
+
+iOS, Android, Windows, macOS
+
+Já descrito acima; a versão gratuita limita a 720p e pode exibir marca‑d’água em algumas resoluções.
+
+Limite de 720p e ausência de recursos avançados como controle de foco manual.
+
+Como escolher a solução ideal
+
+Sistema operacional do PC
+ – Se for Windows 10/11 e o celular for Android, a integração nativa costuma ser a mais simples e estável. Para macOS ou para iPhone, opte por Iriun, DroidCam ou Camo.
+
+Qualidade de imagem necessária
+ – Para chamadas corporativas em HD, a versão gratuita do DroidCam (640×480) pode ser insuficiente; Camo gratuito oferece até 720p sem marca‑d’água, já Iriun também chega a 720p.
+
+Conexão de rede
+ – Wi‑Fi pode gerar latência ou quedas; se a estabilidade for crítica, prefira a opção USB (disponível no DroidCam e no Camo).
+
+Recursos adicionais
+ – Controle de foco, exposição e recorte são exclusivos do Camo; se precisar desses ajustes, ele pode justificar a migração para a versão paga.
+
+Custo
+ – Todas as opções têm camadas gratuitas que atendem a usos básicos. Avalie se a necessidade de alta resolução ou recursos avançados justifica a compra da versão paga.
+
+Problemas comuns e soluções rápidas
+
+Celular e PC em redes diferentes
+ – A conexão não será estabelecida. Verifique que ambos estejam na mesma rede Wi‑Fi ou use cabo USB.
+
+Permissões negadas
+ – Apps como Iriun e DroidCam exigem acesso à câmera, microfone e rede local; conceda as permissões nas configurações do sistema móvel.
+
+Atraso de vídeo (latência)
+ – Pode ser causado por congestionamento da rede. Reduza a resolução ou troque para conexão por USB.
+
+A câmera não aparece como dispositivo
+ – No Windows, confirme que a opção 
+Usar como uma câmera conectada
+ está ativada nas configurações de 
+Dispositivos móveis
+.
+
+Desgaste de bateria
+ – Feche o app no celular ao terminar a chamada; alguns apps oferecem modo de economia de energia.
+
+Quando a solução pode não funcionar
+
+Smartphones muito antigos
+ – Sensores com baixa resolução podem não melhorar a qualidade da webcam.
+
+Políticas corporativas de rede
+ – Em ambientes corporativos, firewalls podem bloquear a comunicação entre dispositivos na mesma rede Wi‑Fi.
+
+Versões de sistema incompatíveis
+ – O recurso nativo do Windows requer Android 10 ou superior e a mesma conta Microsoft; versões mais antigas podem precisar do DroidCam.
+
+Limitações da versão gratuita
+ – Se a chamada exigir 1080p ou 4K, será necessário migrar para a versão paga do DroidCam ou Camo.
+
+Resumo
+ – Transformar seu Android ou iPhone em webcam é viável e econômico. Use o recurso nativo do Windows para Android, Iriun para iPhone, ou explore DroidCam e Camo quando precisar de mais controle ou de compatibilidade com macOS. Avalie a qualidade desejada, a estabilidade da rede e a disponibilidade de recursos gratuitos antes de investir em versões pagas.
+
+Fonte original: 
+tecnoblog
+
+Leia também
+
+Fone com ANC faz mal à audição? Como usar com segurança
+
+Android MCP: como agentes de IA vão conectar aplicativos
+
+CapivaOS: Android no PC – o que é, como instalar e limites
+
+Fontes
+
+tecnoblog
+
+DataReportal
+
+DroidCam
+
+Camo
+
+Leia também
+
+Fone com ANC faz mal à audição? Como usar com segurança
+
+Android MCP: como agentes de IA vão conectar aplicativos
+
+CapivaOS: Android no PC – o que é, como instalar e limites

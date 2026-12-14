@@ -47,6 +47,45 @@ def validate_resource(resource):
     return copy.deepcopy(resource)
 
 
+LICENCA_FABRICANTE_NOMINATIVO = "Uso editorial nominativo (fabricante)"
+
+
+def credito_padrao_fabricante(nome_fabricante: str) -> str:
+    """Legenda padrão de imagem oficial do fabricante (padrão dos concorrentes)."""
+    nome = str(nome_fabricante or "").strip()
+    if not nome:
+        raise ValueError('IMAGE_FABRICANTE_INVALIDO')
+    return f"Imagem: {nome}/Divulgação"
+
+
+def validar_imagem_fabricante(resource):
+    """Valida imagem oficial do fabricante para capa/figura editorial.
+
+    Espelha a exceção documentada do Gate: página oficial do produto
+    (Samsung monitores, com código do modelo), crédito no padrão
+    'Imagem: <Fabricante>/Divulgação' e declaração de uso editorial
+    nominativo. Não é licença livre nem dispensa o painel do Gate.
+    """
+    if not isinstance(resource, dict):
+        raise ValueError('IMAGE_FABRICANTE_INVALIDO')
+    for key in ('id', 'source_page', 'image_url', 'author', 'license', 'license_url',
+                'checked_at', 'alt', 'caption', 'credit'):
+        if not isinstance(resource.get(key), str) or not resource[key].strip():
+            raise ValueError('IMAGE_FABRICANTE_INCOMPLETO')
+    if resource['license'] != LICENCA_FABRICANTE_NOMINATIVO:
+        raise ValueError('IMAGE_FABRICANTE_LICENCA_INVALIDA')
+    if resource['license_url'] != resource['source_page']:
+        raise ValueError('IMAGE_FABRICANTE_ORIGEM_INVALIDA')
+    import re as _re
+    pagina = resource['source_page']
+    if not _re.match(r'https://(?:www\.)?samsung\.com/br/monitors/[^\s]*ls\d{2}', pagina, _re.I):
+        raise ValueError('IMAGE_FABRICANTE_ORIGEM_INVALIDA')
+    esperado = credito_padrao_fabricante(resource['author'])
+    if resource['credit'].strip() != esperado or esperado not in resource['caption']:
+        raise ValueError('IMAGE_FABRICANTE_CREDITO_INVALIDO')
+    return copy.deepcopy(resource)
+
+
 def validate_affiliate_image(resource):
     """Valida foto de produto de afiliado — somente figura dentro do review.
 
@@ -77,6 +116,39 @@ def validate_affiliate_image(resource):
                for domain in registry['affiliate_sources']):
         raise ValueError('IMAGE_AFFILIATE_SOURCE_NOT_ALLOWED')
     return copy.deepcopy(resource)
+
+
+def validate_manufacturer_image(resource):
+    """Valida imagem oficial do fabricante (excecao editorial nominativa).
+
+    Regra do proprietario (11/12/2026): legenda padrao
+    'Imagem: <Fabricante>/Divulgacao', origem oficial registrada e credito.
+    Nao e licenca livre nem dispensa o Gate.
+    """
+    if not isinstance(resource, dict):
+        raise ValueError('IMAGE_MANUFACTURER_INVALID')
+    for key in ('id', 'image_url', 'fabricante', 'credit', 'caption',
+                'license', 'origin_url'):
+        if not isinstance(resource.get(key), str) or not resource[key].strip():
+            raise ValueError('IMAGE_MANUFACTURER_PROVENANCE_INCOMPLETE')
+    if '/Divulgação' not in resource['caption'] and '/Divulgacao' not in resource['caption']:
+        raise ValueError('IMAGE_MANUFACTURER_CAPTION_INVALID')
+    for key in ('image_url', 'origin_url'):
+        p = urlsplit(resource[key])
+        if p.scheme != 'https' or not p.hostname or p.username or p.password or p.port is not None:
+            raise ValueError('IMAGE_MANUFACTURER_URL_INVALID')
+    return copy.deepcopy(resource)
+
+
+def manufacturer_image_figure(resource):
+    """Figura da imagem oficial do fabricante, com legenda padrao e credito."""
+    e = lambda text: html.escape(str(text), quote=True)
+    img = ('<img src="' + e(resource['image_url']) + '" alt="' + e(resource.get('alt', '')) +
+           '" style="max-width:100%;height:auto" loading="lazy" decoding="async">')
+    attribution = ('Origem: <a href="' + e(resource['origin_url']) + '">' +
+                   e(resource['fabricante']) + '</a> — ' + e(resource['license']) + '.')
+    return ('<figure>' + img + '<figcaption>' + e(resource['caption']) + ' ' +
+            e(resource['credit']) + '. ' + attribution + '</figcaption></figure>')
 
 
 def affiliate_image_figure(resource):

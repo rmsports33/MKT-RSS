@@ -35,6 +35,78 @@ ESCOPAS = (
 )
 
 
+_LANGFUSE_CLIENT = None
+_LANGFUSE_TENTADO = False
+
+
+def _get_langfuse():
+    """Cliente Langfuse opcional; None quando não configurado/instalado."""
+    global _LANGFUSE_CLIENT, _LANGFUSE_TENTADO
+    if _LANGFUSE_TENTADO:
+        return _LANGFUSE_CLIENT
+    _LANGFUSE_TENTADO = True
+    public = os.getenv("LANGFUSE_PUBLIC_KEY", "")
+    secret = os.getenv("LANGFUSE_SECRET_KEY", "")
+    if not public or not secret:
+        return None
+    try:
+        from langfuse import Langfuse
+        _LANGFUSE_CLIENT = Langfuse(
+            public_key=public, secret_key=secret,
+            host=os.getenv("LANGFUSE_HOST", "http://127.0.0.1:3100"))
+    except Exception:
+        _LANGFUSE_CLIENT = None
+    return _LANGFUSE_CLIENT
+
+
+def _registrar_langfuse(*, modelo, n_mensagens=0, prompt_chars=0,
+                        tokens_entrada=0, tokens_saida=0, latencia_ms=0,
+                        provedor="groq", erro=None):
+    """Telemetria best-effort: nunca quebra a geração, nunca envia conteúdo.
+
+    Registra apenas contagens (mensagens, caracteres, tokens, latência) e
+    códigos de erro — nenhum prompt ou resposta sai do processo.
+    """
+    cliente = _get_langfuse()
+    if cliente is None:
+        return
+    try:
+        entrada = {"mensagens": int(n_mensagens or 0),
+                   "prompt_chars": int(prompt_chars or 0)}
+        metadata = {"provedor": provedor, "erro": erro or ""}
+        nivel = "ERROR" if erro else "DEFAULT"
+        if hasattr(cliente, "start_observation"):
+            geracao = cliente.start_observation(
+                name="chamar_json", as_type="generation",
+                model=str(modelo or ""), input=entrada,
+                usage_details={"input": int(tokens_entrada or 0),
+                               "output": int(tokens_saida or 0)},
+                metadata=metadata, level=nivel,
+            )
+        else:
+            geracao = cliente.start_generation(
+                name="chamar_json", model=str(modelo or ""), input=entrada,
+                usage={"input": int(tokens_entrada or 0),
+                       "output": int(tokens_saida or 0), "unit": "TOKENS"},
+                metadata=metadata, level=nivel,
+            )
+        saida = {"tokens_total": int(tokens_entrada or 0) + int(tokens_saida or 0),
+                 "latencia_ms": int(latencia_ms or 0)}
+        # SDK v5: update()+end(); SDK antigo: end(output=...). Best-effort.
+        if hasattr(geracao, "update"):
+            try:
+                geracao.update(output=saida)
+            except Exception:
+                pass
+        try:
+            geracao.end()
+        except TypeError:
+            geracao.end(output=saida)
+        cliente.flush()
+    except Exception:
+        return
+
+
 class ProviderBudget:
     """Janela deslizante simples, com relógio e espera injetáveis."""
 
@@ -234,6 +306,8 @@ def chamar_json(client, *, model, messages, temperature, max_tokens, timeout,
     budget.modelo = model
     # Orçamento prévio: garante que ha espaco na janela antes de chamar.
     budget.esperar(estimar_tokens(messages, max_tokens))
+    _inicio_lf = time.monotonic()
+    _prompt_chars_lf = sum(len(str(m.get("content", ""))) for m in messages if isinstance(m, dict))
     kwargs = {
         "model": model, "messages": messages, "temperature": temperature,
         "max_tokens": max_tokens, "timeout": timeout,
@@ -258,6 +332,10 @@ def chamar_json(client, *, model, messages, temperature, max_tokens, timeout,
 
             # Auth falhada: credencial invalida, nao retenta.
             if codigo == "PROVIDER_AUTH":
+                _registrar_langfuse(modelo=model, n_mensagens=len(messages),
+                                    prompt_chars=_prompt_chars_lf,
+                                    latencia_ms=int((time.monotonic() - _inicio_lf) * 1000),
+                                    provedor="groq", erro=codigo)
                 return _erro_groq(codigo)
 
             # Taxa excedida: cota diária não se resolve esperando; por minuto
@@ -285,6 +363,14 @@ def chamar_json(client, *, model, messages, temperature, max_tokens, timeout,
                 # OpenCode cobre com provedor de cota separada quando ativo.
                 alternativa = _fallback_opencode(messages, max_tokens, timeout)
                 if alternativa is not None:
+                    _resp_alt = alternativa.get("response") if isinstance(alternativa, dict) else None
+                    _uso_alt = getattr(_resp_alt, "usage", None)
+                    _registrar_langfuse(modelo=model, n_mensagens=len(messages),
+                                        prompt_chars=_prompt_chars_lf,
+                                        tokens_entrada=int(getattr(_uso_alt, "prompt_tokens", 0) or 0),
+                                        tokens_saida=int(getattr(_uso_alt, "completion_tokens", 0) or 0),
+                                        latencia_ms=int((time.monotonic() - _inicio_lf) * 1000),
+                                        provedor="opencode")
                     return alternativa
                 return {"erro": "Limite Groq atingido (429); quotas esgotadas ou sem espera local útil.",
                         "error_code": codigo, "limit_scope": escopo,
@@ -299,14 +385,29 @@ def chamar_json(client, *, model, messages, temperature, max_tokens, timeout,
             # Outros erros de requisicao/timeout: tenta fallback ou retorna erro.
             alternativa = _fallback_opencode(messages, max_tokens, timeout)
             if alternativa is not None:
+                _resp_alt = alternativa.get("response") if isinstance(alternativa, dict) else None
+                _uso_alt = getattr(_resp_alt, "usage", None)
+                _registrar_langfuse(modelo=model, n_mensagens=len(messages),
+                                    prompt_chars=_prompt_chars_lf,
+                                    tokens_entrada=int(getattr(_uso_alt, "prompt_tokens", 0) or 0),
+                                    tokens_saida=int(getattr(_uso_alt, "completion_tokens", 0) or 0),
+                                    latencia_ms=int((time.monotonic() - _inicio_lf) * 1000),
+                                    provedor="opencode")
                 return alternativa
             return _erro_groq(codigo)
 
         # Sucesso: registra tokens consumidos e retorna.
         uso = getattr(resposta, "usage", None)
-        tokens = int(getattr(uso, "prompt_tokens", 0) or 0)
-        tokens += int(getattr(uso, "completion_tokens", 0) or 0)
+        tokens_prompt = int(getattr(uso, "prompt_tokens", 0) or 0)
+        tokens_completion = int(getattr(uso, "completion_tokens", 0) or 0)
+        tokens = tokens_prompt + tokens_completion
         budget.registrar(tokens)
+        _registrar_langfuse(modelo=model, n_mensagens=len(messages),
+                            prompt_chars=_prompt_chars_lf,
+                            tokens_entrada=tokens_prompt,
+                            tokens_saida=tokens_completion,
+                            latencia_ms=int((time.monotonic() - _inicio_lf) * 1000),
+                            provedor="groq")
         return {"response": resposta}
 
     # Nao deveria chegar aqui, mas por seguranca:

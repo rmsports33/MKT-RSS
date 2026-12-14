@@ -119,6 +119,11 @@ def validar_pacote(article, markdown):
             from mkt_flow_p0.image_protocol import validate_affiliate_image
             validate_affiliate_image(article['affiliate_product_image'])
         except (ValueError,KeyError,TypeError):erros.append('Figura de afiliado sem proveniência validada')
+    if article.get('manufacturer_product_image') is not None:
+        try:
+            from mkt_flow_p0.image_protocol import validate_manufacturer_image
+            validate_manufacturer_image(article['manufacturer_product_image'])
+        except (ValueError,KeyError,TypeError):erros.append('Imagem do fabricante sem proveniência validada')
     return erros
 
 
@@ -127,11 +132,75 @@ def _renderizar_markdown_editorial(markdown):
     return markdown_para_html(markdown)
 
 
+_CAIXA_OFERTA_RE = re.compile(
+    r"<div[^>]*>\s*<img([^>]*)>\s*<div[^>]*>(.*?)</div>\s*</div>", re.S | re.I)
+
+
+def _atributo(attrs: str, nome: str) -> str:
+    m = re.search(nome + r'\s*=\s*"([^"]*)"', attrs or "", re.I)
+    return html.unescape(m.group(1)).strip() if m else ""
+
+
+def _texto_simples(fragmento: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", fragmento or "")).strip()
+
+
+def _extrair_caixas_oferta(markdown):
+    """Extrai caixas de oferta (imagem ao lado do link) para remontagem segura.
+
+    Apenas o padrão específico div>img+div(p+a+p) é aceito; URLs validadas
+    e estilos fixos do motor. O link da caixa precisa ser curto real de
+    afiliado homologado (decisao do proprietario, 11/12/2026). Qualquer
+    outro HTML bruto continua rejeitado pela validacao existente (fail-closed).
+    """
+    from mkt_flow_p0.affiliate_block import validar_link_curto_afiliado
+    caixas = []
+
+    def _subst(match):
+        inner = match.group(2)
+        src = _atributo(match.group(1), "src")
+        alt = _atributo(match.group(1), "alt")
+        link = re.search(r'<a\s[^>]*href="([^"]+)"[^>]*>(.*?)</a>', inner, re.S | re.I)
+        if not link or not _safe_url(src) or not _safe_url(html.unescape(link.group(1))):
+            return match.group(0)
+        href = html.unescape(link.group(1))
+        if not validar_link_curto_afiliado(href):
+            return match.group(0)
+        texto_link = _texto_simples(link.group(2)) or "Ver oferta"
+        forte = re.search(r"<strong>(.*?)</strong>", inner, re.S | re.I)
+        preco = _texto_simples(forte.group(1)) if forte else ""
+        paragrafos = re.findall(r"<p[^>]*>(.*?)</p>", inner, re.S | re.I)
+        disclosure = _texto_simples(paragrafos[-1]) if paragrafos else ""
+        if not preco or not texto_link or not disclosure:
+            return match.group(0)
+        caixa = (
+            '<div class="conexo-oferta-box" style="border:2px solid #9aa3ad; border-radius:8px; '
+            'padding:14px; display:flex; gap:16px; align-items:center;">'
+            f'<img src="{html.escape(src, quote=True)}" alt="{html.escape(alt, quote=True)}" '
+            'style="width:150px; height:auto; border-radius:4px;">'
+            "<div>"
+            f'<p style="margin:0 0 8px;"><strong>{html.escape(preco)}</strong>'
+            f' {_texto_simples(inner.split("</strong>", 1)[-1].split("<a ", 1)[0])}</p>'
+            '<p style="margin:0;">'
+            f'<a href="{html.escape(href, quote=True)}" rel="sponsored noopener noreferrer" target="_blank" '
+            'style="display:inline-block; border:2px solid #ee4d2d; color:#ee4d2d; padding:8px 16px; '
+            f'border-radius:6px; text-decoration:none; font-weight:bold;">{html.escape(texto_link)}</a></p>'
+            f'<p style="margin:8px 0 0; font-size:0.9em;">{html.escape(disclosure)}</p>'
+            "</div></div>"
+        )
+        token = f"@@CAIXA_OFERTA_{len(caixas)}@@"
+        caixas.append(caixa)
+        return f"\n\n{token}\n\n"
+
+    return _CAIXA_OFERTA_RE.sub(_subst, markdown), caixas
+
+
 def gerar_corpo_wordpress(article, markdown):
     """Fragmento editorial sem <head>, <h1> duplicado ou noindex de pre-visualizacao.
 
     Somente gera HTML; nao autoriza escrita e nao confere fatos automaticamente.
     """
+    markdown, caixas_oferta = _extrair_caixas_oferta(markdown)
     erros = validar_pacote(article, markdown)
     if erros:
         raise ValueError("; ".join(erros))
@@ -142,6 +211,9 @@ def gerar_corpo_wordpress(article, markdown):
     if first is not None and lines[first].strip() == "# " + article["title"].strip():
         lines.pop(first)
     body = _renderizar_markdown_editorial("\n".join(lines))
+    for i, caixa in enumerate(caixas_oferta):
+        token = f"@@CAIXA_OFERTA_{i}@@"
+        body = body.replace(f"<p>{token}</p>", caixa).replace(token, caixa)
     fontes = "\n".join(
         '<li><a rel="noopener noreferrer" href="' + html.escape(s["url"], quote=True) +
         '">' + html.escape(s.get("name") or s["url"]) + '</a></li>' for s in article["sources"]
@@ -151,6 +223,9 @@ def gerar_corpo_wordpress(article, markdown):
         '">' + html.escape(r.get("title") or r["url"]) + '</a></li>' for r in article.get("related_articles", [])
     )
     items = [body]
+    if article.get('manufacturer_product_image'):
+        from mkt_flow_p0.image_protocol import manufacturer_image_figure
+        items.append(manufacturer_image_figure(article['manufacturer_product_image']))
     if article.get('affiliate_product_image'):
         from mkt_flow_p0.image_protocol import affiliate_image_figure
         items.append(affiliate_image_figure(article['affiliate_product_image']))

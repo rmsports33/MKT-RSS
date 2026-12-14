@@ -1,0 +1,17 @@
+# Exemplo versionado — copie para settings.yml (ignorado pelo git) e
+# gere um secret_key local:  python -c "import secrets; print(secrets.token_hex(32))"
+use_default_settings: true
+
+search:
+  safe_search: 0
+  formats:
+    - html
+    - json
+
+server:
+  secret_key: "TROQUE_POR_SEGREDO_LONGO_GERADO_LOCALMENTE"
+  limiter: false
+  image_proxy: true
+
+ui:
+  static_use_local_files: true

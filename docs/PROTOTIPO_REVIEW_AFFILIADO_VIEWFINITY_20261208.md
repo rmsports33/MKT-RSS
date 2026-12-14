@@ -3,6 +3,11 @@
 **Data:** 08/12/2026 · **Escopo:** material de análise para decisão do proprietário.
 Nenhuma alteração no artigo publicável, nenhuma publicação, nenhuma credencial usada.
 
+> **Atualização — decisão do proprietário (11/12/2026):** links curtos reais
+> de afiliado estão adotados quando fornecidos por programa oficial/API ou
+> evidência salva. Placeholder fica apenas como pendência em rascunho.
+> As menções antigas a placeholder permanente neste documento estão superadas.
+
 ## 1. O que fizemos até aqui (linha de base)
 
 O artefato do ViewFinity S7 já passou pelo motor MKT-RSS e está em
