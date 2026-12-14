@@ -10,6 +10,7 @@ from src.generator.render import (
     montar_tabela_specs, montar_pagina, gerar_comparativo,
     montar_bloco_video, videoobject_jsonld, _dados_grafico,
     _sumario, _faq, _figura_produto, _revisar_secoes, _video_da_ficha,
+    _frase_metodo, _bloco_criterios, _bloco_recomendacao, _bloco_links_internos,
 )
 from src.generator.prompt import montar_system_prompt
 
@@ -374,6 +375,72 @@ def test_prompt_regra_10_contagem_camera():
 
 def test_prompt_nao_pede_faq_ao_llm():
     assert "NÃO escreva seção de FAQ" in montar_system_prompt("celular")
+
+
+def test_prompt_regras_do_modelo_unico():
+    s = montar_system_prompt("celular")
+    assert "conclusão provisória" in s and "NÃO serve" in s
+
+
+def test_maximo_tres_produtos():
+    modelos = [{"nome": f"Fone {i}", "specs": {"bateria.mah": "5000"},
+                "fonte": "fab A"} for i in range(4)]
+    r = gerar_comparativo(modelos, "audio",
+                          chamar_llm=lambda s, p: "## R\nTexto. [fonte: fab A]",
+                          editorial_brief=TEST_EDITORIAL_BRIEF)
+    assert "erro" in r and "3 produtos" in r["erro"]
+
+
+def test_frase_de_metodo_declara_o_que_nao_foi_feito():
+    texto = _frase_metodo(_modelos(), {"Fone A": [{"data": "2026-09-01", "preco": 10}]})
+    assert "Análise documental" in texto
+    assert "não foram testados em mãos" in texto
+    assert "preços datados" in texto
+
+
+def test_veredito_por_criterio_nomeia_vencedor_e_valores():
+    html = _bloco_criterios(_modelos(), [{"label": "Bateria",
+                                          "vals": ["5000", "4000"], "win": 0}])
+    assert "Veredito por critério" in html
+    assert "vence Fone A" in html and "5000" in html and "Fone B: 4000" in html
+
+
+def test_veredito_por_criterio_com_win_invalido_nao_destaca():
+    html = _bloco_criterios(_modelos(), [{"label": "Bateria",
+                                          "vals": ["5000", "4000"], "win": 9}])
+    assert "vence" not in html and "Fone A: 5000" in html
+
+
+def test_recomendacao_condicional_escapada():
+    html = _bloco_recomendacao("Para quem <precisa> de bateria: Fone A.")
+    assert "Recomendação condicional" in html
+    assert "&lt;precisa&gt;" in html and "<precisa>" not in html
+
+
+def test_links_internos_maximo_tres_e_so_https():
+    links = [{"titulo": f"Post {i}", "url": f"https://conexotech.com.br/{i}"}
+             for i in range(5)]
+    links.append({"titulo": "Ruim", "url": "javascript:alert(1)"})
+    html = _bloco_links_internos(links)
+    assert html.count("<li>") == 3 and "javascript" not in html
+    assert _bloco_links_internos([{"titulo": "Ruim", "url": "javascript:x"}]) == ""
+
+
+def test_pagina_inclui_modelo_editorial_quando_recebe_campos():
+    pag = montar_pagina(
+        "A vs B", "d", _modelos(), "audio", "<h2>Um</h2><p>x</p>",
+        criterios=[{"label": "Bateria", "vals": ["5000", "4000"], "win": 0}],
+        recomendacao="Para bateria: Fone A.",
+        links_internos=[{"titulo": "Outro", "url": "https://x.example/y"}])
+    assert "Método:" in pag and "Veredito por critério" in pag
+    assert "Recomendação condicional" in pag and "Leia também" in pag
+
+
+def test_titulo_gerado_evita_metalinguagem():
+    r = gerar_comparativo(_modelos(), "audio",
+                          chamar_llm=lambda s, p: "## R\nTexto. [fonte: fab A]",
+                          editorial_brief=TEST_EDITORIAL_BRIEF)
+    assert "Comparativo completo" not in r["titulo"] and "qual escolher" in r["titulo"]
 
 
 def test_sumario_da_id_e_evita_colisao():

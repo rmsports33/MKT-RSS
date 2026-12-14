@@ -590,6 +590,88 @@ def _galeria(modelos: list) -> str:
             f'<div class="galeria">{figuras}</div></section>')
 
 
+def _frase_metodo(modelos: list, price_history: dict = None, video: dict = None) -> str:
+    """Linha de método do modelo editorial: o que foi feito e o que NÃO foi."""
+    modelos = [m for m in (modelos or []) if isinstance(m, dict)]
+    com_fonte = [m for m in modelos if str(m.get("fonte") or "").strip()]
+    partes = []
+    if com_fonte:
+        partes.append("ficha de fabricante" + (" para cada modelo"
+                      if len(com_fonte) == len(modelos) else " quando disponível"))
+    if price_history:
+        partes.append("preços datados quando disponíveis")
+    if video:
+        partes.append("vídeo-review indicado")
+    detalhe = (": " + ", ".join(partes)) if partes else ""
+    return (f'<p class="metodo"><strong>Método:</strong> '
+            f'{html.escape("Análise documental" + detalhe)}. '
+            "Os produtos não foram testados em mãos pela ConexoTech.</p>")
+
+
+def _bloco_criterios(modelos: list, criterios: list) -> str:
+    """Veredito POR CRITÉRIO a partir do vencedor declarado na entrada.
+
+    Não infere vencedor: se ``win`` é inválido, mostra os valores sem destaque.
+    """
+    nomes = [str(m.get("nome") or "") for m in (modelos or []) if isinstance(m, dict)]
+    itens = []
+    for criterio in criterios or []:
+        if not isinstance(criterio, dict):
+            continue
+        label = str(criterio.get("label") or "").strip()
+        vals = criterio.get("vals") if isinstance(criterio.get("vals"), list) else []
+        if not label or not vals:
+            continue
+        try:
+            win = int(criterio.get("win", -1))
+        except (TypeError, ValueError):
+            win = -1
+        if not 0 <= win < len(nomes) or win >= len(vals):
+            pares = [f"{n}: {v}" for n, v in zip(nomes, vals) if str(v).strip()]
+            itens.append(f"{label}: " + ("; ".join(pares) if pares else "sem valores"))
+            continue
+        vencedor = nomes[win]
+        valor = str(vals[win]).strip()
+        outros = [f"{n}: {v}" for i, (n, v) in enumerate(zip(nomes, vals))
+                  if i != win and str(v).strip()]
+        texto = f"{label}: vence {vencedor}" + (f" ({valor})" if valor else "")
+        if outros:
+            texto += "; " + "; ".join(outros)
+        itens.append(texto)
+    if not itens:
+        return ""
+    lis = "".join(f"<li>{html.escape(i)}</li>" for i in itens)
+    return (f'<section id="veredito-por-criterio"><h2>Veredito por critério</h2>'
+            f'<ul>{lis}</ul></section>')
+
+
+def _bloco_recomendacao(texto: str) -> str:
+    valor = str(texto or "").strip()
+    if not valor:
+        return ""
+    return (f'<section id="recomendacao"><h2>Recomendação condicional</h2>'
+            f'<p>{html.escape(valor)}</p></section>')
+
+
+def _bloco_links_internos(links: list) -> str:
+    """Até 3 links internos JÁ publicados, fornecidos pelo chamador."""
+    itens = []
+    for link in links or []:
+        if not isinstance(link, dict):
+            continue
+        url = str(link.get("url") or "").strip()
+        titulo = str(link.get("titulo") or "").strip()
+        if not titulo or not url.startswith("https://"):
+            continue
+        itens.append(f'<li><a href="{html.escape(url, quote=True)}">'
+                     f'{html.escape(titulo)}</a></li>')
+        if len(itens) >= 3:
+            break
+    if not itens:
+        return ""
+    return f'<section id="leia-tambem"><h2>Leia também</h2><ul>{"".join(itens)}</ul></section>'
+
+
 def _revisar_secoes(conteudo: str, fontes: list) -> dict:
     """Segunda passada determinística sobre o texto sanitizado.
 
@@ -635,10 +717,13 @@ def _precos_em_texto(price_history: dict) -> str:
 
 def montar_pagina(titulo: str, descricao: str, modelos: list, categoria: str,
                   secoes_html: str, price_history: dict = None, data_iso: str = "",
-                  video: dict = None) -> str:
+                  video: dict = None, criterios: list = None,
+                  recomendacao: str = "", links_internos: list = None) -> str:
     """Página completa no padrão publicado (head/meta/JSON-LD/Chart/AdSense).
 
     video: dict do bloco de review em vídeo (ver montar_bloco_video) ou None.
+    criterios: [{label, vals, win}] para o veredito por critério.
+    links_internos: [{titulo, url}] já publicados; no máximo 3 entram.
     """
     data_iso = data_iso or datetime.now(timezone.utc).isoformat()
     nomes = " vs ".join(m.get("nome", "") for m in modelos)
@@ -659,6 +744,10 @@ def montar_pagina(titulo: str, descricao: str, modelos: list, categoria: str,
     faq_html = _faq_html(perguntas)
     faq_ld = _faq_jsonld(perguntas)
     galeria = _galeria(modelos)
+    metodo = _frase_metodo(modelos, price_history, video)
+    criterios_html = _bloco_criterios(modelos, criterios)
+    recomendacao_html = _bloco_recomendacao(recomendacao)
+    links_html = _bloco_links_internos(links_internos)
     grafico = ""
     dados_grafico = _dados_grafico(price_history)
     if dados_grafico["datasets"] and _precos_em_texto(price_history):
@@ -695,6 +784,7 @@ def montar_pagina(titulo: str, descricao: str, modelos: list, categoria: str,
   <article>
     <h1>{html.escape(titulo)}</h1>
     {sumario}
+    {metodo}
 {secoes_com_ids}
     {bloco_video}
     {galeria}
@@ -702,8 +792,11 @@ def montar_pagina(titulo: str, descricao: str, modelos: list, categoria: str,
       <h2>Tabela comparativa</h2>
       {tabela}
     </section>
+    {criterios_html}
     {grafico}
     {faq_html}
+    {recomendacao_html}
+    {links_html}
     <div class="adsense"><!-- adsense-top --></div>
     <div class="adsense"><!-- adsense-middle --></div>
     <div class="adsense"><!-- adsense-bottom --></div>
@@ -761,18 +854,25 @@ def _video_da_ficha(modelos: list) -> dict:
 
 def gerar_comparativo(modelos: list, categoria: str = "celular", price_history: dict = None,
                       chamar_llm=None, unknown_fields: list = None, video: dict = None,
-                      forcar: bool = False, editorial_brief: dict = None) -> dict:
+                      forcar: bool = False, editorial_brief: dict = None,
+                      criterios: list = None, recomendacao: str = "",
+                      links_internos: list = None) -> dict:
     """Orquestra: prompt -> LLM (injetável p/ testes) -> travas -> página + auditoria.
 
-    modelos: [{nome, specs:{...}, fonte, data_lancamento?}]. chamar_llm(system, user_payload) -> str.
+    modelos: [{nome, specs:{...}, fonte, data_lancamento?, imagem?}]. chamar_llm(system, user_payload) -> str.
     data_lancamento (AAAA-MM) vai ao payload p/ a regra de recência do prompt.
     video: dict do bloco de review em vídeo (ver montar_bloco_video); quando None,
     é montado automaticamente dos campos youtube_* da ficha (ver _video_da_ficha).
+    criterios/recomendacao/links_internos seguem o modelo único de artigos
+    (docs/MODELO_ARTIGOS_CONEXOTECH_V1.md §3.5): veredito por critério,
+    recomendação condicional e no máximo 3 links já publicados.
     Nunca inventa: sem specs, seções saem com '— não informado'.
     Gate: spec fora da ficha (chip/GPU/padrão) BLOQUEIA a saída, salvo forcar=True
     (override explícito humano, registrado na auditoria).
     """
     from .prompt import montar_system_prompt
+    if len(modelos or []) > 3:
+        return {"erro": "comparativo aceita no maximo 3 produtos (limite do fluxo atual)"}
     specs_pass = {m.get("nome", ""): dict(m.get("specs") or {}) for m in modelos}
     fontes = sorted({m.get("fonte", "") for m in modelos if m.get("fonte")})
     datas_lancamento = {m.get("nome", ""): m.get("data_lancamento", "") for m in modelos
@@ -817,9 +917,12 @@ def gerar_comparativo(modelos: list, categoria: str = "celular", price_history: 
     secoes = _sanitizar_llm_html(texto_llm, fontes)
     revisao = _revisar_secoes(secoes, fontes)
     nomes = " vs ".join(m.get("nome", "") for m in modelos)
-    titulo = f"{nomes} — Comparativo completo ({categoria})"
-    html_pag = montar_pagina(titulo, f"Comparativo {nomes}: ficha técnica, prós e contras verificados e veredito para {categoria}.",
-                             modelos, categoria, secoes, price_history, video=video)
+    titulo = f"{nomes}: qual escolher? ({categoria})"
+    html_pag = montar_pagina(
+        titulo,
+        f"Comparação entre {nomes}: ficha técnica, tabela de critérios e limites da evidência disponível.",
+        modelos, categoria, secoes, price_history, video=video,
+        criterios=criterios, recomendacao=recomendacao, links_internos=links_internos)
     return {"titulo": titulo, "html": html_pag, "provedor": provedor,
             "suspeitas_hallucination": suspeitas, "revisao": revisao,
             "auditoria": {"specs_usadas": list(uniao_specs), "fontes": fontes,
