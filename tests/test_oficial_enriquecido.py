@@ -136,6 +136,25 @@ def test_caixa_oferta_sobrevive_ao_core_offline():
     assert 'rel="sponsored noopener noreferrer"' in corpo
 
 
+def test_prompt_inclui_bloco_do_modelo_por_genero():
+    from mkt_flow_p0.editorial_prompt_contract import bloco_modelo_genero, prepare_editorial_prompt, modelo_sha256
+    bloco = bloco_modelo_genero("guia")
+    assert bloco.startswith("Modelo ConexoTech v1")
+    assert "passos" in bloco.casefold()
+    assert modelo_sha256()
+    prompt = prepare_editorial_prompt("base", BRIEF_GUIA, genre="guia")
+    assert "Modelo ConexoTech v1" in prompt
+
+
+def test_titulo_com_metodologia_reprova_na_revisao():
+    md = "# Análise documental do produto X\n\n" + MARKDOWN_GUIA
+    review = _review()
+    review["content_sha256"] = content_hash(md)
+    resultado = assess_substance(md, BRIEF_GUIA, review)
+    assert resultado["status"] == "PENDING"
+    assert "titulo_com_metodologia" in resultado["pendencias"]
+
+
 def test_sugerir_genero_tutorial_vira_guia():
     assert sugerir_genero("Como usar o celular como webcam no PC") == "guia"
     assert sugerir_genero("Tutorial passo a passo de instalação do app") == "guia"
