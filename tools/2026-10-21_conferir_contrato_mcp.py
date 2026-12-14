@@ -93,6 +93,7 @@ def main():
         },
         conteudo_html="<p>conteudo</p>",
         titulo="A vs B",
+        veredito="Produto A vence em preco.",
         notas={"Produto A": 8.0, "Produto B": 7.5},
         compras={"Produto A": "https://www.amazon.com.br/dp/A",
                  "Produto B": "https://www.mercadolivre.com.br/b"},

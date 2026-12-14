@@ -2,7 +2,9 @@
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
-from src.collectors.sugerir_video import parse_iso8601_duracao, flags_clickbait, pontuar, eh_pt
+from src.collectors.sugerir_video import (
+    parse_iso8601_duracao, flags_clickbait, pontuar, eh_pt, selecionar_aprovado,
+)
 
 
 def test_parse_duracao_casos_conhecidos():
@@ -33,6 +35,16 @@ def test_eh_pt_casos_conhecidos():
     assert eh_pt("Galaxy S24: análise completa, vale a pena?")
     assert eh_pt("Review Galaxy S24: câmera e bateria")
     assert not eh_pt("Samsung Galaxy S24 full review")
+
+
+def test_selecao_do_proprietario_prioriza_pt_e_depois_views():
+    nao_pt = {"titulo": "Samsung full review", "views": 10_000_000}
+    pt_pouco = {"titulo": "Análise do Galaxy", "views": 1_000}
+    pt_muito = {"titulo": "Review Galaxy: vale a pena", "views": 50_000}
+    assert selecionar_aprovado([nao_pt, pt_pouco, pt_muito])["views"] == 50_000
+    assert selecionar_aprovado([nao_pt, pt_pouco])["views"] == 1_000
+    assert selecionar_aprovado([nao_pt])["views"] == 10_000_000
+    assert selecionar_aprovado([]) == {}
 
 
 def test_bonus_pt_sobe_nota():

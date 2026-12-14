@@ -62,6 +62,7 @@ _RE_TAG_HEAD = re.compile(r"</?head\b[^>]*>", re.IGNORECASE)
 _RE_TAG_BODY = re.compile(r"</?body\b[^>]*>", re.IGNORECASE)
 _RE_URL = re.compile(r"^https?://", re.IGNORECASE)
 _RE_PRECO_PTBR = re.compile(r"^\d{1,3}(\.\d{3})*,\d{2}$")
+_RE_SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 
 
 class ContratoInvalido(ValueError):
@@ -162,7 +163,7 @@ def _preco_do_historico(price_history, nome):
     como o gate espera.
     """
     pontos = (price_history or {}).get(nome) or []
-    melhor = None
+    melhor, melhor_chave = None, None
     for ponto in pontos:
         if not isinstance(ponto, dict):
             continue
@@ -175,7 +176,12 @@ def _preco_do_historico(price_history, nome):
             if _eh_url(ponto.get(chave)):
                 fonte = str(ponto.get(chave)).strip()
                 break
-        melhor = ("R$ " + preco, data, fonte)
+        # Vence o ponto de DATA mais recente, não o último da lista: um ponto
+        # antigo no fim do histórico não pode sobrescrever um preço novo. Em
+        # empate de data, vence o que tem marketplace (é o que o gate aceita).
+        chave = (datetime.strptime(data, "%d/%m/%Y"), bool(fonte))
+        if melhor_chave is None or chave > melhor_chave:
+            melhor, melhor_chave = ("R$ " + preco, data, fonte), chave
     return melhor or ("", "", "")
 
 
@@ -243,6 +249,13 @@ def validar_contrato(contrato: dict) -> dict:
 
     if not contrato.get("titulo"):
         erros.append("titulo vazio")
+    if not str(contrato.get("veredito") or "").strip():
+        # O template do WP exibe o veredito; vazio é comparativo sem conclusão.
+        erros.append("veredito vazio: o comparativo seria exibido sem veredito")
+    cat_slug = str(contrato.get("cat_slug") or "").strip()
+    if cat_slug and not _RE_SLUG.fullmatch(cat_slug):
+        erros.append(
+            f"cat_slug invalido: {cat_slug!r} (esperado slug minusculo, ex. 'celular')")
 
     produtos = contrato.get("produtos") or []
     if len(produtos) < 2:
@@ -263,6 +276,9 @@ def validar_contrato(contrato: dict) -> dict:
         if not nome:
             erros.append(f"produto #{indice + 1} sem nome")
             continue
+        if nome in nomes:
+            # "A vs A" não é comparativo: o MCP gravaria duas colunas iguais.
+            erros.append(f"produto repetido: {nome!r} (o comparativo exige produtos distintos)")
         nomes.append(nome)
         nota = produto.get("nota")
         if nota is None or nota == "":
@@ -328,6 +344,11 @@ def validar_contrato(contrato: dict) -> dict:
             win_num = -1
         if win_num < -1 or win_num > max(len(produtos) - 1, 0):
             erros.append(f"criterio '{label or indice + 1}' com vencedor fora da faixa: {win!r}")
+        elif (win_num >= 0 and isinstance(vals, list) and win_num < len(vals)
+              and not str(vals[win_num]).strip()):
+            erros.append(
+                f"criterio '{label or indice + 1}' aponta vencedor sem valor: "
+                "a tabela destacaria uma celula vazia")
 
     return {"ok": not erros, "erros": erros, "avisos": avisos}
 

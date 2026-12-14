@@ -8,7 +8,8 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from src.generator.render import (
     _sanitizar_llm_html, _remover_alusao_teste, _detectar_hallucination,
     montar_tabela_specs, montar_pagina, gerar_comparativo,
-    montar_bloco_video, videoobject_jsonld,
+    montar_bloco_video, videoobject_jsonld, _dados_grafico,
+    _sumario, _faq, _figura_produto, _revisar_secoes, _video_da_ficha,
 )
 from src.generator.prompt import montar_system_prompt
 
@@ -129,6 +130,42 @@ def test_preco_formatado_ptbr_e_sem_none():
     pag = montar_pagina("A vs B", "d", _modelos(), "audio", "<p>x</p>", price_history=hist)
     assert "1.500,50" in pag and "3.000,00" in pag
     assert "R$ None" not in pag
+
+
+def test_grafico_usa_numeros_e_eixo_de_todos_os_modelos():
+    hist = {
+        "Fone A": [{"data": "2026-09-02", "preco": "R$ 1.500,00"},
+                   {"data": "2026-09-01", "preco": "R$ 1.400,00"}],
+        "Fone B": [{"data": "2026-09-01", "preco": 1300}],
+    }
+    dados = _dados_grafico(hist)
+    assert dados["labels"] == ["2026-09-01", "2026-09-02"]
+    assert dados["datasets"][0]["data"] == [1400.0, 1500.0]
+    assert dados["datasets"][1]["data"] == [1300.0, None]
+
+
+def test_grafico_na_pagina_serializa_numero():
+    hist = {"Fone A": [{"data": "2026-09-01", "preco": "R$ 1.500,00"}]}
+    pag = montar_pagina("A vs B", "d", _modelos(), "audio", "<p>x</p>", price_history=hist)
+    assert '"data": [1500.0]' in pag
+    assert '"R$ 1.500,00"' not in pag  # o valor cru não vai para o Chart.js
+
+
+def test_jsonld_produto_tem_oferta_de_preco_datado():
+    hist = {"Fone A": [{"data": "2026-09-01", "preco": 1500.5,
+                        "fonte": "https://loja.example/p"}]}
+    pag = montar_pagina("A vs B", "d", _modelos(), "audio", "<p>x</p>", price_history=hist)
+    assert '"@type": "Product"' in pag and '"price": 1500.5' in pag
+    assert '"priceCurrency": "BRL"' in pag and '"url": "https://loja.example/p"' in pag
+    assert "availability" not in pag  # disponibilidade não é inventada
+
+
+def test_jsonld_nao_quebra_com_nome_com_aspas_e_script():
+    modelos = [{"nome": 'Fone "X" </script>', "specs": {}},
+               {"nome": "Fone B", "specs": {}}]
+    pag = montar_pagina("t", "d", modelos, "audio", "<p>x</p>")
+    assert '\\u003c/script>' in pag
+    assert pag.count("</script>") == 1  # só o fechamento do próprio JSON-LD
 
 
 def test_preco_string_ptbr_normalizada():
@@ -287,6 +324,19 @@ def test_video_explicito_vence_o_da_ficha():
     assert "Outro Canal" in r["html"]
 
 
+def test_video_da_ficha_prioriza_pt_e_depois_views():
+    modelos = [
+        {"nome": "A", "specs": {"youtube_id": "aaaaaaaaaaa",
+                                "youtube_titulo": "Full review", "youtube_views": "9000000"}},
+        {"nome": "B", "specs": {"youtube_id": "bbbbbbbbbbb",
+                                "youtube_titulo": "Análise do produto", "youtube_views": "1000"}},
+    ]
+    assert _video_da_ficha(modelos)["youtube_id"] == "bbbbbbbbbbb"  # PT vence
+    modelos[0]["specs"]["youtube_titulo"] = "Análise em português"
+    modelos[0]["specs"]["youtube_views"] = "5000"
+    assert _video_da_ficha(modelos)["youtube_id"] == "aaaaaaaaaaa"  # entre PT, mais views
+
+
 def test_ficha_sem_video_nao_cria_bloco():
     def fake_llm(system, payload):
         assert payload["video_review"] == {}
@@ -320,3 +370,53 @@ def test_normaliza_qualquer_nao_informado():
 def test_prompt_regra_10_contagem_camera():
     s = montar_system_prompt("celular")
     assert "tripla" in s and "única" in s
+
+
+def test_prompt_nao_pede_faq_ao_llm():
+    assert "NÃO escreva seção de FAQ" in montar_system_prompt("celular")
+
+
+def test_sumario_da_id_e_evita_colisao():
+    html_com_ids, nav = _sumario("<h2>Tela e Bateria</h2><p>x</p><h2>Tela e Bateria</h2>")
+    assert 'id="tela-e-bateria"' in html_com_ids
+    assert 'id="tela-e-bateria-2"' in html_com_ids
+    assert 'href="#tela-e-bateria"' in nav and nav.count("<li>") == 2
+
+
+def test_faq_so_com_diferenca_verificavel_e_preco_datado():
+    modelos = [{"nome": "A", "specs": {"bateria.mah": "5000", "peso.g": "200"}},
+               {"nome": "B", "specs": {"bateria.mah": "4000", "peso.g": "200"}}]
+    hist = {"A": [{"data": "2026-09-01", "preco": "R$ 1.500,00"}]}
+    perguntas = _faq(modelos, hist)
+    textos = " ".join(p for p, _ in perguntas).lower()
+    assert "bateria" in textos
+    assert "peso" not in textos  # valor igual não gera pergunta
+    assert any("preço do A" in p for p, _ in perguntas)
+
+
+def test_faq_jsonld_entra_na_pagina_quando_ha_pergunta():
+    modelos = [{"nome": "A", "specs": {"bateria.mah": "5000"}},
+               {"nome": "B", "specs": {"bateria.mah": "4000"}}]
+    pag = montar_pagina("A vs B", "d", modelos, "audio", "<p>x</p>")
+    assert '"@type": "FAQPage"' in pag and "Perguntas frequentes" in pag
+
+
+def test_imagem_so_com_url_https_e_credito():
+    ok = {"nome": "A", "imagem": {"url": "https://fab.example/a.jpg",
+                                 "credito": "Fab/Divulgação"}}
+    figura = _figura_produto(ok)
+    assert "figcaption" in figura and "Fab/Divulgação" in figura
+    assert _figura_produto({"nome": "A", "imagem": {"url": "http://x/a.jpg", "credito": "X"}}) == ""
+    assert _figura_produto({"nome": "A", "imagem": {"url": "https://x/a.jpg"}}) == ""
+    # og_image coletado automaticamente nunca vira imagem publicada
+    assert _figura_produto({"nome": "A", "og_image": "https://x/a.jpg"}) == ""
+
+
+def test_revisao_aponta_pendencias_sem_reescrever():
+    ruim = _revisar_secoes("<h2>Um</h2><p>texto</p>", ["fab A"])
+    assert ruim["ok"] is False
+    assert any("poucas seções" in p for p in ruim["pendencias"])
+    assert any("nenhuma citação" in p for p in ruim["pendencias"])
+    bom = _revisar_secoes(
+        '<h2>a</h2><h2>b</h2><h2>c</h2><sup class="fonte-ref">[1]</sup>', ["fab A"])
+    assert bom["ok"] is True and bom["pendencias"] == []
