@@ -105,6 +105,20 @@ tests:
         value: Muse Charm
       - type: javascript
         value: "output.split(/\\s+/).length >= 500"
+  - description: "10003 rascunho: analise S5 home office sem vendedor nomeado"
+    vars:
+      arquivo: fixtures/wp_10003.txt
+    assert:
+      - type: contains
+        value: ViewFinity S5
+      - type: contains
+        value: 100Hz
+      - type: javascript
+        value: "!output.includes('NegociuN')"
+      - type: javascript
+        value: "(output.match(/Fontes/g) || []).length === 1"
+      - type: javascript
+        value: "output.split(/\\s+/).length >= 600"
   - description: "CONTROLE NEGATIVO: oferta pobre deve falhar"
     vars:
       arquivo: fixtures/negativo_oferta.md
