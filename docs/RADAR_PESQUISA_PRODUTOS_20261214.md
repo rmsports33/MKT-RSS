@@ -115,6 +115,10 @@ python research.py promover --candidate candidato.json --confirm \
 
 - 38 testes novos: expansão/intenção, Search Console, histórico, score, promoção,
   radar (incluindo catálogo antes da regex) e tendências do momento.
+- Suíte completa executada: 2135 passed, 7 skipped, 7 failed. Seis falhas
+  passam isoladas (poluição de ordem/ambiente da suíte). A sétima era um mock
+  desatualizado em `test_pipeline_versioning_integration.py`, confirmado no
+  commit-base e corrigido neste trabalho.
 - 135 regressões de fila, demanda, oportunidades, catálogo, pipeline RSS e
   pesquisa.
 - 61 regressões adicionais da fila e transporte editorial (1 skip de ambiente).
