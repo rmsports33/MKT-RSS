@@ -64,6 +64,12 @@ class SearchConsoleTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             carregar_export(self.arquivo("query,date\nx,2026-12-01\n"))
 
+    def test_numero_brasileiro_com_milhar_e_decimal(self):
+        caminho = self.arquivo(json.dumps([
+            {"query": "a", "date": "2026-12-01", "impressions": "1.234,5"},
+        ]), sufixo=".json")
+        self.assertEqual(carregar_export(caminho)[0]["impressoes"], 1234.5)
+
     def test_resumo_ordena_por_impressoes_sem_volume_de_mercado(self):
         texto = csv_linhas(7, consulta="produto a") + csv_linhas(
             7, consulta="produto b", impressoes=10).replace(
