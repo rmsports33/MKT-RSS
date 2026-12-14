@@ -124,6 +124,16 @@ def _metrica(registro):
             valor = valor.get(chave) if isinstance(valor, dict) else None
         if isinstance(valor, (int, float)) and not isinstance(valor, bool):
             return nome, float(valor)
+    # Histórico antigo guardou só a série normalizada: a média dos pontos
+    # observados é a mesma métrica do assessment, sem inventar valor.
+    pontos = payload.get("points")
+    if isinstance(pontos, list) and pontos:
+        valores = [p.get("value") for p in pontos if isinstance(p, dict)]
+        if valores and all(isinstance(v, (int, float)) and not isinstance(v, bool)
+                           for v in valores):
+            rotulo = ("indice_relativo_medio" if payload.get("source") == "trends"
+                      else "impressoes_medias_do_site")
+            return rotulo, round(sum(valores) / len(valores), 3)
     return None, None
 
 
