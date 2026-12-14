@@ -21,7 +21,14 @@ Ele traz os gêneros, os documentos que valem e as regras. As diretrizes complet
 - Tema sem produto → **analise** ou **guia**.
 - Oferta/preço → **oferta**, com preço lido de fonte oficial e datado.
 
-## 2. Levante evidências (nada sem fonte)
+## 2. Pesquisa na web (quando for necessário ou pedida)
+- Use as ferramentas de busca da sessão (por exemplo `tools.jina.search_web` via `execute`, ou a busca web configurada).
+- Abra as páginas escolhidas: **snippet não é fonte** para número, preço ou especificação.
+- Hierarquia de fontes: página oficial do fabricante (ficha) > imprensa especializada (contexto) > marketplace (só preço datado) > redes sociais (nunca como fonte).
+- Registre cada URL usada e a data de leitura; cite as fontes no artigo.
+- Se a busca não encontrar fonte confiável, diga que não encontrou - nunca complete com conhecimento próprio.
+
+## 3. Levante evidências (nada sem fonte)
 - Link/tema: leia a página. Se o corpo for curto ou bloqueado, procure uma cobertura completa do mesmo assunto.
 - Especificações: **somente** domínio oficial do fabricante (varejo e marketplace não são fonte de spec).
 - Preço: coletor oficial (Shopee/Mercado Livre) ou "preço não divulgado" - nunca estimado.
@@ -29,12 +36,12 @@ Ele traz os gêneros, os documentos que valem e as regras. As diretrizes complet
 - Imagem: própria ou banco licenciado; figura de produto só pela exceção nominativa documentada.
 - Contexto brasileiro: implicação sustentada por fonte; sem material, justifique o recorte global.
 
-## 3. Monte a pauta estruturada
+## 4. Monte a pauta estruturada
 JSON no formato `PRODUCT_DATA` (review) ou `ORIGINAL_TOPIC` (tema), com produto/variante,
 fontes oficiais, especificações com URL, vídeo (canal, URL, fatos com timestamp), preço datado,
 imagem com licença e links internos publicados (até 3).
 
-## 4. Rode o motor
+## 5. Rode o motor
 - Review:
   ```
   python -m mkt_flow_p0.motor review --pauta PAUTA.json --saida output/<slug> --gerar-redacao
@@ -42,7 +49,7 @@ imagem com licença e links internos publicados (até 3).
   (ou `--redacao REDACAO.json` quando o texto já existir)
 - Notícia/RSS: `python pipeline_rss.py --pauta-id ID` ou `--fonte NOME --limit 1`.
 
-## 5. Entregue
+## 6. Entregue
 - Apresente o artigo completo (ou o caminho do arquivo) e o resultado do motor.
 - O status será `PENDING_HUMAN_REVIEW`. Diga explicitamente o que não foi verificado.
 - Só crie rascunho no WordPress pela via supervisionada, com autorização, e **nunca publique**:
