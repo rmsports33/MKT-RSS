@@ -8,6 +8,23 @@ testes e autorização do proprietário. **Nada foi escrito nesses repositórios
 
 Referências de linha conferidas em 14/12/2026; podem mudar.
 
+## Ambiente verificado em 14/12/2026
+
+Clones rasos em `%TEMP%\opencode\verificacao` (temporários), feitos com `gh` autenticado:
+
+- `conexo-os`: `pytest tests` → **318 passed, 1 skipped**.
+- `bot-redator-artigo`: `pytest tests` → **140 passed**.
+- `site-conexotech`: 9 testes PHP → **7 passam**; falham no clone limpo
+  `test_conexo_gate_agenda_native_dynamic.php` (asserção de elegibilidade) e
+  `test_gate_immediate_publish_v030.php` (stub `wp_attachment_is_image` ausente).
+  `pytest tests/test_gate_v1_drift.py` → **9 passam, 1 falha**:
+  `includes/conexo-review-publisher.php` diverge do artefato instalado.
+
+Nenhuma dessas falhas foi causada por mudança desta sessão (o clone estava limpo).
+O núcleo fixado **não está no HEAD** do `conexo-os`: `scripts/editorial_write.py` e
+`scripts/validate_editorial_package.py` existem no commit `b485d91` (o campo
+`commit` do lock). Localizar a arquitetura atual do núcleo antes de alterar.
+
 ## A) `rmsports33/conexo-os` — núcleo editorial assinado
 
 Contexto: `mkt_flow_p0/editorial_core.lock.json` prende

@@ -76,7 +76,25 @@ def _normalizar_nome(nome: str) -> str:
     return " ".join(str(nome or "").strip().lower().split())
 
 
-def auditar_precos(modelos: list, price_history: dict) -> dict:
+def _mapa_nomes(modelos: list, aliases: dict = None) -> dict:
+    """nome normalizado (ou alias) -> nome canônico do modelo."""
+    mapa = {}
+    for modelo in modelos or []:
+        if not isinstance(modelo, dict):
+            continue
+        nome_original = str(modelo.get("nome") or "").strip()
+        nome = _normalizar_nome(nome_original)
+        if not nome:
+            continue
+        mapa[nome] = nome_original
+        for alias in ((aliases or {}).get(nome_original) or []):
+            chave = _normalizar_nome(alias)
+            if chave:
+                mapa[chave] = nome_original
+    return mapa
+
+
+def auditar_precos(modelos: list, price_history: dict, aliases: dict = None) -> dict:
     """Liga cada preço a SEU produto e exige origem verificável.
 
     Três coisas são exigidas de cada preço, por produto:
@@ -92,24 +110,25 @@ def auditar_precos(modelos: list, price_history: dict) -> dict:
     Preço órfão (chave sem modelo correspondente) é erro: evidência solta no
     contrato não pertence a ninguém.
     """
-    nomes = [_normalizar_nome((m or {}).get("nome")) for m in (modelos or [])
-             if isinstance(m, dict)]
+    mapa = _mapa_nomes(modelos, aliases)
     vinculos = []
     erros = []
     avisos = []
 
     for chave, pontos in (price_history or {}).items():
         nome_normalizado = _normalizar_nome(chave)
-        if nome_normalizado not in nomes:
+        canonico = mapa.get(nome_normalizado)
+        if not canonico:
             erros.append(f"preco de '{chave}' sem produto correspondente: "
                          "evidencia solta nao pertence a ninguem")
             continue
+        aceitos = {k for k, v in mapa.items() if v == canonico}
         for ponto in (pontos or []):
             if not isinstance(ponto, dict):
                 erros.append(f"preco de '{chave}' em formato invalido: {ponto!r}")
                 continue
             nome_do_ponto = ponto.get("produto") or ponto.get("modelo")
-            if nome_do_ponto and _normalizar_nome(nome_do_ponto) != nome_normalizado:
+            if nome_do_ponto and _normalizar_nome(nome_do_ponto) not in aceitos:
                 erros.append(
                     f"preco de '{chave}' aponta para o produto "
                     f"{nome_do_ponto!r}: vinculo equivoco")
@@ -125,6 +144,7 @@ def auditar_precos(modelos: list, price_history: dict) -> dict:
                     "aceitar esse preco como evidencia")
             vinculos.append({
                 "produto": chave,
+                "modelo": canonico,
                 "preco": ponto.get("preco"),
                 "data": ponto.get("data"),
                 "fonte": fonte,
@@ -149,6 +169,7 @@ def processar_comparativo(
     criterios: list = None,
     evidencia_video: dict = None,
     evidencia_medicao: dict = None,
+    aliases: dict = None,
     wp_url: str = "",
     wp_user: str = "",
     wp_app_password: str = "",
@@ -164,12 +185,13 @@ def processar_comparativo(
         avaliar_contrato,
         construir_contrato,
         contrato_para_mcp,
+        hash_contrato,
         validar_contrato,
     )
     from mkt_flow_p0.wp_publisher import publicar_comparativo
 
     # 1) Origem dos preços: marketplace + data + vínculo inequívoco.
-    auditoria = auditar_precos(modelos, price_history)
+    auditoria = auditar_precos(modelos, price_history, aliases)
     if not auditoria["ok"]:
         return {"acao": "bloqueado", "motivo": "preco_sem_vinculo",
                 "erros": auditoria["erros"], "avisos": auditoria["avisos"]}
@@ -181,7 +203,7 @@ def processar_comparativo(
             conteudo_html=conteudo_html, titulo=titulo, categoria=categoria,
             cat_slug=cat_slug, veredito=veredito, notas=notas, compras=compras,
             criterios=criterios, evidencia_video=evidencia_video,
-            evidencia_medicao=evidencia_medicao,
+            evidencia_medicao=evidencia_medicao, aliases=aliases,
         )
     except Exception as erro:  # noqa: BLE001
         return {"acao": "bloqueado", "motivo": "contrato_inexercivel",
@@ -218,6 +240,7 @@ def processar_comparativo(
             "criterios": [c.get("label") for c in plano.get("crits") or []],
             "criterios_por_produto": avaliacao["gate"].get("criterios_por_produto"),
             "vinculos_preco": auditoria["vinculos"],
+            "contrato_sha256": hash_contrato(contrato),
             "avisos": avisos,
             "escreveu": False,
             "publicacao_ativa": publicacao_ativa(),
@@ -242,6 +265,7 @@ def processar_comparativo(
         "status": resultado.get("status"),
         "link": resultado.get("link"),
         "fonte": resultado.get("fonte"),
+        "contrato_sha256": hash_contrato(contrato),
         "escreveu": True,
         "avisos": avisos,
     }
@@ -283,6 +307,7 @@ def _main_cli(argv=None) -> int:
         criterios=dados.get("criterios") or [],
         evidencia_video=dados.get("evidencia_video") or {},
         evidencia_medicao=dados.get("evidencia_medicao") or {},
+        aliases=dados.get("aliases") or {},
         wp_url=os.getenv("WP_URL", ""),
         wp_user=os.getenv("WP_USER", ""),
         wp_app_password=os.getenv("WP_APP_PASSWORD", ""),

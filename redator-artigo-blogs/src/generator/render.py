@@ -148,6 +148,39 @@ def _remover_alusao_teste(texto: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", t).strip()
 
 
+def _base_specs(specs) -> str:
+    vals = []
+    for valor in (specs or {}).values():
+        vals.extend(valor if isinstance(valor, list) else [valor])
+    return re.sub(r"[^a-z0-9]", "", " ".join(str(x) for x in vals).lower())
+
+
+def _detectar_atribuicao(texto: str, specs_por_modelo: dict) -> list:
+    """Token de spec atribuído a um modelo que NÃO o tem (mas outro tem).
+
+    Heurística por frase: só aponta quando UM modelo é mencionado na frase.
+    Alimenta avisos da auditoria; nunca bloqueia sozinha.
+    """
+    fichas = {str(nome): _base_specs(specs)
+              for nome, specs in (specs_por_modelo or {}).items() if str(nome).strip()}
+    achados = []
+    for frase in re.split(r"(?<=[.!?])\s+", str(texto or "")):
+        baixa = frase.lower()
+        mencionados = [nome for nome in fichas if nome.lower() in baixa]
+        if len(mencionados) != 1:
+            continue
+        alvo = mencionados[0]
+        for match in list(TOKEN_SPEC.finditer(frase)) + list(VALOR_NUMERICO.finditer(frase)):
+            token = match.group(0).strip()
+            norm = re.sub(r"[^a-z0-9]", "", token.lower())
+            if not norm or norm in fichas[alvo]:
+                continue
+            donos = [n for n in fichas if n != alvo and norm in fichas[n]]
+            if donos:
+                achados.append(f"{token} atribuido a {alvo}, mas consta em {', '.join(donos)}")
+    return sorted(set(achados))[:8]
+
+
 def _tokens_spec_suspeitos(texto: str, specs_pass: dict) -> list:
     """Subconjunto duro da detecção: tokens de spec (chip/GPU/padrão) ausentes
     da ficha. Um token desses fora da ficha NUNCA é legítimo (alucinação ou
@@ -235,6 +268,24 @@ LABEL_SPEC = {
     "conectividade": "Conectividade",
     "construcao": "Construção",
     "antutu": "AnTuTu (pontos)",
+    "processador": "Processador",
+    "memoria.ram": "RAM (GB)",
+    "armazenamento": "Armazenamento",
+    "tela.taxa": "Taxa de atualização (Hz)",
+    "tela.taxa_atualizacao": "Taxa de atualização (Hz)",
+    "tela.hdr": "HDR",
+    "portas": "Portas",
+    "hdmi": "HDMI",
+    "usb.portas": "Portas USB",
+    "potencia.w": "Potência (W)",
+    "consumo.kwh": "Consumo (kWh)",
+    "capacidade.l": "Capacidade (L)",
+    "autonomia.h": "Autonomia (h)",
+    "impedancia.ohm": "Impedância (Ω)",
+    "frequencia.hz": "Frequência (Hz)",
+    "cancelamento.ruido": "Cancelamento de ruído",
+    "codecs": "Codecs",
+    "garantia": "Garantia",
 }
 
 
@@ -440,6 +491,11 @@ def _entidade_produto(modelo: dict, categoria: str, price_history: dict = None) 
     """
     nome = str(modelo.get("nome") or "")
     entidade = {"@type": "Product", "name": nome, "category": categoria}
+    imagem = modelo.get("imagem") if isinstance(modelo, dict) else None
+    if (isinstance(imagem, dict)
+            and str(imagem.get("url") or "").startswith("https://")
+            and str(imagem.get("credito") or "").strip()):
+        entidade["image"] = str(imagem["url"]).strip()
     ponto = _pontos_de_preco(price_history, nome)
     if ponto:
         oferta = {"@type": "Offer", "price": ponto[0], "priceCurrency": "BRL"}
@@ -757,16 +813,17 @@ def montar_pagina(titulo: str, descricao: str, modelos: list, categoria: str,
       <h2>Histórico de preço</h2>
       <canvas id="priceChart" width="600" height="300"></canvas>
       {_precos_em_texto(price_history)}
-      <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+      <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
       <script>
-        const hist = {hist_json};
-        const ctx = document.getElementById('priceChart');
-        if (ctx) {{
+        document.addEventListener('DOMContentLoaded', function () {{
+          const hist = {hist_json};
+          const ctx = document.getElementById('priceChart');
+          if (!ctx || typeof Chart === 'undefined') return;
           const datasets = hist.datasets.map((d, i) => ({{
             label: d.label, data: d.data,
             borderColor: ['#1976d2','#d32f2f','#388e3c'][i%3], fill: false }}));
           new Chart(ctx, {{type:'line', data: {{labels: hist.labels, datasets}}, options: {{responsive:true}}}});
-        }}
+        }});
       </script>
     </section>"""
     return f"""<!DOCTYPE html>
@@ -906,10 +963,12 @@ def gerar_comparativo(modelos: list, categoria: str = "celular", price_history: 
         for k, v in (s or {}).items():
             uniao_specs.setdefault(k, []).append(v)
     suspeitas = _detectar_hallucination(texto_llm, uniao_specs)
+    atribuicoes = _detectar_atribuicao(texto_llm, specs_pass)
     duras = _tokens_spec_suspeitos(texto_llm, uniao_specs)
     if duras and not forcar:
         return {"erro": "BLOQUEADO: spec fora da ficha: " + "; ".join(duras[:8]),
-                "suspeitas_hallucination": suspeitas, "bloqueio_specs": duras,
+                "suspeitas_hallucination": suspeitas,
+                "suspeitas_atribuicao": atribuicoes, "bloqueio_specs": duras,
                 "auditoria": {"specs_usadas": list(uniao_specs), "fontes": fontes,
                               "unknown_fields": unknown_fields or [],
                               "video_id": (video or {}).get("youtube_id", ""),
@@ -924,7 +983,8 @@ def gerar_comparativo(modelos: list, categoria: str = "celular", price_history: 
         modelos, categoria, secoes, price_history, video=video,
         criterios=criterios, recomendacao=recomendacao, links_internos=links_internos)
     return {"titulo": titulo, "html": html_pag, "provedor": provedor,
-            "suspeitas_hallucination": suspeitas, "revisao": revisao,
+            "suspeitas_hallucination": suspeitas,
+            "suspeitas_atribuicao": atribuicoes, "revisao": revisao,
             "auditoria": {"specs_usadas": list(uniao_specs), "fontes": fontes,
                           "unknown_fields": unknown_fields or [],
                           "video_id": (video or {}).get("youtube_id", ""),
