@@ -82,6 +82,7 @@ Propósito: informar uma oferta datada. Estrutura: o que é, preço lido (fonte 
 - Toda ferramenta recebe este documento como entrada fixa; saída fora do modelo é rejeitada na revisão.
 - A prosa pode ser escrita por humano, por ferramenta de IA ou pelo motor - o **mesmo validador** confere o resultado.
 - Origem da redação sempre declarada no pacote (`manual_demo`, `provedor`, `human`).
+- Acionamento único: `python -m mkt_flow_p0.motor descrever` devolve em JSON os gêneros, contratos e comandos; `python -m mkt_flow_p0.motor review --pauta … --saida …` executa o fluxo de review. Qualquer modelo que rode terminal e leia JSON consegue usar.
 - Nenhuma ferramenta publica: rascunho, revisão humana e aceite da versão continuam obrigatórios.
 
 ## 7. Checklist final (antes de revisão humana)
