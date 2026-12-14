@@ -59,6 +59,16 @@ class HistoricoTests(unittest.TestCase):
         self.assertEqual(resultado["status"], "SUBINDO")
         self.assertEqual(resultado["novas"], ["x vale a pena"])
 
+    def test_compara_pontuacao_de_consistencia(self):
+        base = {"source": "search_console", "query": "x",
+                "payload": {"pontuacao_consistencia": 50}}
+        atual = {"source": "search_console", "query": "x",
+                 "payload": {"pontuacao_consistencia": 70}}
+        resultado = comparar(base, atual)
+        self.assertEqual(resultado["status"], "SUBINDO")
+        self.assertEqual(resultado["metric"], "pontuacao_de_consistencia")
+        self.assertIsNone(resultado["volume_absoluto"])
+
     def test_arquivo_corrompido_e_ignorado(self):
         registrar("trends", "x", {"assessment": {"mean": 1}},
                   observed_at="2026-12-01T12:00:00Z", root=self.root)

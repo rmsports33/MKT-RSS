@@ -64,7 +64,7 @@ carrega `publication_authorized: false` e exige revisão humana.
 # Radar de um produto (offline com --consultas; rede só para autocomplete)
 python research.py produto "Samsung Galaxy S26 FE"
 python research.py produto "Samsung Galaxy S26 FE" --consultas consultas.json \
-    --search-console export.csv --queue --json
+    --search-console export.csv --history-dir output/demand_history --queue --json
 
 # Produtos reconhecidos em títulos (arquivo ou fila)
 python research.py radar --entrada titulos.json
@@ -90,13 +90,42 @@ python research.py promover --candidate candidato.json --confirm \
 
 `--output` grava JSON em arquivo novo (nunca sobrescreve).
 
+## Consistência parcial (3–7 dias)
+
+Sete dias deixaram de ser pré-requisito para existir pesquisa: são o critério de
+**consistência**. `search_console.avaliar_consistencia` usa a mesma janela de 7
+dias e pontua:
+
+- **Cobertura (40%)** — quantos dias têm dados dentro da janela.
+- **Sustentação (35%)** — quantos dias alcançam ao menos metade do pico.
+- **Equilíbrio (25%)** — o inverso da concentração no maior dia.
+
+Classificação: `EVIDENCIA_INSUFICIENTE` (<3 dias), `PICO_ISOLADO` (um dia
+concentra ≥60%), `DESATUALIZADO` (último dia >72h), `CONSISTENTE_FRACO`,
+`CONSISTENTE_MODERADO` e `CONSISTENTE_FORTE` (≥75 pontos e ≥5 dias).
+Só `MODERADO`/`FORTE` são elegíveis para pesquisa.
+
+O contrato estrito continua separado: apenas 7 dias consecutivos recentes
+produzem `SINAL_OBSERVADO`. Evidência parcial vira
+`SINAL_PARCIAL_CONSISTENTE`, entra no score com teto de **0,85** (a série
+completa vale 1,0) e nunca representa volume absoluto. Search Console mede a
+exposição do próprio site; um pico de promoção relâmpago aparece como
+`PICO_ISOLADO` mesmo com 7 dias completos.
+
+A pontuação acompanha a ponte para a fila: `pauta_promotion` registra o sinal e
+recomenda `PROSSEGUIR` (≥55) ou `COLETAR_MAIS_DIAS`, mas a decisão continua
+humana. Com `--history-dir`, cada consistência é gravada no histórico imutável e
+comparada com a execução anterior na próxima rodada.
+
 ## Contratos de saída
 
 - Radar: `conexo-product-radar/1`, com `human_review_required: true`.
-- Radar de títulos: `conexo-product-radar-titulos/1`.
+- Radar de títulos: `conexo-product-radar-titulos/1`; aceita linhas da fila e
+  devolve distribuição por estado e nota editorial heurística por produto.
 - Search Console: `conexo-search-console-import/1`, `mede_somente_site_proprio: true`.
+- Consistência: `conexo-search-console-consistency/1`.
 - Histórico: `conexo-demand-history/1`, um arquivo 0600 por snapshot.
-- Score: `conexo-opportunity-score/1`, `audiencia_medida: false`.
+- Score: `conexo-opportunity-score/2`, `audiencia_medida: false`.
 - Promoção: `conexo-pauta-promotion/1`; sem confirmação retorna
   `AGUARDA_CONFIRMACAO_HUMANA` e não toca no banco.
 
@@ -113,8 +142,9 @@ python research.py promover --candidate candidato.json --confirm \
 
 ## Validação executada
 
-- 38 testes novos: expansão/intenção, Search Console, histórico, score, promoção,
-  radar (incluindo catálogo antes da regex) e tendências do momento.
+- 50 testes novos: expansão/intenção, Search Console (série estrita e
+  consistência parcial), histórico, score, promoção, radar (catálogo antes da
+  regex, estados da fila) e tendências do momento.
 - Suíte completa executada: 2135 passed, 7 skipped, 7 failed. Seis falhas
   passam isoladas (poluição de ordem/ambiente da suíte). A sétima era um mock
   desatualizado em `test_pipeline_versioning_integration.py`, confirmado no

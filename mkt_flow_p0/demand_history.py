@@ -113,15 +113,18 @@ def anterior(query, *, source=None, antes_de=None, root=None):
     return candidatos[-1] if candidatos else None
 
 
-def _media(registro):
+def _metrica(registro):
+    """(nome, valor) da métrica comparável; nunca volume absoluto."""
     payload = registro.get("payload", {})
-    for caminho in (("assessment", "mean"), ("avaliacao", "mean")):
+    for caminho, nome in ((("assessment", "mean"), "indice_relativo_medio"),
+                          (("avaliacao", "mean"), "indice_relativo_medio"),
+                          (("pontuacao_consistencia",), "pontuacao_de_consistencia")):
         valor = payload
         for chave in caminho:
             valor = valor.get(chave) if isinstance(valor, dict) else None
         if isinstance(valor, (int, float)) and not isinstance(valor, bool):
-            return float(valor)
-    return None
+            return nome, float(valor)
+    return None, None
 
 
 def _keywords(registro):
@@ -143,14 +146,15 @@ def comparar(anterior_registro, atual_registro):
     if anterior_registro["query"] != atual_registro["query"]:
         return {"status": "NAO_COMPARAVEL", "comparavel": False,
                 "motivo": "CONSULTAS_DIFERENTES"}
-    antes, depois = _media(anterior_registro), _media(atual_registro)
-    if antes is not None and depois is not None:
+    nome_antes, antes = _metrica(anterior_registro)
+    nome_depois, depois = _metrica(atual_registro)
+    if (antes is not None and depois is not None and nome_antes == nome_depois):
         base = max(abs(antes), 1e-9)
         delta = (depois - antes) / base
         status = ("SUBINDO" if delta > LIMIAR_ESTAVEL
                   else "CAINDO" if delta < -LIMIAR_ESTAVEL else "ESTAVEL")
         return {"status": status, "comparavel": True,
-                "metric": "indice_relativo_medio", "anterior": antes,
+                "metric": nome_depois, "anterior": antes,
                 "atual": depois, "delta_relativo": round(delta, 4),
                 "limiar_estavel": LIMIAR_ESTAVEL, "volume_absoluto": None}
     antes_kw, depois_kw = _keywords(anterior_registro), _keywords(atual_registro)

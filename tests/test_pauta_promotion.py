@@ -66,6 +66,25 @@ class PromocaoTests(unittest.TestCase):
         self.assertEqual(resultado["status"], "AGUARDA_CONFIRMACAO_HUMANA")
         self.assertIn("JUSTIFICATIVA_MINIMA_10_CHARS", resultado["pendencias"])
 
+    def test_sinal_do_radar_indica_a_ponte(self):
+        forte = dict(CANDIDATO, consistencia={
+            "status": "CONSISTENTE_MODERADO",
+            "pontuacao_consistencia": 70, "source": "search_console"})
+        resultado = propor(forte, confirm=True, reviewer="Reinaldo",
+                           reason=RAZAO, db_path=self.db)
+        self.assertEqual(resultado["recomendacao"], "PROSSEGUIR")
+        self.assertEqual(resultado["sinal"]["pontuacao"], 70.0)
+        fraco = dict(CANDIDATO, url="https://exemplo.org/pautas/outro",
+                     consistencia={"pontuacao_consistencia": 30})
+        resultado2 = propor(fraco, confirm=True, reviewer="Reinaldo",
+                            reason=RAZAO, db_path=self.db)
+        self.assertEqual(resultado2["recomendacao"], "COLETAR_MAIS_DIAS")
+
+    def test_pontuacao_fora_da_faixa_recusada(self):
+        with self.assertRaisesRegex(ValueError, "PONTUACAO_INVALIDA"):
+            propor(dict(CANDIDATO, score={"score": 150}), confirm=True,
+                   reviewer="r", reason=RAZAO)
+
 
 if __name__ == "__main__":
     unittest.main()

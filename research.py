@@ -106,11 +106,18 @@ def _markdown_produto(rel):
         linhas.append("")
     melhor = rel["demanda"].get("melhor")
     linhas.append("## Demanda")
-    linhas.append("- %s" % (
-        "SINAL_OBSERVADO (%s, media %s)" % (melhor.get("metric"), melhor.get("mean"))
-        if melhor and melhor.get("status") == "SINAL_OBSERVADO"
-        else (melhor or {}).get("status", "NAO_VERIFICADA") +
-             " / " + str((melhor or {}).get("reason", "sem medicao"))))
+    if melhor and melhor.get("status") == "SINAL_OBSERVADO":
+        linhas.append("- Demanda: SINAL_OBSERVADO (%s, media %s)" % (
+            melhor.get("metric"), melhor.get("mean")))
+    else:
+        linhas.append("- Demanda: %s / %s" % (
+            (melhor or {}).get("status", "NAO_VERIFICADA"),
+            (melhor or {}).get("reason", "sem medicao")))
+    cons = (rel["demanda"].get("consistencia") or {}).get("melhor")
+    if cons:
+        linhas.append("- Consistência: %s (%s/100, %s de %s dias)" % (
+            cons.get("status"), cons.get("pontuacao_consistencia"),
+            cons.get("dias_presentes"), cons.get("janela_dias")))
     if rel["demanda"].get("direcao"):
         linhas.append("- Direção: %s" % rel["demanda"]["direcao"].get("status"))
     linhas += ["", "## Limites"]
@@ -160,6 +167,26 @@ def cmd_produto(args):
         if extra["status"] == "JA_COBERTO":
             rel["cobertura_existente"]["status"] = "JA_COBERTO"
             rel["cobertura_existente"]["evidencias"].extend(extra["evidencias"])
+    if args.history_dir:
+        from mkt_flow_p0.demand_history import anterior, comparar, registrar
+        registros = []
+        for entrada in rel["demanda"]["por_consulta"]:
+            consistencia = entrada.get("consistencia")
+            if not consistencia or consistencia.get("pontuacao_consistencia") is None:
+                continue
+            base = anterior(entrada["consulta"], source="search_console",
+                            root=args.history_dir)
+            salvo = registrar("search_console", entrada["consulta"], consistencia,
+                              root=args.history_dir)
+            direcao = comparar(base, {"source": "search_console",
+                                      "query": entrada["consulta"],
+                                      "payload": consistencia})
+            entrada["historico"] = salvo
+            entrada["direcao_historico"] = direcao
+            registros.append({"consulta": entrada["consulta"],
+                              "direcao": direcao.get("status"),
+                              "sha256": salvo.get("sha256")})
+        rel["historico"] = {"dir": str(args.history_dir), "registros": registros}
     _emitir(rel, args, _markdown_produto(rel))
     return 0
 
@@ -168,7 +195,8 @@ def cmd_radar(args):
     from mkt_flow_p0.product_catalog import load as load_catalog
     from mkt_flow_p0.product_radar import radar_de_titulos
     if args.queue:
-        titulos = [linha["titulo"] for linha in _fila_linhas(args.queue_limit)]
+        # Linhas completas: o radar classifica produto e distribuição de estados.
+        titulos = _fila_linhas(args.queue_limit)
     else:
         titulos = _titulos_de(_ler_json(args.entrada))
     catalog = load_catalog(args.catalogo) if getattr(args, "catalogo", None) else load_catalog()
@@ -279,6 +307,7 @@ def build_parser():
     p.add_argument("--search-console", help="CSV/JSON exportado do Search Console")
     p.add_argument("--consultas", help="JSON com lista/envelope de keywords (modo offline)")
     p.add_argument("--trends", action="store_true", help="consulta Trends BR 7d (trendspyg)")
+    p.add_argument("--history-dir", help="registra consistência no histórico privado")
     p.add_argument("--cache-dir")
     p.add_argument("--output", type=Path)
     p.add_argument("--json", action="store_true")

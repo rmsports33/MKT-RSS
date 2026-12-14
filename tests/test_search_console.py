@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from mkt_flow_p0.search_console import (
-    carregar_export, resumo, serie_demanda)
+    avaliar_consistencia, carregar_export, resumo, serie_demanda)
 
 NOW = "2026-12-09T12:00:00Z"
 
@@ -79,6 +79,51 @@ class SearchConsoleTests(unittest.TestCase):
         self.assertIsNone(dados["market_search_volume"])
         self.assertTrue(dados["mede_somente_site_proprio"])
         self.assertFalse(dados["publication_authorized"])
+
+    def test_consistencia_de_3_dias_e_moderada_e_elegivel(self):
+        linhas = carregar_export(self.arquivo(csv_linhas(3)))
+        resultado = avaliar_consistencia(linhas, "galaxy s26 fe",
+                                         now="2026-12-05T12:00:00Z")
+        self.assertEqual(resultado["status"], "CONSISTENTE_MODERADO")
+        self.assertTrue(resultado["elegivel_para_pesquisa"])
+        self.assertFalse(resultado["demanda_7d_verificada"])
+        self.assertEqual(resultado["sinal_para_score"]["status"],
+                         "SINAL_PARCIAL_CONSISTENTE")
+        self.assertIsNone(resultado["search_volume"])
+
+    def test_consistencia_de_7_dias_uniformes_e_forte(self):
+        linhas = carregar_export(self.arquivo(csv_linhas(7)))
+        resultado = avaliar_consistencia(linhas, "galaxy s26 fe", now=NOW)
+        self.assertEqual(resultado["status"], "CONSISTENTE_FORTE")
+        self.assertTrue(resultado["demanda_7d_verificada"])
+
+    def test_pico_de_um_dia_nao_e_elegivel_mesmo_com_sete_dias(self):
+        from datetime import date, timedelta
+        texto = ["query,date,impressions,clicks"]
+        base = date(2026, 12, 1)
+        for i, valor in enumerate([1000] + [10] * 6):
+            texto.append("galaxy s26 fe,%s,%s,1" % (
+                (base + timedelta(days=i)).isoformat(), valor))
+        linhas = carregar_export(self.arquivo("\n".join(texto) + "\n"))
+        resultado = avaliar_consistencia(linhas, "galaxy s26 fe", now=NOW)
+        self.assertEqual(resultado["status"], "PICO_ISOLADO")
+        self.assertTrue(resultado["demanda_7d_verificada"])
+        self.assertFalse(resultado["elegivel_para_pesquisa"])
+        self.assertIsNone(resultado["sinal_para_score"])
+
+    def test_consistencia_desatualizada_e_ausente(self):
+        linhas = carregar_export(self.arquivo(csv_linhas(7)))
+        vencida = avaliar_consistencia(linhas, "galaxy s26 fe",
+                                       now="2026-12-20T12:00:00Z")
+        self.assertEqual(vencida["status"], "DESATUALIZADO")
+        self.assertFalse(vencida["elegivel_para_pesquisa"])
+        ausente = avaliar_consistencia(linhas, "outra consulta", now=NOW)
+        self.assertEqual(ausente["status"], "EVIDENCIA_INSUFICIENTE")
+
+    def test_consulta_casa_sem_diferenciar_maiusculas(self):
+        linhas = carregar_export(self.arquivo(csv_linhas(7)))
+        resultado = avaliar_consistencia(linhas, "GALAXY S26 FE", now=NOW)
+        self.assertEqual(resultado["dias_presentes"], 7)
 
 
 if __name__ == "__main__":
