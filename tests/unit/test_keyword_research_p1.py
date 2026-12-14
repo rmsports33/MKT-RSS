@@ -17,8 +17,9 @@ def test_sugere_com_autocomplete():
 
 def test_fallback_sem_internet():
     with patch("mkt_flow_p0.keyword_research._autocomplete", return_value=[]):
-        kws = sugerir_keywords_review("fone jbl", limit=3)
-        assert kws and kws[0] == "fone jbl"
+        assert sugerir_keywords_review("fone jbl", limit=3) == []
+        legado = sugerir_keywords_review("fone jbl", limit=3, usar_fallback=True)
+        assert legado and legado[0] == "fone jbl"
 
 
 def test_nome_vazio():

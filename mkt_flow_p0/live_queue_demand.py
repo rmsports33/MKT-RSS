@@ -46,7 +46,7 @@ def readonly_execute(sql, args=()):
     return turso_execute(sql, args)
 
 
-def choose_existing(*, execute=None, now=None):
+def choose_existing(*, execute=None, now=None, catalog=None, use_catalog=True):
     context = connection_context()
     execute = execute or readonly_execute
     now = instant(now or datetime.now(timezone.utc))
@@ -86,15 +86,43 @@ def choose_existing(*, execute=None, now=None):
             continue
         references.append({'pauta_id': uid, 'source_url': url, 'published_at': published})
         matches = list(dict.fromkeys(m.group(0) for m in ENTITY.finditer(title)))
+        catalogo_status = None
+        if use_catalog:
+            try:
+                from mkt_flow_p0.product_catalog import (
+                    identify_in_headline, load as carregar_catalogo)
+                if catalog is None:
+                    catalog = carregar_catalogo()
+                identidade = identify_in_headline(title, catalog)
+            except (OSError, ValueError, KeyError, TypeError):
+                identidade = {'status': 'NO_MATCH'}
+            catalogo_status = identidade.get('status')
+            if catalogo_status == 'CANDIDATE_MATCH':
+                produto = next((p for p in (catalog or {}).get('products', [])
+                                if p.get('id') == identidade.get('product_id')), None)
+                if produto:
+                    nome = (str(produto.get('brand', '')).strip() + ' '
+                            + str(produto.get('model', '')).strip()).strip()
+                    if nome:
+                        matches = [nome]
         proposal = TOPIC_PROPOSALS.get(url)
+        if catalogo_status == 'REVIEW' and proposal is None:
+            excluded['ambiguous_or_missing_entity'] += 1
+            continue
         if len(matches) != 1 and proposal is None:
             excluded['ambiguous_or_missing_entity'] += 1
             continue
+        if proposal is not None:
+            origem_consulta = 'explicit_assisted_topic_proposal'
+        elif catalogo_status == 'CANDIDATE_MATCH':
+            origem_consulta = 'product_catalog_exact_alias'
+        else:
+            origem_consulta = 'exact_entity_substring_in_queue_title'
         return {'schema': 'conexo-live-queue-research-candidate/1', 'pauta_id': uid,
                 'pauta_url': url, 'query': proposal['query'] if proposal else matches[0], 'published_at': published,
                 'topic_proposal': proposal,
                 'queue_checked_at': now.isoformat(), 'queue_reference_verified': True,
-                'query_origin': 'explicit_assisted_topic_proposal' if proposal else 'exact_entity_substring_in_queue_title',
+                'query_origin': origem_consulta,
                 'human_query_review': 'PENDING', 'commercial_status': 'UNKNOWN',
                 'publication_authorized': False, 'queue_changed': False,
                 'connection': context, 'rows_examined': len(rows), 'excluded': excluded}

@@ -159,7 +159,8 @@ def _registrar_serializado(item, url, title, norm, db_path):
          pontuacao, motivo, created_at, updated_at)
         VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
         (uid, item.get("fonte") or "", url, title, norm, item.get("published") or "",
-         (item.get("resumo") or "")[:500], "DESCOBERTA", _score(item), "", now, now),
+         (item.get("resumo") or "")[:500], "DESCOBERTA", _score(item),
+         (item.get("motivo") or "")[:500], now, now),
         db_path)
     return {"id": uid, "novo": affected > 0, "estado": "DESCOBERTA",
             "pontuacao": _score(item), "nota": _score(item) // 10,
@@ -230,6 +231,16 @@ def reavaliar_descobertas(limite=100, db_path=None):
                 "wordpress_alterado": False}
     finally:
         _release_writer(owner, db_path)
+
+
+def listar_todas(limite=500, db_path=None):
+    """Leitura leve de todas as pautas, sem avaliação oportunidade por linha."""
+    init_queue(db_path)
+    limite = max(1, min(int(limite), 2000))
+    rows, _ = _exec("""SELECT id, fonte, url, titulo, estado, publicada_em, created_at
+        FROM rss_pautas ORDER BY created_at DESC LIMIT ?""", (limite,), db_path)
+    chaves = ("id", "fonte", "url", "titulo", "estado", "publicada_em", "created_at")
+    return [dict(zip(chaves, row)) for row in rows]
 
 
 def listar(estado="DESCOBERTA", limite=20, db_path=None):
