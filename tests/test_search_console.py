@@ -70,6 +70,18 @@ class SearchConsoleTests(unittest.TestCase):
         ]), sufixo=".json")
         self.assertEqual(carregar_export(caminho)[0]["impressoes"], 1234.5)
 
+    def test_json_nativo_da_api_com_keys_e_metricas(self):
+        caminho = self.arquivo(json.dumps({"rows": [
+            {"keys": ["galaxy s26 fe", "2026-12-07"], "clicks": 2,
+             "impressions": 120, "ctr": 0.016, "position": 8.1},
+            {"keys": ["galaxy s26 fe", "2026-12-08"], "clicks": 3,
+             "impressions": 130},
+        ]}), sufixo=".json")
+        linhas = carregar_export(caminho)
+        self.assertEqual(linhas[0]["consulta"], "galaxy s26 fe")
+        self.assertEqual(linhas[0]["data"].isoformat(), "2026-12-07")
+        self.assertEqual(linhas[0]["impressoes"], 120.0)
+
     def test_resumo_ordena_por_impressoes_sem_volume_de_mercado(self):
         texto = csv_linhas(7, consulta="produto a") + csv_linhas(
             7, consulta="produto b", impressoes=10).replace(
