@@ -1,0 +1,66 @@
+# Handoff — comparativo nos outros repositórios (14/12/2026)
+
+O motor de comparativos do MKT-RSS está concluído e testado neste repositório
+(contrato endurecido, FAQ/JSON-LD, segunda passada, pipeline
+`redator-artigo-blogs/src/pipeline_comparativo.py`). O que falta depende de
+outros repositórios e deve ser executado por uma sessão com cópia de trabalho,
+testes e autorização do proprietário. **Nada foi escrito nesses repositórios.**
+
+Referências de linha conferidas em 14/12/2026; podem mudar.
+
+## A) `rmsports33/conexo-os` — núcleo editorial assinado
+
+Contexto: `mkt_flow_p0/editorial_core.lock.json` prende
+`scripts/editorial_write.py` e `scripts/validate_editorial_package.py` a esse
+repositório por hash. Hoje o núcleo só entende `post`.
+
+1. `scripts/validate_editorial_package.py`: aceitar `post_type=comparativo`
+   com `_conexo_prod_1..3`, `_conexo_nota_1..3`, `_conexo_buy_1..3`,
+   `_conexo_crit_1..6_label/_v1..3/_win` e `_conexo_comp_veredito`; exigir
+   2–3 produtos, notas 0–10, critérios alinhados e URLs `https`.
+2. `scripts/editorial_write.py`: incluir esses metas no snapshot/hash e no
+   readback; permitir `stage`/`draft` para o CPT. Publicação continua exigindo
+   aprovação humana.
+3. Rodar os testes do repositório e atualizar a documentação canônica.
+4. Só depois atualizar `editorial_core.lock.json` no MKT-RSS com o novo
+   commit/hashes e rodar a suíte de comparativo.
+
+Aceite: comparativo válido passa; 1 produto, 4 produtos, nota inválida e
+`win` fora da faixa falham; readback confere todos os metas; nada publica.
+
+## B) `rmsports33/-site-conexotech` — WordPress/Gate
+
+Fatos verificados:
+
+- `plugins/conexo-editorial-gate/includes/conexo-editorial-broker.php:84`
+  exige `post_type === 'post'`.
+- `.../conexo-editorial-gate-core.php:25-36` (`cxeg_snapshot`), `:459`
+  (escrita só `post`) e `:473` (`meta_input` aceita só `_thumbnail_id`).
+- `conexotech/inc-mcp-server.php:279` (`create_comparativo`) grava os metas.
+- `conexotech/single-comparativo.php` lê esses metas.
+
+1. `cxeg_snapshot()`: para `comparativo`, incluir os metas `_conexo_*` e o
+   termo `tipo_produto` no hash, em ordem determinística.
+2. `cxeg_write_locked()`: incluir `comparativo` na allowlist de `post_type`;
+   permitir os metas do comparativo sanitizados no `meta_input`; não exigir
+   categoria de `category` quando a taxonomia usada for `tipo_produto`.
+3. Broker (`:84`): aceitar comparativo em `stage`/`draft`. `publish`/`schedule`
+   continuam bloqueados sem aprovação específica.
+4. Testes no repositório do site: rascunho assinado criado com readback;
+   publish sem aprovação → 409; meta fora da allowlist → 409.
+5. Decidir o destino do MCP `create_comparativo`: manter como ferramenta
+   manual autenticada ou restringir a leitura quando o fluxo assinado existir.
+
+Aceite: somente rascunho, nenhum deploy/publicação, Gate humano obrigatório.
+
+## C) `rmsports33/bot-redator-artigo` — decisão
+
+O redator foi vendorizado no MKT-RSS. Se aquele repositório continua fonte de
+verdade, portar `render.py`, `prompt.py`, `pipeline_comparativo.py` e testes;
+se não, arquivá-lo e declarar o MKT-RSS canônico. É decisão do proprietário.
+
+## Limite honesto
+
+Sem ambiente de teste desses repositórios nesta sessão, alterá-los remotamente
+seria escrever código de produção sem verificação. A validação de cada um deve
+acontecer no próprio repositório, por outra sessão autorizada.

@@ -52,6 +52,9 @@ def executar(dados: dict, chamar_llm=None) -> dict:
             video=dados.get("video"),
             forcar=bool(dados.get("forcar")),
             editorial_brief=brief,
+            criterios=dados.get("criterios") or [],
+            recomendacao=dados.get("recomendacao") or "",
+            links_internos=dados.get("links_internos") or [],
         )
     except Exception as erro:  # noqa: BLE001
         return {"etapa": "geracao", "erro": str(erro)[:300]}
