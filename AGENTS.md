@@ -59,6 +59,7 @@
 
 - Reviews seguem `conexo-os/docs/CONTRATO_REVIEW_V1.md`, aceito pelo proprietário em 11/12/2026: análise documental (ficha oficial do fabricante + vídeo-review aprovado por humano), frase de método no topo, nota pública 0-10, índice interno de prontidão 0-100 (nunca exibido), até 3 links internos relevantes, MKT-RSS como executor canônico e proveniência completa por versão.
 - Sem ficha oficial ou sem vídeo aprovado, o artigo não se chama review: é ficha técnica ou guia.
+- Modelo único de artigos (todos os gêneros): `docs/MODELO_ARTIGOS_CONEXOTECH_V1.md`. Nenhuma ferramenta de IA cria o seu próprio modelo; saída fora dele é rejeitada na revisão.
 - Critério do proprietário (11-14/12/2026): priorizar vídeo-review em **português**; entre os em português, usar o de **maior número de visualizações**. Vídeo em outro idioma só quando não houver opção em português.
 
 ## Precedencia do usuario - 08/11/2026
