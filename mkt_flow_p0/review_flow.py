@@ -432,6 +432,54 @@ def gerar_review(pauta, redacao, *, brief=None, modelo="briefing_fornecido",
     return resultado
 
 
+# --- Geração da prosa por provedor -------------------------------------------
+
+def gerar_redacao_com_provedor(pauta, brief=None, correcao=None):
+    """Gera a redação do review por provedor autorizado, a partir da pauta.
+
+    `correcao`: erros da tentativa anterior devolvidos ao provedor.
+    O texto resultante ainda passa pelo validador do contrato: preço, ficha e
+    atribuições fora da pauta são rejeitados. Nunca escreve no WordPress.
+    """
+    from mkt_flow_p0.rewriter import _get_client, _modelo, _parse_json_resposta
+    from mkt_flow_p0.provider_budget import BUDGET, chamar_json, modelo_disponivel
+
+    if not isinstance(pauta, dict):
+        raise ValueError("pauta inválida")
+    client, error = _get_client()
+    if error:
+        raise ValueError("provedor indisponível")
+    ficha = pauta.get("especificacoes") or []
+    video = pauta.get("video_review") or {}
+    brief = brief or pauta.get("briefing")
+    chamada = chamar_json(
+        client, model=modelo_disponivel(client, _modelo()), temperature=0,
+        max_tokens=2400, timeout=90, budget=BUDGET,
+        messages=[
+            {"role": "system", "content": (
+                "Você redige a prosa de um review documental do ConexoTech a partir de uma pauta. "
+                "Use SOMENTE a ficha oficial e os fatos do vídeo aprovado que estão na pauta; não invente "
+                "preço, teste, medição, venda ou experiência própria. Opiniões do canal entram como "
+                "'o canal ...' ou 'medido por [canal]', nunca como teste nosso. Sem preço datado, o "
+                "veredito é condicional e a nota 0-10 precisa ser coerente com ele. "
+                "A lede tem 2 ou 3 frases; o veredito, 1 frase. "
+                "Retorne JSON com: lede (texto), criterios (lista de {nome, avaliacao}), pros (lista de texto), "
+                "contras (lista de texto), nota (número 0-10), veredito (uma frase), faq (lista de "
+                "{pergunta, resposta}), disclosure (texto) e ficha_ausente (lista de rótulos).")},
+            {"role": "user", "content": json.dumps(
+                {"pauta": pauta, "brief": brief,
+                 "correcao_tentativa_anterior": list(correcao or [])}, ensure_ascii=False)}])
+    if "response" not in chamada:
+        raise ValueError("geração com provedor indisponível")
+    response = chamada["response"]
+    if getattr(response.choices[0], "finish_reason", None) == "length":
+        raise ValueError("redação truncada")
+    redacao = _parse_json_resposta(response.choices[0].message.content)
+    if not isinstance(redacao, dict):
+        raise ValueError("redação inválida")
+    return redacao
+
+
 # --- CLI ---------------------------------------------------------------------
 
 def _main_cli(argv=None) -> int:
@@ -439,8 +487,10 @@ def _main_cli(argv=None) -> int:
         description="Fase 2 — review gerado pelo motor. Nunca escreve no WordPress.")
     ap.add_argument("--pauta", type=Path, required=True,
                     help="pauta autoral estruturada (JSON, PRODUCT_DATA, genero review)")
-    ap.add_argument("--redacao", type=Path, required=True,
+    ap.add_argument("--redacao", type=Path,
                     help="JSON com lede, criterios, pros, contras, nota, veredito, faq")
+    ap.add_argument("--gerar-redacao", action="store_true",
+                    help="gera a prosa pelo provedor autorizado a partir da pauta (alternativa a --redacao)")
     ap.add_argument("--brief", type=Path,
                     help="briefing editorial (JSON); usa o da pauta quando ausente")
     ap.add_argument("--output-dir", type=Path, required=True,
@@ -449,10 +499,17 @@ def _main_cli(argv=None) -> int:
                     choices=sorted(ORIGENS_REDACAO),
                     help="provedor (texto de LLM) ou manual_demo (demonstracao declarada)")
     args = ap.parse_args(argv)
+    if bool(args.redacao) == bool(args.gerar_redacao):
+        ap.error("informe --redacao OU --gerar-redacao")
 
     try:
         pauta = json.loads(args.pauta.read_text(encoding="utf-8"))
-        redacao = json.loads(args.redacao.read_text(encoding="utf-8"))
+        if args.gerar_redacao:
+            redacao = gerar_redacao_com_provedor(pauta)
+            origem = "provedor"
+        else:
+            redacao = json.loads(args.redacao.read_text(encoding="utf-8"))
+            origem = args.origem_redacao
         brief = json.loads(args.brief.read_text(encoding="utf-8")) \
             if args.brief else None
     except (OSError, ValueError) as exc:
@@ -461,8 +518,20 @@ def _main_cli(argv=None) -> int:
         return 2
 
     resultado = gerar_review(
-        pauta, redacao, brief=brief, origem_redacao=args.origem_redacao,
+        pauta, redacao, brief=brief, origem_redacao=origem,
         output_dir=args.output_dir)
+    # Uma segunda tentativa com o erro devolvido ao provedor, nunca aprovando
+    # o texto por conta própria: ele continua passando pelo contrato.
+    if (args.gerar_redacao and resultado.get("acao") == "bloqueado"
+            and resultado.get("motivo") == "review_invalido"):
+        try:
+            correcao = gerar_redacao_com_provedor(pauta, correcao=resultado.get("erros"))
+        except (ValueError, TypeError):
+            correcao = None
+        if correcao is not None:
+            resultado = gerar_review(
+                pauta, correcao, brief=brief, origem_redacao=origem,
+                output_dir=args.output_dir)
     # O texto integral vai para o arquivo, não para a saída padrão.
     saida = {k: v for k, v in resultado.items() if k not in ("texto", "texto_ficha")}
     print(json.dumps(saida, ensure_ascii=False, indent=2))
