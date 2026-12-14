@@ -6,6 +6,17 @@ O motor de comparativos do MKT-RSS está concluído e testado neste repositório
 outros repositórios e deve ser executado por uma sessão com cópia de trabalho,
 testes e autorização do proprietário. **Nada foi escrito nesses repositórios.**
 
+## Correção de estado (14/12/2026)
+
+- **Coleta automática de preço: somente Shopee.** O proprietário não tem acesso
+  a Amazon nem Mercado Livre; não existe tarefa de credencial para elas.
+  `price_collector.MARKETPLACES_COM_ACESSO` declara só `shopee` e as demais
+  fontes ficam fail-closed.
+- O comparativo está pronto para **gerar e validar** no MKT-RSS. Ele **não**
+  está "a um passo" de entrar no site: o canal oficial ainda não aceita o tipo
+  comparativo, e isso exige **implementação** nos repositórios do site e do
+  núcleo, não apenas autorização.
+
 Referências de linha conferidas em 14/12/2026; podem mudar.
 
 ## Ambiente verificado em 14/12/2026
