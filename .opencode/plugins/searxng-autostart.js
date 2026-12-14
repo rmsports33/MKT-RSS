@@ -1,4 +1,4 @@
-// Plugin OpenCode: SearXNG sob demanda com parada por ociosidade.
+// Plugin OpenCode (formato v2): SearXNG sob demanda com parada por ociosidade.
 //
 // - Antes de comandos shell de pesquisa (research_candidates, pilotos
 //   oficiais, menção a searxng), garante Docker + container no ar;
@@ -31,57 +31,67 @@ async function saudavel() {
   return false;
 }
 
-export const SearXngAutostart = async ({ directory }) => {
-  const compose = path.join(directory, "infra", "searxng", "docker-compose.yml");
-  const heartbeat = path.join(directory, "output", ".searxng_last_use");
-  let ultimoUso = Date.now();
+const SearXngAutostart = {
+  id: "conexo-searxng-autostart",
+  setup: async (ctx) => {
+    const directory = ctx.directory || (ctx.location && ctx.location.directory) || process.cwd();
+    const compose = path.join(directory, "infra", "searxng", "docker-compose.yml");
+    const heartbeat = path.join(directory, "output", ".searxng_last_use");
+    let ultimoUso = Date.now();
 
-  async function garantirDocker() {
-    let ps = await run("docker", ["ps", "--format", "{{.Names}}"], { timeout: 15000 });
-    if (ps.code === 0) return true;
-    if (process.platform === "win32") {
-      const exe = path.join(process.env.LOCALAPPDATA || "", "Programs", "DockerDesktop", "Docker Desktop.exe");
-      if (fs.existsSync(exe)) {
-        try { spawn(exe, [], { detached: true, stdio: "ignore" }).unref(); } catch { return false; }
-        for (let i = 0; i < 30; i++) {
-          await new Promise((r) => setTimeout(r, 5000));
-          ps = await run("docker", ["ps", "--format", "{{.Names}}"], { timeout: 15000 });
-          if (ps.code === 0) return true;
+    async function garantirDocker() {
+      let ps = await run("docker", ["ps", "--format", "{{.Names}}"], { timeout: 15000 });
+      if (ps.code === 0) return true;
+      if (process.platform === "win32") {
+        const exe = path.join(process.env.LOCALAPPDATA || "", "Programs", "DockerDesktop", "Docker Desktop.exe");
+        if (fs.existsSync(exe)) {
+          try { spawn(exe, [], { detached: true, stdio: "ignore" }).unref(); } catch { return false; }
+          for (let i = 0; i < 30; i++) {
+            await new Promise((r) => setTimeout(r, 5000));
+            ps = await run("docker", ["ps", "--format", "{{.Names}}"], { timeout: 15000 });
+            if (ps.code === 0) return true;
+          }
         }
       }
+      return false;
     }
-    return false;
-  }
 
-  async function garantir() {
-    ultimoUso = Date.now();
-    if (await saudavel()) return;
-    if (!(await garantirDocker())) return;
-    await run("docker", ["compose", "-f", compose, "up", "-d"], { timeout: 180000, cwd: directory });
-    for (let i = 0; i < 12; i++) {
+    async function garantir() {
+      ultimoUso = Date.now();
       if (await saudavel()) return;
-      await new Promise((r) => setTimeout(r, 5000));
+      if (!(await garantirDocker())) return;
+      await run("docker", ["compose", "-f", compose, "up", "-d"], { timeout: 180000, cwd: directory });
+      for (let i = 0; i < 12; i++) {
+        if (await saudavel()) return;
+        await new Promise((r) => setTimeout(r, 5000));
+      }
     }
-  }
 
-  const timer = setInterval(async () => {
-    try {
-      let ultimo = ultimoUso;
-      try { ultimo = Math.max(ultimo, fs.statSync(heartbeat).mtimeMs); } catch { /* sem heartbeat */ }
-      if (Date.now() - ultimo < IDLE_MS) return;
-      if (!(await saudavel())) return;
-      await run("docker", ["compose", "-f", compose, "stop"], { timeout: 60000, cwd: directory });
-    } catch { /* nunca derruba a sessao */ }
-  }, 60000);
-  if (timer.unref) timer.unref();
-
-  return {
-    "tool.execute.before": async (input, output) => {
+    const timer = setInterval(async () => {
       try {
-        const comando = String((output && output.args && output.args.command) || "");
+        let ultimo = ultimoUso;
+        try { ultimo = Math.max(ultimo, fs.statSync(heartbeat).mtimeMs); } catch { /* sem heartbeat */ }
+        if (Date.now() - ultimo < IDLE_MS) return;
+        if (!(await saudavel())) return;
+        await run("docker", ["compose", "-f", compose, "stop"], { timeout: 60000, cwd: directory });
+      } catch { /* nunca derruba a sessao */ }
+    }, 60000);
+    if (timer.unref) timer.unref();
+
+    const registro = await ctx.tool.hook("execute.before", async (event) => {
+      try {
+        const args = (event && event.input) || {};
+        const comando = String(args.command || (args.args && args.args.command) || "");
         if (!PADRAO_PESQUISA.test(comando)) return;
         await garantir();
       } catch { /* best-effort: o motor segue com RSS se algo falhar */ }
-    },
-  };
+    });
+
+    return async () => {
+      clearInterval(timer);
+      try { await registro.dispose(); } catch { /* unload best-effort */ }
+    };
+  },
 };
+
+export default SearXngAutostart;
