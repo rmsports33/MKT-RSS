@@ -78,6 +78,17 @@ def _numero(valor, campo):
 def _normalizar_linha(bruta):
     if not isinstance(bruta, dict):
         raise ValueError("LINHA_INVALIDA")
+    chaves = bruta.get("keys")
+    if isinstance(chaves, list) and len(chaves) == 2:
+        try:
+            _data(chaves[1])
+        except ValueError:
+            pass
+        else:
+            # Formato nativo da API: dimensions=["query","date"].
+            bruta = {"query": chaves[0], "date": chaves[1],
+                     "impressions": bruta.get("impressions", 0),
+                     "clicks": bruta.get("clicks", 0)}
     linha = {_chave(k): v for k, v in bruta.items()}
     consulta = _campo(linha, "consulta")
     data = _campo(linha, "data")
