@@ -580,15 +580,26 @@ def texto_tem_atribuicao_medicao(texto, canal):
 
 # --- Renderização ------------------------------------------------------------
 
+def _rotulo_fonte(url):
+    """Rótulo curto e legível para a coluna Fonte (o link mantém a URL real)."""
+    from urllib.parse import urlsplit
+    try:
+        host = (urlsplit(url).hostname or "").removeprefix("www.")
+    except ValueError:
+        host = ""
+    return host or url
+
+
 def _tabela_ficha(ficha):
     linhas = ["| Especificação | Valor | Fonte |",
               "|---|---|---|"]
     for spec in ficha:
         if not isinstance(spec, dict):
             continue
-        fonte = str(spec.get("fonte_url") or "").strip() or "—"
+        fonte = str(spec.get("fonte_url") or "").strip()
+        celula = f"[{_rotulo_fonte(fonte)}]({fonte})" if fonte else "—"
         linhas.append(f"| {spec.get('rotulo', '')} | {spec.get('valor', '')} "
-                      f"| {fonte} |")
+                      f"| {celula} |")
     return "\n".join(linhas)
 
 
