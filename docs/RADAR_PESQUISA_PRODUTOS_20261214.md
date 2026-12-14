@@ -37,6 +37,7 @@ carrega `publication_authorized: false` e exige revisão humana.
 | `mkt_flow_p0/product_radar.py` | Relatório por produto: consultas, clusters por intenção, catálogo, deduplicação, demanda, score; radar de títulos |
 | `mkt_flow_p0/search_console.py` | Importação CSV/JSON do Search Console; série de 7 dias exata ou recusa com motivo |
 | `mkt_flow_p0/demand_history.py` | Histórico privado imutável e comparação de direção entre snapshots |
+| `mkt_flow_p0/trending_br.py` | Termos em alta agora no Brasil via RSS público do Google Trends; relevância por catálogo e tema |
 | `mkt_flow_p0/opportunity_score.py` | Score multi-sinal versionado com cobertura e breakdown |
 | `mkt_flow_p0/pauta_promotion.py` | Ponte revisada evidência → fila, somente com confirmação e revisor humanos |
 | `research.py` | CLI unificada |
@@ -77,6 +78,10 @@ python research.py search-console export.csv --query "galaxy s26 fe"
 python research.py trends "iphone 17" "galaxy s26" --history-dir output/demand_history
 python research.py historico --termo "iphone 17"
 
+# Termos em alta agora no Brasil (RSS público, sem chave)
+python research.py tendencias
+python research.py tendencias --queue --limit 30
+
 # Promoção para a fila: sem confirmação, apenas lista pendências
 python research.py promover --candidate candidato.json
 python research.py promover --candidate candidato.json --confirm \
@@ -108,8 +113,8 @@ python research.py promover --candidate candidato.json --confirm \
 
 ## Validação executada
 
-- 32 testes novos: expansão/intenção, Search Console, histórico, score, promoção
-  e radar (incluindo catálogo antes da regex).
+- 38 testes novos: expansão/intenção, Search Console, histórico, score, promoção,
+  radar (incluindo catálogo antes da regex) e tendências do momento.
 - 135 regressões de fila, demanda, oportunidades, catálogo, pipeline RSS e
   pesquisa.
 - 61 regressões adicionais da fila e transporte editorial (1 skip de ambiente).

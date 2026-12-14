@@ -5,6 +5,7 @@ Uso (sem rede por padrão):
   python research.py produto "Galaxy S26 FE" --queue --search-console export.csv
   python research.py radar --entrada titulos.json
   python research.py search-console export.csv --query "galaxy s26 fe"
+  python research.py tendencias --queue
   python research.py trends "iphone 17" "galaxy s26" --history-dir output/demand_history
   python research.py historico --termo "iphone 17"
   python research.py promover --candidate candidato.json --confirm --reviewer NOME \
@@ -219,6 +220,25 @@ def cmd_trends(args):
     return 0
 
 
+def cmd_tendencias(args):
+    from mkt_flow_p0.product_catalog import load as load_catalog, normalize
+    from mkt_flow_p0.trending_br import coletar, filtrar
+    catalog = load_catalog(args.catalogo) if getattr(args, "catalogo", None) else load_catalog()
+    envelope = coletar()
+    dados = filtrar(envelope, catalog, apenas_relevantes=not args.todos)
+    dados["schema"] = "conexo-trending-radar/1"
+    dados["termos"] = dados["termos"][:max(1, args.limit)]
+    if args.queue:
+        alvos = [normalize(linha["titulo"]) for linha in _fila_linhas(args.queue_limit)]
+        dados["fila_verificada"] = len(alvos)
+        for item in dados["termos"]:
+            termo = normalize(item["termo"])
+            item["cobertura_existente"] = bool(termo) and any(termo in alvo for alvo in alvos)
+    dados["human_review_required"] = True
+    _emitir(dados, args)
+    return 0
+
+
 def cmd_historico(args):
     from mkt_flow_p0.demand_history import carregar
     registros = carregar(args.dir)
@@ -288,6 +308,16 @@ def build_parser():
     t.add_argument("--output", type=Path)
     t.add_argument("--json", action="store_true")
     t.set_defaults(func=cmd_trends)
+
+    td = sub.add_parser("tendencias", help="termos em alta agora no Brasil (Trends RSS)")
+    td.add_argument("--todos", action="store_true", help="inclui termos fora do tema")
+    td.add_argument("--limit", type=int, default=30)
+    td.add_argument("--queue", action="store_true", help="marca termos ja cobertos pela fila")
+    td.add_argument("--queue-limit", type=int, default=500)
+    td.add_argument("--catalogo")
+    td.add_argument("--output", type=Path)
+    td.add_argument("--json", action="store_true")
+    td.set_defaults(func=cmd_tendencias)
 
     h = sub.add_parser("historico", help="lista snapshots privados de demanda")
     h.add_argument("--dir")
