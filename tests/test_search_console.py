@@ -1,0 +1,79 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from mkt_flow_p0.search_console import (
+    carregar_export, resumo, serie_demanda)
+
+NOW = "2026-12-09T12:00:00Z"
+
+
+def csv_linhas(dias, consulta="galaxy s26 fe", inicio="2026-12-01", impressoes=100):
+    from datetime import date, timedelta
+    base = date.fromisoformat(inicio)
+    linhas = ["query,date,impressions,clicks"]
+    for i in range(dias):
+        linhas.append("%s,%s,%s,%s" % (consulta, (base + timedelta(days=i)).isoformat(),
+                                      impressoes + i, 2))
+    return "\n".join(linhas) + "\n"
+
+
+class SearchConsoleTests(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+
+    def arquivo(self, texto, sufixo=".csv"):
+        caminho = Path(self.dir.name) / ("export" + sufixo)
+        caminho.write_text(texto, encoding="utf-8")
+        return caminho
+
+    def test_sete_dias_completos_viram_demanda_observada(self):
+        linhas = carregar_export(self.arquivo(csv_linhas(7)))
+        resultado = serie_demanda(linhas, "galaxy s26 fe", now=NOW)
+        self.assertEqual(resultado["avaliacao"]["status"], "SINAL_OBSERVADO")
+        self.assertEqual(resultado["avaliacao"]["metric"], "site_impressions")
+        self.assertEqual(len(resultado["demanda"]["points"]), 7)
+        self.assertIsNone(resultado["avaliacao"]["market_search_volume"])
+
+    def test_periodo_incompleto_permanece_incompleto(self):
+        linhas = carregar_export(self.arquivo(csv_linhas(5)))
+        resultado = serie_demanda(linhas, "galaxy s26 fe", now=NOW)
+        self.assertEqual(resultado["status"], "NAO_VERIFICADA")
+        self.assertEqual(resultado["reason"], "PERIODO_INCOMPLETO")
+        self.assertNotIn("demanda", resultado)
+
+    def test_buraco_no_meio_nao_e_preenchido(self):
+        texto = csv_linhas(8).replace("galaxy s26 fe,2026-12-03,102,2\n", "")
+        linhas = carregar_export(self.arquivo(texto))
+        resultado = serie_demanda(linhas, "galaxy s26 fe", now=NOW)
+        self.assertEqual(resultado["reason"], "PERIODO_NAO_CONSECUTIVO")
+        self.assertEqual(resultado["dias_ausentes"], ["2026-12-03"])
+
+    def test_periodo_vencido_nao_recupera_elegibilidade(self):
+        linhas = carregar_export(self.arquivo(csv_linhas(7)))
+        resultado = serie_demanda(linhas, "galaxy s26 fe", now="2026-12-20T12:00:00Z")
+        self.assertEqual(resultado["reason"], "PERIODO_VENCIDO")
+
+    def test_exportacao_json_e_colunas_obrigatorias(self):
+        caminho = self.arquivo(json.dumps([
+            {"query": "a", "date": "2026-12-01", "impressions": 10},
+        ]), sufixo=".json")
+        self.assertEqual(carregar_export(caminho)[0]["consulta"], "a")
+        with self.assertRaises(ValueError):
+            carregar_export(self.arquivo("query,date\nx,2026-12-01\n"))
+
+    def test_resumo_ordena_por_impressoes_sem_volume_de_mercado(self):
+        texto = csv_linhas(7, consulta="produto a") + csv_linhas(
+            7, consulta="produto b", impressoes=10).replace(
+            "query,date,impressions,clicks\n", "")
+        dados = resumo(self.arquivo(texto), now=NOW)
+        self.assertEqual(dados["consultas"][0]["consulta"], "produto a")
+        self.assertIsNone(dados["market_search_volume"])
+        self.assertTrue(dados["mede_somente_site_proprio"])
+        self.assertFalse(dados["publication_authorized"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -75,8 +75,9 @@ def test_sitemap_e_qualidade():
 
 def test_keyword_fallback():
     with patch("mkt_flow_p0.keyword_research._autocomplete", return_value=[]):
-        kws = sugerir_keywords_review("abc xyz", limit=2)
-        assert kws[0] == "abc xyz"
+        assert sugerir_keywords_review("abc xyz", limit=2) == []
+        legado = sugerir_keywords_review("abc xyz", limit=2, usar_fallback=True)
+        assert legado[0] == "abc xyz"
 
 def test_keyword_vazio():
     assert sugerir_keywords_review("", limit=3) == []

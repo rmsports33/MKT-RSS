@@ -256,6 +256,9 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
                                       categoria="", limit=8) or []
     except Exception as e:
         logger.warning(f"keywords puladas: {e}")
+    # Registro honesto: sugestão observada NÃO é demanda nem PASS.
+    from mkt_flow_p0.keyword_research import package_record
+    keyword_record = package_record(kws)
 
     contexto_pesquisa = contexto_complementar
     if contexto_pesquisa is None and os.getenv("CONEXO_RSS_RESEARCH_FEEDS") == "1":
@@ -599,7 +602,8 @@ def processar_item(item: dict, dry_run: bool = False, evidencias_aprovadas: dict
                     montar_pacote_canonico, diagnosticar_pacote)
                 pacote_canonico = montar_pacote_canonico(
                     handoff, core_root=core_root,
-                    genre=item.get("genero", "noticia"))
+                    genre=item.get("genero", "noticia"),
+                    keyword_research=keyword_record)
                 gate_editorial = diagnosticar_pacote(pacote_canonico, core_root)
                 saida_dir = Path(__file__).parent / "output" / "handoffs"
                 saida_dir.mkdir(parents=True, exist_ok=True)
