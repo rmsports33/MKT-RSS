@@ -10,15 +10,15 @@ Por que existe: o gate de valor (M04.17D) exige `price_history` com:
 Hoje o redator NÃO produz price_history — os coletores dele BLOQUEIAM
 marketplaces, e no MKT-RSS o marketplaces.json não é usado por nenhum .py.
 
-ATENÇÃO: os provedores de rede abaixo ainda são STUBS (TODO).
-Nenhuma captura oficial pode ser declarada operacional só por existir
-credencial. A PA-API 5 da Amazon foi descontinuada; utilizar Creators API
-apenas quando houver acesso autorizado e integração testada.
+COBERTURA REAL: somente Shopee tem coleta automática autorizada hoje. O
+proprietário NÃO tem acesso a Amazon nem Mercado Livre: os coletores deles
+permanecem fail-closed e não devem ser planejados como fonte até nova
+autorização. Nenhuma captura oficial pode ser declarada operacional só por
+existir credencial.
 
-Originalmente planejado para APIs oficiais:
-  - Amazon Product Advertising API (PA-API 5.0) — requer ACCESS_KEY/SECRET_KEY/ASSOCIATE_TAG
-  - Mercado Livre API — requer APP_ID/CLIENT_SECRET (fluxo Client Credentials)
-  - Shopee Affiliate API — requer PARTNER_ID/PARTNER_KEY
+Fontes:
+  - Shopee Affiliate API (oficial, read-only) — PARTNER_ID/PARTNER_KEY.
+  - Amazon e Mercado Livre: sem acesso do proprietário; nada é coletado.
 
 Requisitos:
 - Credenciais em variáveis de ambiente (.env / GitHub Secrets)
@@ -40,6 +40,10 @@ from urllib.parse import urlparse
 import requests
 
 logger = logging.getLogger("price_collector")
+
+# Única loja com coleta automática autorizada hoje. As demais ficam
+# fail-closed mesmo que apareça credencial: sem acesso, sem fonte.
+MARKETPLACES_COM_ACESSO = frozenset({"shopee"})
 
 # --- Configuração de credenciais (lidas uma vez) ---------------------------
 
@@ -81,7 +85,7 @@ class _Credenciais:
         if self.tem_amazon(): disp.append("amazon")
         if self.tem_mercadolivre(): disp.append("mercadolivre")
         if self.tem_shopee(): disp.append("shopee")
-        return disp
+        return [m for m in disp if m in MARKETPLACES_COM_ACESSO]
 
 
 _CREDS = _Credenciais()

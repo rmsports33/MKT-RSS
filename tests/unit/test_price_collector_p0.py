@@ -74,6 +74,17 @@ def test_credenciais_vazias_por_padrao():
     assert _CREDS.marketplaces_disponiveis() == []
 
 
+def test_marketplaces_disponiveis_so_shopee(monkeypatch):
+    """Mesmo com credenciais de Amazon/ML, só Shopee é fonte autorizada."""
+    from mkt_flow_p0.price_collector import _Credenciais, MARKETPLACES_COM_ACESSO
+    creds = _Credenciais()
+    monkeypatch.setattr(creds, "tem_amazon", lambda: True)
+    monkeypatch.setattr(creds, "tem_mercadolivre", lambda: True)
+    monkeypatch.setattr(creds, "tem_shopee", lambda: True)
+    assert MARKETPLACES_COM_ACESSO == frozenset({"shopee"})
+    assert creds.marketplaces_disponiveis() == ["shopee"]
+
+
 def test_credenciais_carregam_do_ambiente(monkeypatch):
     monkeypatch.setenv("AMAZON_PA_API_ACCESS_KEY", "AKIA...")
     monkeypatch.setenv("AMAZON_PA_API_SECRET_KEY", "secret")
