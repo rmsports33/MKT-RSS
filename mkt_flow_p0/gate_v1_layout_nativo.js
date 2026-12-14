@@ -3,7 +3,7 @@
  *
  * - Preview usa a rota nativa existente: GET /conexo/v1/editorial/snapshot/{id}
  * - SALVAR RESPOSTA (APROVAR) submete o formulário nativo identificado por ID.
- * - NÃO marca os 13 critérios humanos nem inventa evidências.
+ * - NÃO marca o aceite humano nem inventa evidências.
  * - NÃO altera `publication_mode` (destino nativo preservado).
  * - Reprovação usa o handler nativo com o nonce nativo.
  */
@@ -16,6 +16,13 @@
     var selectedId = parseInt(root.getAttribute('data-post-id'), 10);
     var snapshot = root.getAttribute('data-snapshot');
     var decision = null;
+
+    // O formulario nativo e renderizado DEPOIS do painel (admin_notices).
+    // Nao depender do ID injetado por script antigo: procurar no DOM no clique.
+    function nativeForm() {
+        return document.getElementById('cxgv1nat-native-form')
+            || document.querySelector('.cx10-detail form');
+    }
 
     var el = {
         list: document.getElementById('cxgv1nat-list'),
@@ -119,7 +126,7 @@
 
     /**
      * SALVAR RESPOSTA:
-     *  - APROVAR: valida que o revisor preencheu os 13 critérios no formulário
+     *  - APROVAR: valida que o revisor conferiu o aceite no formulário
      *    nativo e submete ESSE formulário (salvamento nativo). Nunca marca
      *    critérios nem cria evidências. Não altera publication_mode.
      *  - NÃO APROVAR: submete ao handler nativo (admin_init) com nonce nativo.
@@ -129,7 +136,7 @@
         if (!decision) { showMsg('Escolha uma decisão.', false); return; }
 
         if (decision === 'approve') {
-            var form = document.getElementById(cfg.formId || 'cxgv1nat-native-form');
+            var form = nativeForm();
             if (!form) {
                 showMsg('Formulário nativo do Gate não encontrado.', false);
                 return;
@@ -167,9 +174,8 @@
         data.append('cxgv1nat_reject', '1');
         data.append('post_id', String(selectedId));
         data.append('snapshot_sha256', snapshot || '');
-        var nonceInput = document.getElementById('cxgv1nat-native-form')
-            ? document.getElementById('cxgv1nat-native-form').querySelector('input[name="_wpnonce"]')
-            : null;
+        var form = nativeForm();
+        var nonceInput = form ? form.querySelector('input[name="_wpnonce"]') : null;
         data.append('_wpnonce', nonceInput ? nonceInput.value : '');
         Array.prototype.forEach.call(checked, function (i) { data.append('cxgv1nat_reason[]', i.value); });
         data.append('cxgv1nat_justification', el.just.value.trim());

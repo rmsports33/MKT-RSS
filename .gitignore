@@ -26,6 +26,13 @@ MKTFLOW/temp/
 MKTFLOW/venv/
 MKTFLOW/output/
 output/piloto_9960/
+output/c2pa_piloto/
+output/
+output/9962_regenerado/
+output/.searxng_last_use
+tools/promptfoo/resultados.json
+infra/searxng/settings.yml
+infra/langfuse/.env
 MKTFLOW/site/.vercel
 MKTFLOW/site/node_modules
 

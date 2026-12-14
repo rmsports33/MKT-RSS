@@ -3,6 +3,14 @@
 **Estado:** pesquisa documental. Nenhuma regra alterada, nenhuma imagem baixada
 de marketplace, nenhuma credencial usada. Vale para **qualquer marca**, não só Samsung.
 
+> **Atualização — decisão do proprietário (11/12/2026):** links curtos reais
+> de afiliado estão adotados quando fornecidos por programa oficial/API ou
+> evidência salva (ex.: `s.shopee.com.br/...`), sempre com disclosure visível,
+> preço datado e produto correspondente. O modelo nunca inventa nem altera o
+> token. O placeholder `[LINK AFILIADO: loja — produto]` fica apenas como
+> pendência em rascunho — nunca publicar com placeholder. Esta atualização
+> substitui as menções a placeholder permanente nas §§ 4 e 6 abaixo.
+
 ## 1. O que os programas de afiliado permitem
 
 ### Amazon Associates — permitido, mas só pelos canais oficiais
@@ -67,11 +75,11 @@ license_url: URL oficial dos termos
 checked_at: data da consulta
 rights_review: DOCUMENTED_SOURCE_CHECK
 disclosure: visível no artigo
-affiliate_link: placeholder [LINK AFILIADO: loja — produto]
+affiliate_link: link curto real fornecido pelo programa/API ou evidência salva
 ```
 
 Regras preservadas da skill `pesquisa-conexotech`:
-- NUNCA gerar URL real de afiliado — sempre placeholder
+- Usar somente link curto real fornecido pelo programa/API ou evidência salva; nunca inventar nem alterar o token. Placeholder só como pendência em rascunho
 - Disclosure visível é inegociável
 - NUNCA extrair Mercado Livre
 - Preço sempre com data de captura
@@ -95,6 +103,6 @@ proibido.
 1. Criar/habilitar conta de afiliado com credenciais reais (Amazon e/ou Shopee)
 2. Autorizar adicionar domínios de afiliado em `sources` **apenas para figura**, não capa
 3. Aprovar o formato de proveniência acima e o disclosure
-4. Manter a proibição de Mercado Livre e de URL real de afiliado
+4. Manter a proibição de Mercado Livre; links curtos reais somente de programa oficial/API ou evidência salva
 
 Nada disso foi executado nesta pesquisa.
