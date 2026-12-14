@@ -82,7 +82,7 @@ def propor(candidato, *, confirm=False, reviewer="", reason="", db_path=None,
 
 
 def propor_de_arquivo(caminho, **kwargs):
-    dados = json.loads(Path(caminho).read_text(encoding="utf-8"))
+    dados = json.loads(Path(caminho).read_text(encoding="utf-8-sig"))
     if isinstance(dados, dict) and "candidato" in dados:
         dados = dados["candidato"]
     return propor(dados, **kwargs)

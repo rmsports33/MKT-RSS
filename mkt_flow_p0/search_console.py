@@ -56,7 +56,11 @@ def _numero(valor, campo):
     if isinstance(valor, (int, float)):
         numero = float(valor)
     else:
-        texto = str(valor or "").strip().replace(".", "").replace(",", ".")
+        texto = str(valor or "").strip()
+        if "," in texto and "." in texto:
+            texto = texto.replace(".", "").replace(",", ".")
+        elif "," in texto:
+            texto = texto.replace(",", ".")
         try:
             numero = float(texto)
         except ValueError:
