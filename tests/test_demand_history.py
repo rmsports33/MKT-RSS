@@ -69,6 +69,24 @@ class HistoricoTests(unittest.TestCase):
         self.assertEqual(resultado["metric"], "pontuacao_de_consistencia")
         self.assertIsNone(resultado["volume_absoluto"])
 
+    def test_historico_com_apenas_pontos_deriva_a_media(self):
+        base = {"source": "trends", "query": "x",
+                "payload": {"source": "trends", "points": [
+                    {"at": "2026-12-01T00:00:00Z", "value": 50},
+                    {"at": "2026-12-02T00:00:00Z", "value": 70}]}}
+        atual = {"source": "trends", "query": "x",
+                 "payload": {"source": "trends", "points": [
+                     {"at": "2026-12-08T00:00:00Z", "value": 50},
+                     {"at": "2026-12-09T00:00:00Z", "value": 70}]}}
+        resultado = comparar(base, atual)
+        self.assertEqual(resultado["status"], "ESTAVEL")
+        self.assertEqual(resultado["metric"], "indice_relativo_medio")
+        self.assertEqual(resultado["anterior"], 60.0)
+        sc = {"source": "search_console", "query": "x",
+              "payload": {"source": "search_console",
+                          "points": [{"value": 10}, {"value": 20}]}}
+        self.assertEqual(comparar(sc, sc)["metric"], "impressoes_medias_do_site")
+
     def test_arquivo_corrompido_e_ignorado(self):
         registrar("trends", "x", {"assessment": {"mean": 1}},
                   observed_at="2026-12-01T12:00:00Z", root=self.root)
