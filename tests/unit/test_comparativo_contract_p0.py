@@ -6,6 +6,7 @@ valor POR PRODUTO (M04.17A) e a conversão para os parâmetros exatos do MCP.
 Rodar:  python -m pytest tests/unit/test_comparativo_contract_p0.py -q
 """
 import sys
+from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
@@ -15,6 +16,7 @@ from mkt_flow_p0.comparativo_contract import (  # noqa: E402
     avaliar_contrato,
     construir_contrato,
     contrato_para_mcp,
+    hash_contrato,
     extrair_corpo_html,
     normalizar_data_captura,
     normalizar_preco,
@@ -159,6 +161,41 @@ def test_data_mais_recente_vence_mesmo_fora_de_ordem():
     contrato = _contrato_completo(price_history=historico)
     assert contrato["produtos"][0]["data_captura"] == "18/09/2026"
     assert contrato["produtos"][0]["preco"] == "R$ 5.999,00"
+
+
+def test_alias_de_produto_casa_o_preco():
+    historico = {
+        "Galaxy S26 5G": [{"data": "2026-09-17", "preco": 5999.00, "fonte": AMAZON}],
+        "Pixel 11": [{"data": "2026-09-17", "preco": 4299.00, "fonte": ML}],
+    }
+    contrato = _contrato_completo(
+        price_history=historico, aliases={"Galaxy S26": ["Galaxy S26 5G"]})
+    assert contrato["produtos"][0]["preco"] == "R$ 5.999,00"
+    assert contrato["produtos"][0]["fonte_preco"] == AMAZON
+
+
+def test_preco_zero_nao_vira_evidencia():
+    historico = {
+        "Galaxy S26": [{"data": "2026-09-17", "preco": 0, "fonte": AMAZON}],
+        "Pixel 11": [{"data": "2026-09-17", "preco": 4299.00, "fonte": ML}],
+    }
+    contrato = _contrato_completo(price_history=historico)
+    assert contrato["produtos"][0]["preco"] == ""
+
+
+def test_preco_antigo_gera_aviso_de_frescor():
+    contrato = _contrato_completo()
+    antigo = validar_contrato(contrato, hoje=datetime(2026, 12, 14))
+    recente = validar_contrato(contrato, hoje=datetime(2026, 9, 20))
+    assert any("dias" in a and "reconferir" in a for a in antigo["avisos"])
+    assert not any("dias" in a for a in recente["avisos"])
+
+
+def test_hash_do_contrato_e_estavel_e_sensivel():
+    a, b = _contrato_completo(), _contrato_completo()
+    c = _contrato_completo(titulo="Outro titulo")
+    assert hash_contrato(a) == hash_contrato(b) == hash_contrato(a)
+    assert hash_contrato(c) != hash_contrato(a)
 
 
 def test_ultimo_ponto_valido_vence():

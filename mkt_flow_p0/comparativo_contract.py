@@ -32,6 +32,8 @@ não é publicado — nem inteiro, nem pela metade.
 Sem dependência fora da biblioteca padrão (o CI instala `requirements/base.txt`,
 que não traz bs4 nem lxml).
 """
+import hashlib
+import json
 import re
 from datetime import datetime
 
@@ -40,6 +42,10 @@ from datetime import datetime
 # perderia a evidência de um produto — por isso aqui o excesso é ERRO.
 MAX_PRODUTOS_MCP = 3
 MAX_CRITERIOS_MCP = 6
+
+# Preço mais velho que isso não é inválido, mas exige reconferência humana:
+# o template exibe a data e o leitor pode decidir com um valor defasado.
+MAX_DIAS_PRECO = 30
 
 # Critérios que PROVAM valor acrescentado dentro de um COMPARATIVO.
 #
@@ -122,6 +128,18 @@ def _eh_url(valor) -> bool:
     return bool(_RE_URL.match(str(valor or "").strip()))
 
 
+def _normalizar_nome(nome) -> str:
+    return " ".join(str(nome or "").strip().lower().split())
+
+
+def _chaves_do_produto(nome, aliases=None) -> set:
+    """Nomes aceitos no price_history para este produto: o nome e seus aliases."""
+    chaves = {_normalizar_nome(nome)}
+    for alias in ((aliases or {}).get(nome) or []):
+        chaves.add(_normalizar_nome(alias))
+    return {c for c in chaves if c}
+
+
 # --- HTML -------------------------------------------------------------------
 
 def extrair_corpo_html(html: str) -> str:
@@ -147,8 +165,12 @@ def extrair_corpo_html(html: str) -> str:
 
 # --- Construção do contrato -------------------------------------------------
 
-def _preco_do_historico(price_history, nome):
-    """Último ponto válido de preço do produto: (preço, data, fonte).
+def _preco_do_historico(price_history, nome, aliases=None):
+    """Ponto mais recente de preço do produto: (preço, data, fonte).
+
+    Aceita o nome do produto ou um alias declarado (ex.: "Galaxy A54 5G" no
+    histórico para o modelo "Galaxy A54"), mas nunca aproxima por conta
+    própria: só casa o que foi declarado.
 
     O ponto do redator é {"data": "2026-09-01", "preco": 1500.5}. A fonte
     (link do marketplace) é OPCIONAL no histórico: sem ela, o preço e a data
@@ -162,7 +184,11 @@ def _preco_do_historico(price_history, nome):
     afrouxado: quem mudou de lado foi o produtor, que agora entrega o preço
     como o gate espera.
     """
-    pontos = (price_history or {}).get(nome) or []
+    alvo = _chaves_do_produto(nome, aliases)
+    pontos = []
+    for chave, lista in (price_history or {}).items():
+        if _normalizar_nome(chave) in alvo:
+            pontos.extend(lista or [])
     melhor, melhor_chave = None, None
     for ponto in pontos:
         if not isinstance(ponto, dict):
@@ -170,6 +196,11 @@ def _preco_do_historico(price_history, nome):
         preco = normalizar_preco(ponto.get("preco"))
         data = normalizar_data_captura(ponto.get("data"))
         if not preco or not data:
+            continue
+        try:
+            if float(preco.replace(".", "").replace(",", ".")) <= 0:
+                continue  # preço zero não é evidência
+        except ValueError:
             continue
         fonte = ""
         for chave in ("fonte", "url", "link", "fonte_preco"):
@@ -198,6 +229,7 @@ def construir_contrato(
     criterios: list = None,
     evidencia_video: dict = None,
     evidencia_medicao: dict = None,
+    aliases: dict = None,
 ) -> dict:
     """Monta o contrato estruturado a partir da entrada do redator.
 
@@ -211,7 +243,7 @@ def construir_contrato(
         if not isinstance(modelo, dict):
             continue
         nome = str(modelo.get("nome") or "").strip()
-        preco, data_captura, fonte_preco = _preco_do_historico(price_history, nome)
+        preco, data_captura, fonte_preco = _preco_do_historico(price_history, nome, aliases)
         fonte = str(modelo.get("fonte") or "").strip()
         produtos.append({
             "nome": nome,
@@ -239,7 +271,27 @@ def construir_contrato(
 
 # --- Validação ---------------------------------------------------------------
 
-def validar_contrato(contrato: dict) -> dict:
+def hash_contrato(contrato: dict) -> str:
+    """SHA-256 do contrato canônico: identifica a versão exata revisada."""
+    texto = json.dumps(contrato if isinstance(contrato, dict) else {},
+                       ensure_ascii=False, sort_keys=True,
+                       separators=(",", ":"), default=str)
+    return hashlib.sha256(texto.encode("utf-8")).hexdigest()
+
+
+def _dias_desde(data_captura, hoje=None):
+    """Dias entre a captura do preço e a referência; data inválida -> None."""
+    try:
+        data = datetime.strptime(str(data_captura or "").strip(), "%d/%m/%Y").date()
+    except ValueError:
+        return None
+    referencia = hoje or datetime.now()
+    if isinstance(referencia, datetime):
+        referencia = referencia.date()
+    return (referencia - data).days
+
+
+def validar_contrato(contrato: dict, hoje=None) -> dict:
     """Validação estrutural, fail-closed. Devolve {ok, erros, avisos}."""
     erros = []
     avisos = []
@@ -298,6 +350,12 @@ def validar_contrato(contrato: dict) -> dict:
             avisos.append(
                 f"produto '{nome}' tem preco e data, mas sem link de marketplace: "
                 "o gate nao vai aceitar isso como evidencia")
+        if produto.get("preco") and produto.get("data_captura"):
+            dias = _dias_desde(produto["data_captura"], hoje)
+            if dias is not None and dias > MAX_DIAS_PRECO:
+                avisos.append(
+                    f"produto '{nome}': preco de {produto['data_captura']} com "
+                    f"{dias} dias: reconferir antes de publicar")
 
     conteudo = contrato.get("conteudo_html") or ""
     if not conteudo.strip():

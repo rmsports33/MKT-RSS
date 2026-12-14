@@ -205,6 +205,20 @@ def test_preco_sem_marketplace_avisa_mas_nao_inventa_vinculo():
     assert any("marketplace" in a for a in auditoria["avisos"])
 
 
+def test_alias_de_preco_nao_e_orfao():
+    historico = {"Galaxy S26 5G": [{"data": "2026-09-17", "preco": 5999.00, "fonte": AMAZON}],
+                 "Pixel 11": [{"data": "2026-09-17", "preco": 4299.00, "fonte": ML}]}
+    auditoria = F.auditar_precos(MODELOS, historico, {"Galaxy S26": ["Galaxy S26 5G"]})
+    assert auditoria["ok"] is True
+    assert any(v["produto"] == "Galaxy S26 5G" and v["modelo"] == "Galaxy S26"
+               for v in auditoria["vinculos"])
+
+
+def test_dry_run_registra_hash_do_contrato():
+    resultado, _ = _chamar(dry_run=True, flag="1")
+    assert len(resultado["contrato_sha256"]) == 64
+
+
 def test_vinculo_explicito_e_registrado():
     historico = {"Galaxy S26": [{"data": "2026-09-17", "preco": 5999.00,
                                  "fonte": AMAZON, "produto": "Galaxy S26"}],

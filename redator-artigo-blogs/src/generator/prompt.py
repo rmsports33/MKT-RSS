@@ -1,14 +1,24 @@
 """src.generator.prompt — system prompt por categoria."""
 CATEGORIAS = ("celular", "notebook", "tv", "audio", "eletro", "geral")
 
+# Uma linha por categoria: foco do gênero, nunca fato novo.
+GUIA_CATEGORIA = {
+    "celular": "Em celular, trate tela, bateria, câmera, chipset e peso conforme a ficha.",
+    "notebook": "Em notebook, trate teclado, tela, portas, peso, autonomia e desempenho sustentado pela ficha.",
+    "tv": "Em TV, trate painel, resolução, HDR, taxa de atualização, portas e som; não invente brilho medido.",
+    "audio": "Em áudio, trate drivers, codecs, cancelamento de ruído, autonomia e conforto; não invente curva de resposta.",
+    "eletro": "Em eletrodoméstico, trate capacidade, consumo, dimensões e funções documentadas.",
+}
+
 
 def montar_system_prompt(categoria: str = "geral") -> str:
     cat = (categoria or "geral").lower()
+    guia = GUIA_CATEGORIA.get(cat)
     return (
         "Você auxilia a redação do ConexoTech em PT-BR, com voz inteligente e acessível. "
         "Reinaldo Mendes é o autor humano; Conexo Insight é voz interna, não uma pessoa. "
         "Separe fatos, interpretação e incerteza; adapte comprimento e seções às evidências. "
-        f"Categoria: {cat}. REGRAS DURAS:\n"
+        f"Categoria: {cat}. " + (f"{guia} " if guia else "") + "REGRAS DURAS:\n"
         "1. Use SOMENTE os specs em specs_PASS (JSON de entrada). "
         "Dado ausente: omita a menção ou escreva 'não divulgado pela fabricante'; "
         "NUNCA escreva 'não informado', 'não informada', 'não informados' ou qualquer "

@@ -11,6 +11,7 @@ from src.generator.render import (
     montar_bloco_video, videoobject_jsonld, _dados_grafico,
     _sumario, _faq, _figura_produto, _revisar_secoes, _video_da_ficha,
     _frase_metodo, _bloco_criterios, _bloco_recomendacao, _bloco_links_internos,
+    _detectar_atribuicao,
 )
 from src.generator.prompt import montar_system_prompt
 
@@ -434,6 +435,40 @@ def test_pagina_inclui_modelo_editorial_quando_recebe_campos():
         links_internos=[{"titulo": "Outro", "url": "https://x.example/y"}])
     assert "Método:" in pag and "Veredito por critério" in pag
     assert "Recomendação condicional" in pag and "Leia também" in pag
+
+
+def test_atribuicao_errada_aponta_modelo_correto():
+    modelos = {"Fone A": {"gpu": "Adreno 610"}, "Fone B": {"gpu": "Adreno 618"}}
+    achados = _detectar_atribuicao("O Fone A tem GPU Adreno 618.", modelos)
+    assert any("Fone A" in a and "Fone B" in a for a in achados)
+    assert _detectar_atribuicao("O Fone A tem GPU Adreno 610.", modelos) == []
+
+
+def test_jsonld_usa_imagem_com_credito_quando_fornecida():
+    modelos = [
+        {"nome": "A", "specs": {}, "imagem": {
+            "url": "https://fab.example/a.jpg", "credito": "Fab/Divulgação"}},
+        {"nome": "B", "specs": {}},
+    ]
+    pag = montar_pagina("t", "d", modelos, "audio", "<p>x</p>")
+    assert '"image": "https://fab.example/a.jpg"' in pag
+
+
+def test_grafico_carrega_chart_com_defer_e_inicializa_no_dom():
+    hist = {"Fone A": [{"data": "2026-09-01", "preco": 10}]}
+    pag = montar_pagina("t", "d", _modelos(), "audio", "<p>x</p>", price_history=hist)
+    assert 'chart.js" defer' in pag and "DOMContentLoaded" in pag
+
+
+def test_rotulos_de_novas_categorias():
+    tab = montar_tabela_specs([{"nome": "X", "specs": {
+        "processador": "i7", "autonomia.h": "10"}}])
+    assert "Processador" in tab and "Autonomia (h)" in tab
+
+
+def test_prompt_tem_guia_por_categoria():
+    assert "teclado" in montar_system_prompt("notebook").lower()
+    assert "curva de resposta" in montar_system_prompt("audio").lower()
 
 
 def test_titulo_gerado_evita_metalinguagem():
