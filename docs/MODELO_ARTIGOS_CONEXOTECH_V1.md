@@ -16,15 +16,15 @@
 
 ## 2. Anatomia comum (vale para todo gênero)
 
-1. **Título honesto** - específico, sem promessa que o corpo não entrega, sem metalinguagem ("análise completa de...").
+1. **Título honesto** - específico, sem promessa que o corpo não entrega, sem metalinguagem ("análise completa de...") e **sem mencionar metodologia** ("análise documental", "ficha oficial", "não testado" nunca vão para o título).
 2. **Abertura com problema, tensão ou consequência concreta** - não uma introdução genérica.
-3. **Método declarado** - quando houver análise documental, vídeo, dados de terceiro ou teste próprio, dizer em uma linha o que foi feito e o que não foi.
+3. **Método declarado só no corpo** - quando houver análise documental, vídeo, dados de terceiro ou teste próprio, dizer em uma linha no corpo o que foi feito e o que não foi (frase de método nunca vai ao título).
 4. **Evidência por afirmação** - cada número, preço ou especificação tem fonte, data e contexto; especificação só de fabricante.
 5. **Preço datado** - valor + loja + variante + data; sem isso, "preço não divulgado", sem valor estimado.
 6. **Distinção de papéis** - documentação oficial × opinião de terceiro ("o canal considera / medido por [canal]") × inferência × teste próprio comprovado.
 7. **Prós e contras reais** - derivados das fontes; contra genérico bloqueia.
 8. **Fechamento funcional** - veredito proporcional à evidência ou o próximo fato capaz de mudar a leitura; nunca fecho decorativo.
-9. **Transparência comercial** - link de afiliado com disclosure visível, no mesmo campo de visão do link.
+9. **Transparência comercial** - pelo menos 1 link de afiliado por artigo, em caixa retangular com imagem do produto ao lado do botão; o **disclosure vai no meio ou no fim do artigo, nunca ao lado do preço** (preço limpo, disclosure separado).
 10. **Links internos** - até 3, só os relevantes, sempre publicados.
 11. **Imagens** - com direito verificado, crédito e alt descritivo; figura de produto só com a exceção nominativa documentada.
 
@@ -32,26 +32,29 @@
 
 ### 3.1 Review (produto)
 Propósito: dizer a quem serve, com que evidência, e com que limites.
-Blocos obrigatórios: lede (para quem serve) · frase de método · ficha técnica (só fabricante) · critérios de avaliação · prós/contras · preço e onde comprar · vídeo-review (quando houver) · veredito de uma frase · FAQ · nota 0-10.
-Regras: nota e veredito coerentes; veredito forte só com ficha completa + vídeo aprovado + preço datado; abaixo do piso documental (ficha oficial + vídeo aprovado) o artigo é **ficha ou guia**, nunca review.
+Blocos obrigatórios (nesta ordem): lede (o que é e para quem serve) · frase de método no corpo · ficha técnica (só fabricante) · critérios de avaliação · prós/contras · preço datado (limpo, sem disclosure ao lado) · **caixa de oferta no fim** (imagem do produto + botão de afiliado) · disclosure de afiliado logo acima/abaixo da caixa, **no fim do artigo** · vídeo-review (quando houver) · veredito de uma frase · FAQ · nota 0-10. Título **nunca** menciona metodologia.
+Regras: nota e veredito coerentes; pelo menos 1 link de afiliado; veredito forte só com ficha completa + vídeo aprovado + preço datado; abaixo do piso documental (ficha oficial + vídeo aprovado) o artigo é **ficha ou guia**, nunca review.
 
 ### 3.2 Notícia
-Propósito: o fato primeiro. Estrutura: o que aconteceu, quem é afetado, números, contexto, por que importa, o que falta confirmar. Curta, direta, com atribuição explícita.
+Propósito: o fato primeiro. Estrutura: o que aconteceu, quem é afetado, números com fonte, contexto, por que importa, o que falta confirmar. Curta, direta, com atribuição explícita. Título sem metodologia. Se houver produto/oferta no fato, pelo menos 1 link de afiliado ao fim, com disclosure no fim (nunca colado no preço).
 
 ### 3.3 Análise
-Propósito: interpretar além do fato. Estrutura: tese explícita, evidências, contra-argumento, consequência, limites. Inferência sempre distinguida de documentação.
+Propósito: interpretar além do fato. Estrutura: tese explícita, evidências, contra-argumento, consequência prática, limites. Inferência sempre distinguida de documentação. Título sem metodologia ("análise documental" só no corpo). Se houver produto, caixa de oferta ao fim com disclosure separado do preço.
 
-### 3.4 Guia
-Propósito: resolver uma tarefa. Estrutura: objetivo, pré-requisitos, passos, limites, erros comuns. Sem narrativa decorativa.
+### 3.4 Guia / tutorial
+Propósito: resolver uma tarefa até o fim. Estrutura: objetivo → pré-requisitos → passos numerados completos com resultado esperado → erros comuns e soluções → limites. Título promete a tarefa ("como usar…"), nunca a metodologia. Se houver app/produto, pelo menos 1 link de afiliado ao fim, com disclosure no fim.
 
 ### 3.5 Comparativo
-Propósito: escolher entre opções. Estrutura: critérios equivalentes e tabela obrigatória, veredito por critério, recomendação condicional. Máx. 3 produtos por texto no fluxo atual.
+Propósito: escolher entre opções. Estrutura: critérios equivalentes → **tabela comparativa obrigatória** → veredito por critério → recomendação condicional ("se você prioriza X, escolha A"). Máx. 3 produtos por texto no fluxo atual. Título sem metodologia. Links de afiliado (um por produto, em caixa) + disclosure único no fim, nunca ao lado dos preços da tabela.
 
-### 3.6 Nota breve
-Propósito: registrar algo sem desenvolver. Multifonte dispensada; o restante das regras permanece.
+### 3.6 Ficha técnica
+Propósito: registrar as especificações oficiais sem veredito de compra. Estrutura: o que é → tabela de ficha (só fabricante; ausência = "— não informado") → onde conferir → limites. Sem nota. Título sem metodologia. Se houver oferta, caixa de oferta ao fim com disclosure separado.
 
 ### 3.7 Oferta / afiliado
-Propósito: informar uma oferta datada. Estrutura: o que é, preço lido (fonte e data), o que conferir antes de comprar, caixa retangular com imagem e botão de afiliado, disclosure, limite explícito ("não é análise"). Nunca citar nome de vendedor/marketplace como recomendação.
+Propósito: informar uma oferta datada. Estrutura: o que é → preço lido (fonte e data, limpo) → o que conferir antes de comprar → **caixa retangular com imagem do produto ao lado do botão de afiliado** → disclosure no fim da caixa/artigo (nunca ao lado do preço) → limite explícito ("não é análise/teste"). Nunca citar nome de vendedor/marketplace como recomendação.
+
+### 3.8 Nota breve
+Propósito: registrar algo sem desenvolver. Multifonte dispensada; o restante das regras permanece (inclui afiliado quando houver produto, com disclosure no fim).
 
 ## 4. Modelo de review em detalhe
 
