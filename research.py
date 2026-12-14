@@ -71,18 +71,33 @@ def _fila_linhas(limite):
     return fila_pautas.listar_todas(limite=limite)
 
 
+def _imprimivel(texto):
+    codificacao = getattr(sys.stdout, "encoding", None) or "utf-8"
+    try:
+        texto.encode(codificacao)
+        return True
+    except (UnicodeEncodeError, LookupError):
+        return False
+
+
 def _emitir(dados, args, markdown=None):
     saida = getattr(args, "output", None)
-    texto = json.dumps(dados, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
     if saida:
+        texto = json.dumps(dados, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
         with Path(saida).open("x", encoding="utf-8") as stream:
             stream.write(texto)
         print(str(saida))
         return
     if getattr(args, "json", False) or markdown is None:
-        print(texto, end="")
-    else:
+        texto = json.dumps(dados, ensure_ascii=False, indent=2, allow_nan=False)
+        if not _imprimivel(texto):
+            # Console Windows cp1252 não suporta ″, emoji etc.: JSON continua válido.
+            texto = json.dumps(dados, ensure_ascii=True, indent=2, allow_nan=False)
+        print(texto)
+    elif _imprimivel(markdown):
         print(markdown)
+    else:
+        print(markdown.encode(sys.stdout.encoding, "replace").decode(sys.stdout.encoding))
 
 
 def _markdown_produto(rel):
