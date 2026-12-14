@@ -12,7 +12,7 @@ from mkt_flow_p0.opportunities import demand_report, instant
 from mkt_flow_p0.opportunity_score import avaliar as avaliar_score
 from mkt_flow_p0.prioridade_editorial import avaliar_pauta
 from mkt_flow_p0.product_catalog import identify_in_headline, load as load_catalog, match as match_catalog, normalize
-from mkt_flow_p0.search_console import serie_demanda
+from mkt_flow_p0.search_console import avaliar_consistencia, serie_demanda
 
 SCHEMA = "conexo-product-radar/1"
 SCHEMA_TITULOS = "conexo-product-radar-titulos/1"
@@ -119,11 +119,24 @@ def clusterizar(consultas):
                                          key=lambda par: (-len(par[1]), par[0]))]
 
 
+_RANK_DEMANDA = {"SINAL_OBSERVADO": 3, "SINAL_PARCIAL_CONSISTENTE": 2,
+                 "SEM_SINAL_NA_AMOSTRA": 1}
+
+
 def _melhor_avaliacao(avaliacoes):
-    for avaliacao in avaliacoes:
-        if avaliacao.get("status") == "SINAL_OBSERVADO":
-            return avaliacao
-    return avaliacoes[0] if avaliacoes else None
+    validas = [a for a in avaliacoes if isinstance(a, dict)]
+    return max(validas, key=lambda a: _RANK_DEMANDA.get(a.get("status"), 0),
+               default=None)
+
+
+def _melhor_consistencia(consistencias):
+    validas = [c for c in consistencias if isinstance(c, dict)]
+
+    def chave(item):
+        valor = item.get("pontuacao_consistencia")
+        return valor if isinstance(valor, (int, float)) and not isinstance(valor, bool) else -1
+
+    return max(validas, key=chave, default=None)
 
 
 def montar_relatorio(nome, *, catalog=None, consultas=None, fila_titulos=(),
@@ -145,17 +158,27 @@ def montar_relatorio(nome, *, catalog=None, consultas=None, fila_titulos=(),
         "status": "CATALOGO_INDISPONIVEL", "requires_review": True}
     cobertura = deduplicar(nome, list(fila_titulos) + list(publicados), catalog=catalog)
     avaliacoes = [demand_report(d, agora) for d in demandas if isinstance(d, dict)]
-    por_consulta = []
+    por_consulta, consistencias = [], []
     for consulta in envelope["keywords"][:5]:
-        serie = serie_demanda(search_console_linhas, consulta, now=agora) \
-            if search_console_linhas else {"status": "NAO_VERIFICADA",
-                                           "reason": "SEM_EXPORTACAO_SEARCH_CONSOLE"}
-        por_consulta.append({"consulta": consulta,
-                             "avaliacao": serie.get("avaliacao") or {
-                                 "status": "NAO_VERIFICADA",
-                                 "reason": serie.get("reason")}})
+        if search_console_linhas:
+            serie = serie_demanda(search_console_linhas, consulta, now=agora)
+            consistencia = avaliar_consistencia(search_console_linhas, consulta, now=agora)
+        else:
+            serie = {"status": "NAO_VERIFICADA",
+                     "reason": "SEM_EXPORTACAO_SEARCH_CONSOLE"}
+            consistencia = None
+        entrada = {"consulta": consulta,
+                   "avaliacao": serie.get("avaliacao") or {
+                       "status": "NAO_VERIFICADA",
+                       "reason": serie.get("reason")}}
         if serie.get("demanda"):
             avaliacoes.append(serie["avaliacao"])
+        if consistencia is not None:
+            entrada["consistencia"] = consistencia
+            consistencias.append(consistencia)
+            if consistencia.get("sinal_para_score"):
+                avaliacoes.append(consistencia["sinal_para_score"])
+        por_consulta.append(entrada)
     melhor = _melhor_avaliacao(avaliacoes)
     nota = avaliar_pauta({"titulo": nome})
     score = avaliar_score(
@@ -183,7 +206,10 @@ def montar_relatorio(nome, *, catalog=None, consultas=None, fila_titulos=(),
         "catalogo": catalogo,
         "cobertura_existente": cobertura,
         "demanda": {"avaliacoes": avaliacoes, "melhor": melhor,
-                    "por_consulta": por_consulta, "direcao": direcao},
+                    "por_consulta": por_consulta,
+                    "consistencia": {"avaliacoes": consistencias,
+                                     "melhor": _melhor_consistencia(consistencias)},
+                    "direcao": direcao},
         "nota_editorial": nota,
         "score": score,
         "gerado_em": agora.isoformat(),
@@ -194,12 +220,22 @@ def montar_relatorio(nome, *, catalog=None, consultas=None, fila_titulos=(),
 
 
 def radar_de_titulos(titulos, catalog, *, incluir_titulos=False):
-    """Agrega produtos reconhecidos em uma lista de títulos (RSS, fila, arquivo)."""
+    """Agrega produtos reconhecidos em títulos; aceita strings ou linhas da fila.
+
+    Cada produto recebe a nota editorial heurística existente (nunca audiência
+    medida). Quando a entrada traz ``estado``, o radar mostra a distribuição
+    da fila por produto, sem alterar nenhum estado.
+    """
     if not isinstance(titulos, list) or len(titulos) > 5000:
         raise ValueError("TITULOS_EXIGE_LISTA_DE_ATE_5000")
-    contagem, exemplos = {}, {}
+    contagem, exemplos, estados = {}, {}, {}
     ambiguos = sem_match = total = 0
-    for titulo in titulos:
+    for linha in titulos:
+        if isinstance(linha, dict):
+            titulo = linha.get("titulo") or linha.get("title") or ""
+            estado = linha.get("estado")
+        else:
+            titulo, estado = linha, None
         if not isinstance(titulo, str) or not titulo.strip():
             continue
         total += 1
@@ -208,6 +244,9 @@ def radar_de_titulos(titulos, catalog, *, incluir_titulos=False):
             pid = ident["product_id"]
             contagem[pid] = contagem.get(pid, 0) + 1
             exemplos.setdefault(pid, []).append(titulo[:160])
+            if isinstance(estado, str) and estado.strip():
+                distribuicao = estados.setdefault(pid, {})
+                distribuicao[estado.strip()] = distribuicao.get(estado.strip(), 0) + 1
         elif ident.get("status") == "REVIEW":
             ambiguos += 1
         else:
@@ -215,12 +254,19 @@ def radar_de_titulos(titulos, catalog, *, incluir_titulos=False):
     produtos = []
     for produto in catalog["products"]:
         if produto["id"] in contagem:
+            nota = avaliar_pauta({"titulo": produto["brand"] + " " + produto["model"]})
             entrada = {"product_id": produto["id"], "brand": produto["brand"],
-                       "model": produto["model"], "mencoes": contagem[produto["id"]]}
+                       "model": produto["model"], "mencoes": contagem[produto["id"]],
+                       "nota_editorial": {"nota": nota["nota"], "faixa": nota["faixa"],
+                                          "origem": nota["origem"],
+                                          "audiencia_medida": False}}
+            if produto["id"] in estados:
+                entrada["estados"] = estados[produto["id"]]
             if incluir_titulos:
                 entrada["exemplos"] = exemplos[produto["id"]][:3]
             produtos.append(entrada)
-    produtos.sort(key=lambda p: (-p["mencoes"], p["product_id"]))
+    produtos.sort(key=lambda p: (-p["mencoes"], -p["nota_editorial"]["nota"],
+                                 p["product_id"]))
     return {"schema": SCHEMA_TITULOS, "total_titulos": total,
             "produtos": produtos, "ambiguos": ambiguos,
             "sem_correspondencia": sem_match,

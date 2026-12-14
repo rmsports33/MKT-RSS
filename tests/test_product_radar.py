@@ -51,6 +51,33 @@ class RadarProdutoTests(unittest.TestCase):
         self.assertFalse(dados["publication_authorized"])
         self.assertNotIn("exemplos", dados["produtos"][0])
 
+    def test_radar_da_fila_classifica_estado_e_nota(self):
+        dados = radar_de_titulos([
+            {"titulo": "Samsung Galaxy S26 FE chega", "estado": "DESCOBERTA"},
+            {"titulo": "Samsung Galaxy S26 FE de novo", "estado": "EM_REVISAO"},
+        ], CATALOG)
+        produto = dados["produtos"][0]
+        self.assertEqual(produto["estados"], {"DESCOBERTA": 1, "EM_REVISAO": 1})
+        self.assertEqual(produto["nota_editorial"]["origem"], "HEURISTICA_PROVISORIA")
+        self.assertFalse(produto["nota_editorial"]["audiencia_medida"])
+
+    def test_consistencia_parcial_entra_no_score_como_sinal_menor(self):
+        from datetime import date
+        linhas = [{"consulta": "Samsung Galaxy S26 FE preço",
+                   "data": date(2026, 12, 10 + i), "impressoes": 100.0 + i,
+                   "cliques": 1.0} for i in range(3)]
+        rel = montar_relatorio(
+            "Samsung Galaxy S26 FE", catalog=CATALOG,
+            consultas=["Samsung Galaxy S26 FE preço"],
+            search_console_linhas=linhas, now=NOW)
+        self.assertEqual(rel["demanda"]["melhor"]["status"],
+                         "SINAL_PARCIAL_CONSISTENTE")
+        self.assertEqual(rel["score"]["origem_demanda"],
+                         "SINAL_PARCIAL_CONSISTENTE")
+        self.assertLessEqual(rel["score"]["sinais"]["demanda"], 0.85)
+        self.assertEqual(rel["demanda"]["consistencia"]["melhor"]["status"],
+                         "CONSISTENTE_MODERADO")
+
 
 class LiveQueueCatalogoTests(unittest.TestCase):
     def test_catalogo_tem_precedencia_sobre_regex(self):

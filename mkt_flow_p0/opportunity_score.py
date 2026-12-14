@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 
 from mkt_flow_p0.opportunities import instant, recent
 
-VERSAO = "opportunity-score/1"
+VERSAO = "opportunity-score/2"
 PESOS = {"demanda": 35, "editorial": 25, "produto": 20, "frescor": 10, "afiliado": 10}
 LIMIAR_COBERTURA = 0.5
 
@@ -19,6 +19,13 @@ def _demanda(avaliacao):
     status = avaliacao.get("status")
     if status == "SINAL_OBSERVADO":
         return 1.0
+    if status == "SINAL_PARCIAL_CONSISTENTE":
+        # Evidência de 3..7 dias nunca alcança uma série completa de 7 dias.
+        pontuacao = avaliacao.get("pontuacao_consistencia")
+        if (type(pontuacao) in (int, float) and not isinstance(pontuacao, bool)
+                and 0 <= pontuacao <= 100):
+            return round(min(0.85, pontuacao / 100.0), 4)
+        return None
     if status == "SEM_SINAL_NA_AMOSTRA":
         return 0.2
     return None
@@ -96,12 +103,13 @@ def avaliar(*, demanda=None, editorial=None, produto=None, frescor=None,
         if peso_presente else 0.0
     cobertura = round(peso_presente / float(sum(PESOS.values())), 4)
     return {
-        "schema": "conexo-opportunity-score/1",
+        "schema": "conexo-opportunity-score/2",
         "versao": VERSAO,
         "score": score,
         "cobertura": cobertura,
         "confiavel": cobertura >= LIMIAR_COBERTURA,
         "sinais": sinais,
+        "origem_demanda": (demanda or {}).get("status") if isinstance(demanda, dict) else None,
         "pesos": dict(PESOS),
         "ausentes": ausentes,
         "breakdown": {k: {"peso": PESOS[k], "valor": v,
