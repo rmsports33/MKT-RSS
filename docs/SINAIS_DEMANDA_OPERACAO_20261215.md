@@ -17,6 +17,19 @@ Regra central: **nenhum sinal aprova pauta ou publicação sozinho**.
 | Volume absoluto de busca | **Continua `null`**: não existe fonte gratuita confiável no projeto |
 | Ferramenta paga (Semrush etc.) | **Não comprada** e não é o próximo passo |
 
+## Primeira execução real (15/12/2026)
+
+- Coleta de 7 dias (07–13/12) com histórico em `output/demand_history`:
+  `soundbar com hdmi arc` registrada com direção `SEM_BASE` e hash
+  `77cd6af5…b060bc`.
+- Observação complementar de 28 dias: 106 linhas, 70 consultas distintas.
+- Tentativa de vínculo real com a fila (51 pautas): **0 pares** — nenhuma
+  consulta do site corresponde ao termo de uma pauta. O sistema **não forçou**
+  o vínculo, como manda a regra de divergência de termo.
+- Conclusão honesta: o encanamento está completo e comprovado, mas com o
+  tráfego atual ainda não há sinal forte o bastante para indicar pauta. Isso é
+  resultado, não falha; as próximas coletas dirão se algum termo se sustenta.
+
 ## Os quatro sinais nunca se misturam
 
 | Tipo | O que significa | Como pode influenciar |
