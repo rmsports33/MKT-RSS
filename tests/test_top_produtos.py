@@ -2,7 +2,7 @@
 
 from datetime import date, datetime, timedelta, timezone
 
-from mkt_flow_p0.product_catalog import normalize
+from mkt_flow_p0.product_catalog import load as load_catalog, normalize
 from mkt_flow_p0.top_produtos import montar_top10
 
 HOJE = date(2026, 12, 15)
@@ -75,6 +75,17 @@ def test_sem_sinais_nao_inventa_score_de_demanda():
     assert anterior["score_orientacao"] == 90.0  # so o componente editorial existe
     assert anterior["sinais"]["search_console"]["status"] == "NAO_COLETADO"
     assert anterior["sinais"]["trends"] is None
+
+
+def test_catalogo_real_tem_segmento_e_fontes_curadas():
+    catalogo = load_catalog()
+    assert len(catalogo["products"]) == 18
+    assert all(p.get("segmento") for p in catalogo["products"])
+    com_fonte = [p for p in catalogo["products"] if p.get("fonte_oficial_url")]
+    assert len(com_fonte) >= 7
+    assert all(p["fonte_oficial_url"].startswith("https://") for p in com_fonte)
+    assert sum(1 for p in catalogo["products"]
+               if p.get("disponibilidade_brasil") == "confirmada") >= 5
 
 
 def test_alias_de_variante_nao_vaza_para_modelo_base():

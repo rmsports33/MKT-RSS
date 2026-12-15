@@ -29,6 +29,8 @@
 
 Este é o universo editorial atual, não o censo anual completo dos fabricantes. Novos produtos devem entrar pelo catálogo antes de poderem ser ranqueados.
 
+Sete produtos já têm `fonte_oficial_url` registrada a partir das curadorias versionadas; cinco estão com disponibilidade brasileira marcada como `confirmada`. Os demais permanecem sem fonte oficial registrada ou com situação `nao_confirmada`, `revisar_ciclo` ou `revisar_sku` - nenhum campo foi inferido de varejo.
+
 ## Verificação OAuth (15/12/2026)
 
 - Propriedades retornadas: `https://conexotech.com.br/` como proprietária e o domínio como usuário não verificado.
@@ -80,8 +82,8 @@ python research.py top10 --precos precos.json
 
 ## Primeira execução real
 
-- Relatório somente Search Console: `output/top10/top10-todos-sc-20261215.json`.
-- Relatório smartphones com Trends: `output/top10/top10-smartphones-sc-trends-20261215.json`.
+- Relatório somente Search Console: `output/top10/top10-todos-sc-20261215.json` (v1) e `output/top10/top10-todos-sc-20261215-v2.json` (com fonte oficial e disponibilidade por produto).
+- Relatório smartphones com Trends: `output/top10/top10-smartphones-sc-trends-20261215.json` e a repetição ancorada `output/top10/top10-smartphones-sc-trends-20261215-v2.json`.
 - Na execução com Trends ancorado, o provedor respondeu `RateLimitError` nos dois lotes; o relatório manteve os sinais como ausentes e preservou apenas o componente editorial preliminar. Não houve nova tentativa em massa.
 
 ## Próximo passo operacional

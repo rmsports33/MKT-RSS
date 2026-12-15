@@ -17,7 +17,9 @@
         "mkt-flow-escrita/pautas/radar-produtos-20261111.md"
       ],
       "article_ids": [],
-      "segmento": "smartphones"
+      "segmento": "smartphones",
+      "fonte_oficial_url": "https://www.motorola.com/pt/pt/motorola-signature/motorola-signature-2027",
+      "disponibilidade_brasil": "confirmada"
     },
     {
       "id": "xiaomi-17t-pro",
@@ -65,7 +67,9 @@
         "mkt-flow-escrita/pautas/radar-produtos-20261111.md"
       ],
       "article_ids": [],
-      "segmento": "drones"
+      "segmento": "drones",
+      "fonte_oficial_url": "https://www.aboutamazon.com/news/devices/ring-drone-cam-rover-cam-security-robot",
+      "disponibilidade_brasil": "sem_lancamento_brasil"
     },
     {
       "id": "samsung-galaxy-a57",
@@ -222,7 +226,9 @@
         "mkt-flow-escrita/pautas/radar-produtos-20261111.md"
       ],
       "article_ids": [],
-      "segmento": "smartphones"
+      "segmento": "smartphones",
+      "fonte_oficial_url": "https://www.samsung.com/br/smartphones/galaxy-s/galaxy-s26-fe-pistachio-256gb-sm-s741blgkzto",
+      "disponibilidade_brasil": "confirmada"
     },
     {
       "id": "hisense-qd6sf",
@@ -238,7 +244,9 @@
         "mkt-flow-escrita/pautas/radar-produtos-20261111.md"
       ],
       "article_ids": [],
-      "segmento": "tvs"
+      "segmento": "tvs",
+      "fonte_oficial_url": "https://www.hisense.com.br/tv/qd6sf",
+      "disponibilidade_brasil": "confirmada"
     },
     {
       "id": "samsung-galaxy-book4",
@@ -254,7 +262,9 @@
         "mkt-flow-escrita/pautas/radar-produtos-20261111.md"
       ],
       "article_ids": [],
-      "segmento": "notebooks"
+      "segmento": "notebooks",
+      "fonte_oficial_url": "https://shop.samsung.com/br/galaxy-book4-intel-core-5-120u-windows-11-home-8gb-512gb/p",
+      "disponibilidade_brasil": "revisar_ciclo"
     },
     {
       "id": "motorola-moto-buds-2-ultra",
@@ -270,7 +280,8 @@
         "mkt-flow-escrita/pautas/radar-produtos-20261111.md"
       ],
       "article_ids": [],
-      "segmento": "audio"
+      "segmento": "audio",
+      "disponibilidade_brasil": "nao_confirmada"
     },
     {
       "id": "amazfit-bip-6",
@@ -286,7 +297,8 @@
         "mkt-flow-escrita/pautas/radar-produtos-20261111.md"
       ],
       "article_ids": [],
-      "segmento": "wearables"
+      "segmento": "wearables",
+      "disponibilidade_brasil": "nao_confirmada"
     },
     {
       "id": "samsung-viewfinity-s7",
@@ -302,7 +314,9 @@
         "mkt-flow-escrita/pautas/radar-produtos-20261111.md"
       ],
       "article_ids": [],
-      "segmento": "monitores"
+      "segmento": "monitores",
+      "fonte_oficial_url": "https://www.samsung.com/br/monitors/high-resolution/viewfinity-s7-s70h-32-inch-4k-uhd-hdr10-ls32h700ealmzd",
+      "disponibilidade_brasil": "confirmada"
     },
     {
       "id": "samsung-galaxy-tab-s10-fe",
@@ -319,7 +333,9 @@
         "mkt-flow-escrita/pautas/radar-produtos-20261111.md"
       ],
       "article_ids": [],
-      "segmento": "tablets"
+      "segmento": "tablets",
+      "fonte_oficial_url": "https://shop.samsung.com/br/galaxy-tab-s10-fe/p",
+      "disponibilidade_brasil": "confirmada"
     },
     {
       "id": "sony-ps5-slim-digital",
@@ -336,7 +352,8 @@
         "mkt-flow-escrita/pautas/radar-produtos-20261111.md"
       ],
       "article_ids": [],
-      "segmento": "consoles"
+      "segmento": "consoles",
+      "disponibilidade_brasil": "revisar_sku"
     }
   ]
 }
