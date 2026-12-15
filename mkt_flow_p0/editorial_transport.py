@@ -50,8 +50,9 @@ def _seo_key_mode():
     return "absent"
 
 
-def load_core(root):
-    root = Path(root).resolve()
+def load_core(root=None):
+    """Carrega o núcleo confiável; raiz padrão é este repositório (vendorizado)."""
+    root = Path(root).resolve() if root is not None else Path(__file__).resolve().parents[1]
     lock = json.loads(Path(__file__).with_name("editorial_core.lock.json").read_text())
     for name, wanted in lock["files"].items():
         path = (root / name).resolve()
