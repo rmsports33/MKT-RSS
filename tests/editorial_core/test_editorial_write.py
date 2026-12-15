@@ -97,6 +97,51 @@ class WriteTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             w.prepare_write(self.f.p, self.f.root, intent="draft", actor_id=4, key=KEY)
 
+    def test_comparative_stage_carries_validated_metas(self):
+        p = self.f.p["payload"]
+        p["genre"] = "comparativo"
+        p["wordpress"].update(
+            post_id=0, categories=[], post_type="comparativo",
+            comparativo={
+                "produtos": ["Fone A", "Fone B"],
+                "notas": [9.0, 8.5],
+                "buys": ["https://loja.example/a", "https://loja.example/b"],
+                "crits": [{"label": "Preço", "vals": ["R$ 1.500,00", "R$ 1.200,00"], "win": 1}],
+                "veredito": "Fone A vence em bateria; Fone B em preço.",
+            })
+        p["article_id"] = "staging:comparativo-sintetico"
+        self.f.approve()
+        p["substantive_review"]["article_format"] = "comparativo"
+        h = fixtures.v.digest(p)
+        self.f.p["version_sha256"] = h
+        self.f.p["reviews"][0]["version_sha256"] = h
+        self.f.p["human_acceptance"]["version_sha256"] = h
+        envelope = w.prepare_write(self.f.p, self.f.root, intent="stage",
+                                   actor_id=4, key=KEY)
+        post = decode(envelope)["post"]
+        self.assertEqual(post["post_type"], "comparativo")
+        self.assertEqual(post["post_category"], [])
+        self.assertEqual(post["meta_input"]["_conexo_prod_1"], "Fone A")
+        self.assertEqual(post["meta_input"]["_conexo_nota_2"], "8.5")
+        self.assertEqual(post["meta_input"]["_conexo_crit_1_win"], "1")
+        self.assertEqual(post["meta_input"]["_conexo_comp_veredito"],
+                         "Fone A vence em bateria; Fone B em preço.")
+
+    def test_comparative_rejects_more_than_three_products(self):
+        p = self.f.p["payload"]
+        p["wordpress"].update(
+            post_id=0, categories=[], post_type="comparativo",
+            comparativo={
+                "produtos": ["A", "B", "C", "D"], "notas": [1, 2, 3, 4],
+                "buys": ["https://x.example/1"] * 4,
+                "crits": [{"label": "X", "vals": ["1", "2", "3", "4"], "win": 0}],
+                "veredito": "v",
+            })
+        p["article_id"] = "staging:comparativo-invalido"
+        self.f.approve()
+        with self.assertRaisesRegex(ValueError, "2 ou 3 produtos"):
+            w.prepare_write(self.f.p, self.f.root, intent="stage", actor_id=4, key=KEY)
+
     def test_missing_key_and_boolean_actor_fail(self):
         for key, actor in ((b"short", 4), (KEY, True)):
             with self.assertRaises(ValueError):
