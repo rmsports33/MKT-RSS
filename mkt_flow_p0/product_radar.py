@@ -213,6 +213,9 @@ def montar_relatorio(nome, *, catalog=None, consultas=None, fila_titulos=(),
         "nota_editorial": nota,
         "score": score,
         "gerado_em": agora.isoformat(),
+        "prioridade_heuristica": True,
+        "demanda_medida": any(isinstance(a, dict) and a.get("status") == "SINAL_OBSERVADO"
+                              for a in avaliacoes),
         "human_review_required": True,
         "publication_authorized": False,
         "limites": list(LIMITES),
@@ -270,5 +273,7 @@ def radar_de_titulos(titulos, catalog, *, incluir_titulos=False):
     return {"schema": SCHEMA_TITULOS, "total_titulos": total,
             "produtos": produtos, "ambiguos": ambiguos,
             "sem_correspondencia": sem_match,
+            "prioridade_heuristica": True, "demanda_medida": False,
+            "rotulo_prioridade": "HEURISTICA_NAO_E_DEMANDA_MEDIDA",
             "publication_authorized": False,
             "requires_editorial_confirmation": True}

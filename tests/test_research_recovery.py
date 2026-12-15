@@ -31,6 +31,18 @@ class ResearchTests(unittest.TestCase):
                          "archive": False, "cookies": False})
         self.assertEqual(r["status"], "SNAPSHOT_NAO_VALIDADO")
 
+    def test_raw_snapshot_tem_hash_e_nunca_volume(self):
+        def provider(*args, **kwargs):
+            return {"interest_over_time": [{"date": "2026-12-01", "is_partial": False,
+                                            "value": 10}]}
+        r = trends(["A"], provider=provider)
+        self.assertEqual(len(r["raw_sha256"]), 64)
+        self.assertIsNone(r["search_volume"])
+
+    def test_no_maximo_cinco_termos_por_chamada(self):
+        with self.assertRaises(ValueError):
+            trends(["A", "B", "C", "D", "E", "F"], provider=lambda *a, **k: {})
+
     def test_autocomplete_empty_has_no_synthetic_demand(self):
         from mkt_flow_p0.keyword_research import pesquisar_keywords
         with patch("mkt_flow_p0.keyword_research._autocomplete", return_value=[]):
