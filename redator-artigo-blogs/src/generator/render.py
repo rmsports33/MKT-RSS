@@ -944,7 +944,7 @@ def gerar_comparativo(modelos: list, categoria: str = "celular", price_history: 
     payload = {"modelos": [m.get("nome") for m in modelos], "categoria": categoria,
                "specs_PASS": specs_pass, "price_history": price_history or {},
                "unknown_fields": unknown_fields or [], "video_review": video or {},
-               "datas_lancamento": datas_lancamento}
+               "datas_lancamento": datas_lancamento, "fontes": fontes}
     if chamar_llm is None:
         from src.evergreen import gerar_texto
         import json as _j
