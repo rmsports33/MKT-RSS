@@ -2,7 +2,7 @@
 
 Cobre:
 1. DRY-RUN (padrão): mostra o plano e NÃO escreve;
-2. OPT-IN: sem COMPARATIVO_PUBLICACAO_ENABLED, não escreve;
+2. OPT-IN: sem COMPARATIVO_RASCUNHO_MCP_ENABLED, não escreve;
 3. BLOQUEIO antes de qualquer requisição: contrato inválido, evidência
    insuficiente por produto, preço órfão, vínculo ambíguo;
 4. ESCRITA: só com dry_run=False + flag ligada, e sempre rascunho;
@@ -51,13 +51,21 @@ class _Resposta:
         return self._payload
 
 
-def _chamar(dry_run=True, flag=None, historico=None, criterios=None, modelos=None):
+def _chamar(dry_run=True, flag=None, historico=None, criterios=None, modelos=None,
+            post_resposta=None, get_resposta=None, post_side_effect=None):
     """Chama o fluxo com o ambiente controlado. Devolve (resultado, mock_post)."""
     with patch.dict("os.environ", {} if flag is None else
-                    {"COMPARATIVO_PUBLICACAO_ENABLED": flag}, clear=True):
-        with patch("mkt_flow_p0.wp_publisher.requests.post") as post:
-            post.return_value = _Resposta(200, {"ok": True, "result": {
-                "post_id": 4242, "status": "draft", "edit_link": "https://exemplo/edit"}})
+                    {"COMPARATIVO_RASCUNHO_MCP_ENABLED": flag}, clear=True):
+        with patch("mkt_flow_p0.wp_publisher.requests.post") as post, \
+             patch("mkt_flow_p0.wp_publisher.requests.get") as get:
+            if post_side_effect is not None:
+                post.side_effect = post_side_effect
+            else:
+                post.return_value = post_resposta or _Resposta(200, {"ok": True, "result": {
+                    "post_id": 4242, "status": "draft", "edit_link": "https://exemplo/edit"}})
+            get.return_value = get_resposta or _Resposta(200, {
+                "id": 4242, "type": "comparativo", "status": "draft",
+                "link": "https://exemplo.com.br/comparativo/4242"})
             resultado = F.processar_comparativo(
                 modelos=modelos if modelos is not None else MODELOS,
                 price_history=historico if historico is not None else HISTORICO,
@@ -99,7 +107,7 @@ def test_dry_run_nao_precisa_da_flag_ligada():
     """Inspecionar o plano nao e' publicar: a flag nao e' exigida no dry-run."""
     resultado, post = _chamar(dry_run=True, flag=None)
     assert resultado["acao"] == "dry_run_ok"
-    assert resultado["publicacao_ativa"] is False
+    assert resultado["rascunho_mcp_ativo"] is False
     assert post.call_count == 0
 
 
@@ -120,9 +128,9 @@ def test_flag_com_valor_fora_do_conjunto_nao_liga():
 
 def test_flag_ligada_escreve_rascunho():
     resultado, post = _chamar(dry_run=False, flag="true")
-    assert resultado["acao"] == "falha"
-    assert "MCP direto de escrita bloqueado" in resultado["motivo"]
-    post.assert_not_called()
+    assert resultado["acao"] == "rascunho_criado"
+    assert resultado["post_id"] == 4242 and resultado["escreveu"] is True
+    assert post.call_count == 1
 
 
 
@@ -174,28 +182,33 @@ def test_um_so_produto_bloqueia_sem_requisicao():
 # --- 4/5. FALHAS -------------------------------------------------------------
 
 def test_mcp_401_devolve_falha_sem_levantar():
-    resultado, post = _chamar(dry_run=False, flag="1")
+    resultado, post = _chamar(dry_run=False, flag="1",
+                              post_resposta=_Resposta(401, None, "nao autorizado"))
     assert resultado["acao"] == "falha"
-    assert "MCP direto de escrita bloqueado" in resultado["motivo"]
-    post.assert_not_called()
+    assert "401" in resultado["motivo"]
+    post.assert_called_once()
+
 
 def test_timeout_de_transporte_devolve_falha():
-    resultado, post = _chamar(dry_run=False, flag="1")
+    resultado, post = _chamar(dry_run=False, flag="1",
+                              post_side_effect=requests.Timeout("demorou"))
     assert resultado["acao"] == "falha"
-    assert "MCP direto de escrita bloqueado" in resultado["motivo"]
-    post.assert_not_called()
+    assert "timeout" in resultado["motivo"].lower()
+
 
 def test_resposta_inesperada_sem_post_id_devolve_falha():
-    resultado, post = _chamar(dry_run=False, flag="1")
+    resultado, post = _chamar(dry_run=False, flag="1",
+                              post_resposta=_Resposta(200, {"ok": True, "result": {}}))
     assert resultado["acao"] == "falha"
-    assert "MCP direto de escrita bloqueado" in resultado["motivo"]
-    post.assert_not_called()
+    assert "post_id" in resultado["motivo"]
+
 
 def test_status_publicado_vindo_do_servidor_e_falha_fechada():
-    resultado, post = _chamar(dry_run=False, flag="1")
+    resultado, post = _chamar(dry_run=False, flag="1",
+                              post_resposta=_Resposta(200, {"ok": True, "result": {
+                                  "post_id": 4242, "status": "publish"}}))
     assert resultado["acao"] == "falha"
-    assert "MCP direto de escrita bloqueado" in resultado["motivo"]
-    post.assert_not_called()
+    assert "publish" in resultado["motivo"]
 
 def test_preco_sem_marketplace_avisa_mas_nao_inventa_vinculo():
     historico = {"Galaxy S26": [{"data": "2026-09-17", "preco": 5999.00}],

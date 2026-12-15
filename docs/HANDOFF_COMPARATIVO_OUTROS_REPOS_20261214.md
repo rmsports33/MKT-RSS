@@ -16,6 +16,11 @@ testes e autorização do proprietário. **Nada foi escrito nesses repositórios
   está "a um passo" de entrar no site: o canal oficial ainda não aceita o tipo
   comparativo, e isso exige **implementação** nos repositórios do site e do
   núcleo, não apenas autorização.
+- **15/12/2026:** o proprietário autorizou a Rota 1 (rascunho supervisionado via
+  MCP `create_comparativo`, com flag explícita). Já implementada no MKT-RSS:
+  com `COMPARATIVO_RASCUNHO_MCP_ENABLED=1` o fluxo cria **rascunho** e confere
+  por readback REST; **nunca publica**. A publicação continua dependente do
+  canal assinado (seções A e B). Ver `docs/COMPARATIVO_RASCUNHO_MCP_20261215.md`.
 
 Referências de linha conferidas em 14/12/2026; podem mudar.
 

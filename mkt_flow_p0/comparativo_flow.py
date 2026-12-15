@@ -27,8 +27,8 @@ DUAS TRAVAS INDEPENDENTES
 1. **dry-run por padrão**: `processar_comparativo` só escreve se receber
    `dry_run=False` — e o padrão é `True`. Sem dry-run, nenhuma requisição ao
    WordPress é feita.
-2. **opt-in por configuração**: mesmo com `dry_run=False`, a publicação
-   exige `COMPARATIVO_PUBLICACAO_ENABLED` ligada. Ausente ou com qualquer
+2. **opt-in por configuração**: mesmo com `dry_run=False`, criar rascunho
+   exige `COMPARATIVO_RASCUNHO_MCP_ENABLED` ligada. Ausente ou com qualquer
    valor fora de {1, true, yes, on}, o fluxo devolve "desativado" e não faz
    requisição nenhuma.
 
@@ -59,15 +59,14 @@ def _eh_url(valor) -> bool:
     """Cópia local (em vez de importar um símbolo privado de outro módulo)."""
     return bool(_RE_URL.match(str(valor or "").strip()))
 
-# Opt-in: desligado por padrão. A publication de comparativos NUNCA acontece
-# so porque o codigo existe.
-_ENV_OPT_IN = "COMPARATIVO_PUBLICACAO_ENABLED"
-_VALORES_LIGADOS = frozenset({"1", "true", "yes", "on"})
+def rascunho_mcp_ativo() -> bool:
+    """True só com autorização explícita da escrita MCP de rascunho.
 
-
-def publicacao_ativa() -> bool:
-    """True só com ativação explícita; qualquer outro valor mantém off."""
-    return os.getenv(_ENV_OPT_IN, "").strip().lower() in _VALORES_LIGADOS
+    A fonte de verdade é `wp_publisher.rascunho_mcp_ativo` (mesma variável
+    `COMPARATIVO_RASCUNHO_MCP_ENABLED`): o fluxo não cria um segundo critério.
+    """
+    from mkt_flow_p0.wp_publisher import rascunho_mcp_ativo as ativo
+    return ativo()
 
 
 # --- Origem dos preços -------------------------------------------------------
@@ -243,14 +242,14 @@ def processar_comparativo(
             "contrato_sha256": hash_contrato(contrato),
             "avisos": avisos,
             "escreveu": False,
-            "publicacao_ativa": publicacao_ativa(),
+            "rascunho_mcp_ativo": rascunho_mcp_ativo(),
         }
 
     # 6) Opt-in: sem a flag, não escreve — mesmo com dry_run=False.
-    if not publicacao_ativa():
+    if not rascunho_mcp_ativo():
         return {"acao": "desativado", "escreveu": False,
-                "motivo": f"{_ENV_OPT_IN} nao esta ligado: publicacao de "
-                          "comparativos e' opt-in",
+                "motivo": "COMPARATIVO_RASCUNHO_MCP_ENABLED nao esta ligado: "
+                          "escrita de rascunho via MCP e' opt-in",
                 "avisos": avisos}
 
     # 7) Escrita (M04.17C): rascunho via MCP, com conference de status.
@@ -280,7 +279,7 @@ def _main_cli(argv=None) -> int:
                     help="JSON com modelos, price_history, conteudo_html, titulo, "
                          "notas, compras, criterios")
     ap.add_argument("--aplicar", action="store_true",
-                    help="escreve de verdade (exige COMPARATIVO_PUBLICACAO_ENABLED)")
+                    help="escreve de verdade (exige COMPARATIVO_RASCUNHO_MCP_ENABLED; cria só rascunho)")
     ap.add_argument("--timeout", type=int, default=10)
     args = ap.parse_args(argv)
 
