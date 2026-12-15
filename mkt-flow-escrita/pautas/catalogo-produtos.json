@@ -16,7 +16,8 @@
       "source_pautas": [
         "mkt-flow-escrita/pautas/radar-produtos-20261111.md"
       ],
-      "article_ids": []
+      "article_ids": [],
+      "segmento": "smartphones"
     },
     {
       "id": "xiaomi-17t-pro",
@@ -31,7 +32,8 @@
       "source_pautas": [
         "mkt-flow-escrita/pautas/radar-produtos-20261111.md"
       ],
-      "article_ids": []
+      "article_ids": [],
+      "segmento": "smartphones"
     },
     {
       "id": "motorola-edge-70",
@@ -46,7 +48,8 @@
       "source_pautas": [
         "mkt-flow-escrita/pautas/radar-produtos-20261111.md"
       ],
-      "article_ids": []
+      "article_ids": [],
+      "segmento": "smartphones"
     },
     {
       "id": "ring-drone-cam",
@@ -61,7 +64,8 @@
       "source_pautas": [
         "mkt-flow-escrita/pautas/radar-produtos-20261111.md"
       ],
-      "article_ids": []
+      "article_ids": [],
+      "segmento": "drones"
     },
     {
       "id": "samsung-galaxy-a57",
@@ -86,7 +90,8 @@
           "verified_on": "2026-11-13",
           "note": "Página pública confirmada; não foi localizado ID de post na listagem WordPress MCP."
         }
-      ]
+      ],
+      "segmento": "smartphones"
     },
     {
       "id": "poco-x8-pro",
@@ -102,7 +107,8 @@
       "source_pautas": [
         "mkt-flow-escrita/pautas/radar-produtos-20261111.md"
       ],
-      "article_ids": []
+      "article_ids": [],
+      "segmento": "smartphones"
     },
     {
       "id": "apple-iphone-17",
@@ -129,7 +135,8 @@
           "verified_on": "2026-11-13",
           "note": "Rascunho sobre iPhone 17 na Black Friday; não é publicação."
         }
-      ]
+      ],
+      "segmento": "smartphones"
     },
     {
       "id": "lenovo-ideapad-slim-3",
@@ -155,7 +162,8 @@
           "verified_on": "2026-11-13",
           "note": "O modelo é citado como exemplo; o guia não é dedicado ao produto."
         }
-      ]
+      ],
+      "segmento": "notebooks"
     },
     {
       "id": "tcl-c6k",
@@ -181,7 +189,8 @@
       "source_pautas": [
         "mkt-flow-escrita/pautas/radar-produtos-20261111.md"
       ],
-      "article_ids": []
+      "article_ids": [],
+      "segmento": "tvs"
     },
     {
       "id": "ugreen-hub-usbc-10-em-1",
@@ -196,7 +205,8 @@
       "source_pautas": [
         "mkt-flow-escrita/pautas/radar-produtos-20261111.md"
       ],
-      "article_ids": []
+      "article_ids": [],
+      "segmento": "acessorios"
     },
     {
       "id": "samsung-galaxy-s26-fe",
@@ -211,7 +221,8 @@
       "source_pautas": [
         "mkt-flow-escrita/pautas/radar-produtos-20261111.md"
       ],
-      "article_ids": []
+      "article_ids": [],
+      "segmento": "smartphones"
     },
     {
       "id": "hisense-qd6sf",
@@ -226,7 +237,8 @@
       "source_pautas": [
         "mkt-flow-escrita/pautas/radar-produtos-20261111.md"
       ],
-      "article_ids": []
+      "article_ids": [],
+      "segmento": "tvs"
     },
     {
       "id": "samsung-galaxy-book4",
@@ -241,7 +253,8 @@
       "source_pautas": [
         "mkt-flow-escrita/pautas/radar-produtos-20261111.md"
       ],
-      "article_ids": []
+      "article_ids": [],
+      "segmento": "notebooks"
     },
     {
       "id": "motorola-moto-buds-2-ultra",
@@ -256,7 +269,8 @@
       "source_pautas": [
         "mkt-flow-escrita/pautas/radar-produtos-20261111.md"
       ],
-      "article_ids": []
+      "article_ids": [],
+      "segmento": "audio"
     },
     {
       "id": "amazfit-bip-6",
@@ -271,7 +285,8 @@
       "source_pautas": [
         "mkt-flow-escrita/pautas/radar-produtos-20261111.md"
       ],
-      "article_ids": []
+      "article_ids": [],
+      "segmento": "wearables"
     },
     {
       "id": "samsung-viewfinity-s7",
@@ -286,7 +301,8 @@
       "source_pautas": [
         "mkt-flow-escrita/pautas/radar-produtos-20261111.md"
       ],
-      "article_ids": []
+      "article_ids": [],
+      "segmento": "monitores"
     },
     {
       "id": "samsung-galaxy-tab-s10-fe",
@@ -302,7 +318,8 @@
       "source_pautas": [
         "mkt-flow-escrita/pautas/radar-produtos-20261111.md"
       ],
-      "article_ids": []
+      "article_ids": [],
+      "segmento": "tablets"
     },
     {
       "id": "sony-ps5-slim-digital",
@@ -318,7 +335,8 @@
       "source_pautas": [
         "mkt-flow-escrita/pautas/radar-produtos-20261111.md"
       ],
-      "article_ids": []
+      "article_ids": [],
+      "segmento": "consoles"
     }
   ]
 }

@@ -372,6 +372,72 @@ def cmd_historico(args):
     return 0
 
 
+def cmd_top10(args):
+    from mkt_flow_p0.product_catalog import load as load_catalog, normalize
+    from mkt_flow_p0.top_produtos import montar_top10, renderizar_markdown
+
+    catalogo = load_catalog(args.catalogo) if getattr(args, "catalogo", None) else load_catalog()
+    if getattr(args, "segmento", None):
+        alvo = normalize(args.segmento)
+        catalogo = dict(catalogo, products=[
+            p for p in catalogo.get("products") or []
+            if normalize(p.get("segmento") or "") == alvo])
+    linhas_sc = []
+    if getattr(args, "search_console_site", None):
+        from mkt_flow_p0.search_console_oauth import abrir_cliente, periodo_ultimos_dias
+        cliente = abrir_cliente(credential=args.credential, token_path=args.token)
+        inicio, fim = periodo_ultimos_dias(args.search_console_dias)
+        linhas_sc = cliente.linhas(args.search_console_site, inicio, fim)
+    elif getattr(args, "search_console", None):
+        from mkt_flow_p0.search_console import carregar_export
+        linhas_sc = carregar_export(args.search_console)
+    demandas, trends_status = [], []
+    if getattr(args, "trends", False):
+        from mkt_flow_p0.demand_normalization import normalize_trends
+        from mkt_flow_p0.research_signals import trends
+        from collections import defaultdict
+        grupos = defaultdict(list)
+        for produto in catalogo.get("products") or []:
+            grupos[produto.get("segmento") or "sem_segmento"].append(produto)
+        for segmento, itens in sorted(grupos.items()):
+            ancora = itens[0]
+            resto = itens[1:]
+            lotes = [[ancora] + resto[i:i + 4] for i in range(0, len(resto), 4)] or [[ancora]]
+            for lote_indice, lote_itens in enumerate(lotes):
+                termos = [f"{p.get('brand') or ''} {p.get('model') or ''}".strip()
+                          for p in lote_itens]
+                resposta = trends(termos)
+                lote = f"{segmento}-{lote_indice + 1}"
+                registro = {"segmento": segmento, "lote": lote,
+                            "status": resposta.get("status"),
+                            "error_type": resposta.get("error_type")}
+                trends_status.append(registro)
+                if resposta.get("status") != "SNAPSHOT_NAO_VALIDADO":
+                    continue
+                por_termo = {f"{p.get('brand') or ''} {p.get('model') or ''}".strip(): p["id"]
+                             for p in lote_itens}
+                for termo in termos:
+                    try:
+                        normalizado = normalize_trends(resposta["raw"], termo, now=_agora())
+                    except (ValueError, TypeError, KeyError):
+                        continue
+                    demanda = dict(normalizado["demand"])
+                    demanda["_lote"] = lote
+                    demanda["_produto_id"] = por_termo.get(termo)
+                    demandas.append(demanda)
+    rel = montar_top10(
+        catalogo,
+        search_console_linhas=linhas_sc,
+        demandas=demandas,
+        precos=_ler_json(args.precos) if getattr(args, "precos", None) else None,
+        limite=args.limit,
+        now=_agora())
+    if trends_status:
+        rel["trends"] = trends_status
+    _emitir(rel, args, renderizar_markdown(rel))
+    return 0
+
+
 def cmd_promover(args):
     from mkt_flow_p0.pauta_promotion import propor_de_arquivo
     resultado = propor_de_arquivo(args.candidate, confirm=args.confirm,
@@ -469,6 +535,21 @@ def build_parser():
     h.add_argument("--output", type=Path)
     h.add_argument("--json", action="store_true")
     h.set_defaults(func=cmd_historico)
+
+    tp = sub.add_parser("top10", help="ranking Top N por segmento (Search Console + Trends opcionais)")
+    tp.add_argument("--catalogo")
+    tp.add_argument("--segmento")
+    tp.add_argument("--limit", type=int, default=10)
+    tp.add_argument("--search-console", help="CSV/JSON exportado do Search Console")
+    tp.add_argument("--search-console-site", help="consulta a API OAuth (ex.: https://conexotech.com.br/)")
+    tp.add_argument("--search-console-dias", type=int, default=28)
+    tp.add_argument("--credential", help="JSON OAuth (client secret) baixado do Google Cloud")
+    tp.add_argument("--token", help="arquivo privado do token (fora do repositorio)")
+    tp.add_argument("--trends", action="store_true", help="consulta Trends BR 7d em lotes de ate 5 por segmento")
+    tp.add_argument("--precos", help="JSON {produto_id: {preco, data_captura, fonte}}")
+    tp.add_argument("--output", type=Path)
+    tp.add_argument("--json", action="store_true")
+    tp.set_defaults(func=cmd_top10)
 
     pr = sub.add_parser("promover", help="propõe pauta a partir de candidato revisado")
     pr.add_argument("--candidate", required=True)

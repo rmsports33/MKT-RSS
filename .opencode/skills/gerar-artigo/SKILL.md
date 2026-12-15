@@ -26,6 +26,7 @@ Ele traz os gêneros, os documentos que valem e as regras. As diretrizes complet
 - Abra as páginas escolhidas: **snippet não é fonte** para número, preço ou especificação.
 - Hierarquia de fontes: página oficial do fabricante (ficha) > imprensa especializada (contexto) > marketplace (só preço datado) > redes sociais (nunca como fonte).
 - Registre cada URL usada e a data de leitura; cite as fontes no artigo.
+- Para priorizar produtos por segmento/faixa, use `python research.py top10 --segmento <segmento> --search-console-site "https://conexotech.com.br/" --search-console-dias 28` e, somente quando necessário, `--trends` em lotes comparáveis. Siga `docs/DEMANDA_TOP10_PRODUTOS_20261215.md`.
 - Se a busca não encontrar fonte confiável, diga que não encontrou - nunca complete com conhecimento próprio.
 
 ## 3. Levante evidências (nada sem fonte)
