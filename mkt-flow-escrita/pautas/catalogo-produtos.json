@@ -1,6 +1,6 @@
 {
   "schema": "conexo-product-catalog/1",
-  "updated_at": "2026-11-13",
+  "updated_at": "2026-12-15",
   "scope": "editorial-reference-only",
   "products": [
     {
@@ -354,6 +354,320 @@
       "article_ids": [],
       "segmento": "consoles",
       "disponibilidade_brasil": "revisar_sku"
+    },
+    {
+      "id": "samsung-galaxy-s26",
+      "brand": "Samsung",
+      "model": "Galaxy S26",
+      "aliases": [
+        "Samsung Galaxy S26"
+      ],
+      "status": "CANDIDATA",
+      "variants": [],
+      "source_pautas": [],
+      "article_ids": [],
+      "segmento": "smartphones",
+      "fonte_oficial_url": "https://www.samsung.com/br/smartphones/galaxy-s26",
+      "disponibilidade_brasil": "confirmada"
+    },
+    {
+      "id": "samsung-galaxy-s26-plus",
+      "brand": "Samsung",
+      "model": "Galaxy S26+",
+      "aliases": [
+        "Samsung Galaxy S26+"
+      ],
+      "status": "CANDIDATA",
+      "variants": [],
+      "source_pautas": [],
+      "article_ids": [],
+      "segmento": "smartphones",
+      "fonte_oficial_url": "https://www.samsung.com/br/smartphones/galaxy-s26",
+      "disponibilidade_brasil": "confirmada"
+    },
+    {
+      "id": "samsung-galaxy-s26-ultra",
+      "brand": "Samsung",
+      "model": "Galaxy S26 Ultra",
+      "aliases": [
+        "Samsung Galaxy S26 Ultra"
+      ],
+      "status": "CANDIDATA",
+      "variants": [],
+      "source_pautas": [],
+      "article_ids": [],
+      "segmento": "smartphones",
+      "fonte_oficial_url": "https://shop.samsung.com/br/galaxy-s26-ultra/p",
+      "disponibilidade_brasil": "confirmada"
+    },
+    {
+      "id": "samsung-galaxy-z-fold8",
+      "brand": "Samsung",
+      "model": "Galaxy Z Fold8",
+      "aliases": [
+        "Samsung Galaxy Z Fold8"
+      ],
+      "status": "CANDIDATA",
+      "variants": [],
+      "source_pautas": [],
+      "article_ids": [],
+      "segmento": "smartphones",
+      "fonte_oficial_url": "https://www.samsung.com/br/smartphones/galaxy-z-fold8",
+      "disponibilidade_brasil": "confirmada"
+    },
+    {
+      "id": "samsung-galaxy-z-fold8-ultra",
+      "brand": "Samsung",
+      "model": "Galaxy Z Fold8 Ultra",
+      "aliases": [
+        "Samsung Galaxy Z Fold8 Ultra"
+      ],
+      "status": "CANDIDATA",
+      "variants": [],
+      "source_pautas": [],
+      "article_ids": [],
+      "segmento": "smartphones",
+      "fonte_oficial_url": "https://news.samsung.com/br/samsung-galaxy-z-fold8-ultra-fold8-e-flip8-dobraveis-perfeitos-para-todos-os-estilos-de-vida",
+      "disponibilidade_brasil": "confirmada"
+    },
+    {
+      "id": "samsung-galaxy-z-flip8",
+      "brand": "Samsung",
+      "model": "Galaxy Z Flip8",
+      "aliases": [
+        "Samsung Galaxy Z Flip8"
+      ],
+      "status": "CANDIDATA",
+      "variants": [],
+      "source_pautas": [],
+      "article_ids": [],
+      "segmento": "smartphones",
+      "fonte_oficial_url": "https://www.samsung.com/br/smartphones/galaxy-z-flip8",
+      "disponibilidade_brasil": "confirmada"
+    },
+    {
+      "id": "apple-iphone-air",
+      "brand": "Apple",
+      "model": "iPhone Air",
+      "aliases": [
+        "Apple iPhone Air"
+      ],
+      "status": "CANDIDATA",
+      "variants": [],
+      "source_pautas": [],
+      "article_ids": [],
+      "segmento": "smartphones",
+      "fonte_oficial_url": "https://www.apple.com/br/iphone-air",
+      "disponibilidade_brasil": "confirmada"
+    },
+    {
+      "id": "apple-iphone-17e",
+      "brand": "Apple",
+      "model": "iPhone 17e",
+      "aliases": [
+        "Apple iPhone 17e"
+      ],
+      "status": "CANDIDATA",
+      "variants": [],
+      "source_pautas": [],
+      "article_ids": [],
+      "segmento": "smartphones",
+      "fonte_oficial_url": "https://www.apple.com/br/iphone-17e/switch",
+      "disponibilidade_brasil": "confirmada"
+    },
+    {
+      "id": "apple-iphone-18-pro",
+      "brand": "Apple",
+      "model": "iPhone 18 Pro",
+      "aliases": [
+        "Apple iPhone 18 Pro"
+      ],
+      "status": "CANDIDATA",
+      "variants": [],
+      "source_pautas": [],
+      "article_ids": [],
+      "segmento": "smartphones",
+      "fonte_oficial_url": "https://www.apple.com/br/iphone-18-pro",
+      "disponibilidade_brasil": "confirmada"
+    },
+    {
+      "id": "apple-iphone-18-pro-max",
+      "brand": "Apple",
+      "model": "iPhone 18 Pro Max",
+      "aliases": [
+        "Apple iPhone 18 Pro Max"
+      ],
+      "status": "CANDIDATA",
+      "variants": [],
+      "source_pautas": [],
+      "article_ids": [],
+      "segmento": "smartphones",
+      "fonte_oficial_url": "https://www.apple.com/br/iphone/compare?modelList=iphone-18-pro-max,iphone-duo",
+      "disponibilidade_brasil": "confirmada"
+    },
+    {
+      "id": "apple-iphone-duo",
+      "brand": "Apple",
+      "model": "iPhone Duo",
+      "aliases": [
+        "Apple iPhone Duo"
+      ],
+      "status": "CANDIDATA",
+      "variants": [],
+      "source_pautas": [],
+      "article_ids": [],
+      "segmento": "smartphones",
+      "fonte_oficial_url": "https://www.apple.com/br/iphone/compare?modelList=iphone-18-pro-max,iphone-duo",
+      "disponibilidade_brasil": "confirmada"
+    },
+    {
+      "id": "xiaomi-17t",
+      "brand": "Xiaomi",
+      "model": "17T",
+      "aliases": [
+        "Xiaomi 17T"
+      ],
+      "status": "CANDIDATA",
+      "variants": [],
+      "source_pautas": [],
+      "article_ids": [],
+      "segmento": "smartphones",
+      "fonte_oficial_url": "https://www.mi.com/br/product/xiaomi-17t",
+      "disponibilidade_brasil": "confirmada"
+    },
+    {
+      "id": "redmi-note-17",
+      "brand": "Xiaomi",
+      "model": "REDMI Note 17",
+      "aliases": [
+        "REDMI Note 17",
+        "Xiaomi REDMI Note 17"
+      ],
+      "status": "CANDIDATA",
+      "variants": [],
+      "source_pautas": [],
+      "article_ids": [],
+      "segmento": "smartphones",
+      "fonte_oficial_url": "https://www.mi.com/br/launch/redmi-note-17-series-product-launch",
+      "disponibilidade_brasil": "confirmada"
+    },
+    {
+      "id": "redmi-note-17-pro",
+      "brand": "Xiaomi",
+      "model": "REDMI Note 17 Pro",
+      "aliases": [
+        "REDMI Note 17 Pro",
+        "Xiaomi REDMI Note 17 Pro"
+      ],
+      "status": "CANDIDATA",
+      "variants": [],
+      "source_pautas": [],
+      "article_ids": [],
+      "segmento": "smartphones",
+      "fonte_oficial_url": "https://www.mi.com/br/launch/redmi-note-17-series-product-launch",
+      "disponibilidade_brasil": "confirmada"
+    },
+    {
+      "id": "redmi-note-17-pro-max",
+      "brand": "Xiaomi",
+      "model": "REDMI Note 17 Pro Max",
+      "aliases": [
+        "REDMI Note 17 Pro Max",
+        "Xiaomi REDMI Note 17 Pro Max"
+      ],
+      "status": "CANDIDATA",
+      "variants": [],
+      "source_pautas": [],
+      "article_ids": [],
+      "segmento": "smartphones",
+      "fonte_oficial_url": "https://www.mi.com/br/launch/redmi-note-17-series-product-launch",
+      "disponibilidade_brasil": "confirmada"
+    },
+    {
+      "id": "poco-f9-pro",
+      "brand": "POCO",
+      "model": "F9 Pro",
+      "aliases": [
+        "POCO F9 Pro"
+      ],
+      "status": "CANDIDATA",
+      "variants": [],
+      "source_pautas": [],
+      "article_ids": [],
+      "segmento": "smartphones",
+      "fonte_oficial_url": "https://www.mi.com/br/product/poco-f9-pro",
+      "disponibilidade_brasil": "confirmada"
+    },
+    {
+      "id": "poco-f9-ultra",
+      "brand": "POCO",
+      "model": "F9 Ultra",
+      "aliases": [
+        "POCO F9 Ultra"
+      ],
+      "status": "CANDIDATA",
+      "variants": [],
+      "source_pautas": [],
+      "article_ids": [],
+      "segmento": "smartphones",
+      "fonte_oficial_url": "https://www.mi.com/br/product/poco-f9-ultra",
+      "disponibilidade_brasil": "confirmada"
+    },
+    {
+      "id": "lg-oled-evo-c6",
+      "brand": "LG",
+      "model": "OLED evo C6",
+      "aliases": [
+        "LG OLED evo C6 55",
+        "LG OLED55C6PSA"
+      ],
+      "status": "CANDIDATA",
+      "variants": [
+        {
+          "id": "55-pol",
+          "size_inches": 55
+        }
+      ],
+      "source_pautas": [],
+      "article_ids": [],
+      "segmento": "tvs",
+      "fonte_oficial_url": "https://www.lg.com/br/tvs-e-soundbars/oled-evo/oled55c6psa",
+      "disponibilidade_brasil": "confirmada"
+    },
+    {
+      "id": "tcl-c7k",
+      "brand": "TCL",
+      "model": "C7K",
+      "aliases": [
+        "TCL C7K 75"
+      ],
+      "status": "CANDIDATA",
+      "variants": [
+        {
+          "id": "75-pol",
+          "size_inches": 75
+        }
+      ],
+      "source_pautas": [],
+      "article_ids": [],
+      "segmento": "tvs",
+      "fonte_oficial_url": "https://www.tcl.com/br/pt/tvs/75c7k",
+      "disponibilidade_brasil": "confirmada"
+    },
+    {
+      "id": "sony-wh-1000xm6",
+      "brand": "Sony",
+      "model": "WH-1000XM6",
+      "aliases": [
+        "Sony WH-1000XM6"
+      ],
+      "status": "CANDIDATA",
+      "variants": [],
+      "source_pautas": [],
+      "article_ids": [],
+      "segmento": "audio",
+      "fonte_oficial_url": "https://www.sony.com.br/headphones/products/wh-1000xm6",
+      "disponibilidade_brasil": "confirmada"
     }
   ]
 }
