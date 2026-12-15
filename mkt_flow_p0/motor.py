@@ -33,6 +33,8 @@ def descrever():
             "review": ("python -m mkt_flow_p0.motor review --pauta PAUTA.json "
                        "--saida DIR (--gerar-redacao | --redacao REDACAO.json)"),
             "rss": "python pipeline_rss.py --pauta-id ID | --fonte NOME --limit N",
+            "top10": ("python research.py top10 [--segmento smartphones] "
+                      "[--search-console-site https://conexotech.com.br/ --dias 28] [--trends]"),
         },
         "contratos": [
             "AGENTS.md",
