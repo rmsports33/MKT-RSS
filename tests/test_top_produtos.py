@@ -79,10 +79,10 @@ def test_sem_sinais_nao_inventa_score_de_demanda():
 
 def test_catalogo_real_tem_segmento_e_fontes_curadas():
     catalogo = load_catalog()
-    assert len(catalogo["products"]) == 18
+    assert len(catalogo["products"]) >= 18
     assert all(p.get("segmento") for p in catalogo["products"])
     com_fonte = [p for p in catalogo["products"] if p.get("fonte_oficial_url")]
-    assert len(com_fonte) >= 7
+    assert len(com_fonte) >= 27
     assert all(p["fonte_oficial_url"].startswith("https://") for p in com_fonte)
     assert sum(1 for p in catalogo["products"]
                if p.get("disponibilidade_brasil") == "confirmada") >= 5

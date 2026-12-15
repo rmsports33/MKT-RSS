@@ -7,7 +7,9 @@ class CatalogTests(unittest.TestCase):
     def setUpClass(cls):
         cls.catalog = load()
     def test_eighteen_unique(self):
-        self.assertEqual(len(self.catalog["products"]), 18)
+        ids = [p["id"] for p in self.catalog["products"]]
+        self.assertGreaterEqual(len(ids), 18)
+        self.assertEqual(len(ids), len(set(ids)))
     def test_existing_alias(self):
         self.assertEqual(match("TCL C6K 65", self.catalog)["product_id"], "tcl-c6k")
     def test_existing_case(self):
@@ -17,7 +19,7 @@ class CatalogTests(unittest.TestCase):
     def test_no_duplicate_on_register(self):
         p = {"id":"samsung-galaxy-s26-fe","brand":"Samsung","model":"Galaxy S26 FE"}
         new, result = register_candidate(self.catalog, p)
-        self.assertEqual(len(new["products"]), 18)
+        self.assertEqual(len(new["products"]), len(self.catalog["products"]))
         self.assertEqual(result["status"], "EXISTS")
     def test_rss_headline_matches_known_product(self):
         result = identify_in_headline("TCL C6K 65 ganha nova oferta", self.catalog)
