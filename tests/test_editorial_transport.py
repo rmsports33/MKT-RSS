@@ -106,6 +106,10 @@ class TransportTests(unittest.TestCase):
         self.assertNotIn("erro",r,r);self.assertTrue(r["editorial_delivered"])
         self.assertEqual(post.call_args.args[0],transport.SITE+"/wp-json/conexo/v1/editorial/write")
 
+    def test_vendored_core_loads_from_repository_root(self):
+        core = transport.load_core()
+        self.assertTrue(callable(core.prepare_write))
+
     def test_core_hash_mutation_blocks(self):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder);(root/"scripts").mkdir()

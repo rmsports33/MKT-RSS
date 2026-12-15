@@ -1,0 +1,6 @@
+# Núcleo editorial vendorizado: o lock fixa hashes de bytes LF.
+# Sem eol=lf, o checkout no Windows converte para CRLF e o load_core falha.
+/scripts/editorial_write.py text eol=lf
+/scripts/validate_editorial_package.py text eol=lf
+/docs/EDITORIAL_DNA_V1.md text eol=lf
+/docs/EDITORIAL_WORKFLOW.md text eol=lf
