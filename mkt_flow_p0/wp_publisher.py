@@ -5,6 +5,7 @@ Publicação de artigos exige gate assinado. Páginas de apoio podem ser rascunh
 import base64
 import hashlib
 import logging
+import os
 import requests
 import uuid
 
@@ -264,15 +265,21 @@ MCP_ENDPOINT = "/wp-json/conexo/v1/mcp/execute"
 
 def executar_ferramenta_mcp(wp_url: str, wp_user: str, wp_app_password: str,
                              tool: str, params: dict = None,
-                             timeout: int = 10) -> dict:
+                             timeout: int = 10, permitir_escrita: bool = False) -> dict:
     """Executa uma ferramenta do MCP do ConexoTech.
+
+    Somente leitura por padrão. ``permitir_escrita=True`` libera APENAS
+    ``create_comparativo`` (rascunho do CPT comparativo) e nunca publicação.
 
     Retorna {"ok": True, "result": {...}} ou {"erro": "..."}. Nunca levanta:
     quem chama é um pipeline, e exceção aqui vira queda no meio do fluxo.
     """
     read_tools = {"ping", "site_info", "get_ficha", "validate_article", "get_best_price",
                   "suggest_internal_links", "seo_audit", "generate_schema", "list_drafts", "cxaf_schema"}
-    if tool not in read_tools:
+    permitidas = set(read_tools)
+    if permitir_escrita:
+        permitidas.add("create_comparativo")
+    if tool not in permitidas:
         return {"erro": "MCP direto de escrita bloqueado; usar fluxo editorial assinado"}
     wp_url = (wp_url or "").rstrip("/")
     if not wp_url or not wp_user or not wp_app_password:
@@ -310,15 +317,58 @@ def executar_ferramenta_mcp(wp_url: str, wp_user: str, wp_app_password: str,
     return {"ok": True, "result": data.get("result") or {}}
 
 
+_ENV_RASCUNHO_MCP = "COMPARATIVO_RASCUNHO_MCP_ENABLED"
+_VALORES_LIGADOS = frozenset({"1", "true", "yes", "on"})
+
+
+def rascunho_mcp_ativo() -> bool:
+    """Autorização explícita para criar RASCUNHO de comparativo via MCP."""
+    return os.getenv(_ENV_RASCUNHO_MCP, "").strip().lower() in _VALORES_LIGADOS
+
+
+def _conferir_rascunho(wp_url: str, wp_user: str, wp_app_password: str,
+                       post_id: int, timeout: int = 10) -> dict:
+    """Readback REST do rascunho criado.
+
+    Os metas do CPT não são expostos pelo REST: esta conferência prova
+    existência, tipo e status; o conteúdo dos metas vem da resposta do MCP.
+    """
+    url = f"{wp_url.rstrip('/')}/wp-json/wp/v2/comparativo/{post_id}"
+    headers = {"Authorization": _auth_header(wp_user, wp_app_password),
+               "User-Agent": "MKT-Flow-P0/3.6"}
+    try:
+        resp = requests.get(url, headers=headers, params={"context": "edit"},
+                            timeout=timeout)
+    except requests.Timeout:
+        return {"erro": f"readback timeout apos {timeout}s"}
+    except Exception as erro:  # noqa: BLE001
+        return {"erro": f"readback falhou: {str(erro)[:200]}"}
+    if resp.status_code != 200:
+        return {"erro": f"readback HTTP {resp.status_code}: {resp.text[:200]}"}
+    try:
+        dados = resp.json()
+    except Exception:  # noqa: BLE001
+        return {"erro": "readback nao-JSON"}
+    if not isinstance(dados, dict):
+        return {"erro": "readback inesperado (nao e' objeto)"}
+    if dados.get("type") != "comparativo" or dados.get("status") != "draft":
+        return {"erro": "readback divergente: type=%r status=%r"
+                        % (dados.get("type"), dados.get("status"))}
+    return {"ok": True, "link": dados.get("link") or ""}
+
+
 def publicar_comparativo(contrato: dict, wp_url: str, wp_user: str,
                          wp_app_password: str, timeout: int = 10) -> dict:
-    """Valida comparativo legado, mas bloqueia escrita MCP direta.
+    """Cria RASCUNHO de comparativo via MCP `create_comparativo` (Rota 1).
+
+    Autorizado pelo proprietário em 15/12/2026: SOMENTE rascunho, nunca
+    publicação. Exige ``COMPARATIVO_RASCUNHO_MCP_ENABLED``; sem ela, devolve
+    bloqueio sem nenhuma requisição.
 
     O contrato passa por `contrato_para_mcp`, que valida a estrutura E roda o
     gate de valor por produto (M04.17A). Contrato sem evidência por produto
-    NAO chega ao WordPress: nem uma requisição é feita.
-
-    Retorna erro explícito: o contrato assinado do Gate é obrigatório.
+    NAO chega ao WordPress. Status diferente de ``draft`` ou readback
+    divergente são erro explícito com o ``post_id`` (nunca sucesso silencioso).
     Nunca levanta: contrato inválido vira {"erro"} com a lista de erros.
     """
     from mkt_flow_p0.comparativo_contract import ContratoInvalido, contrato_para_mcp
@@ -339,7 +389,31 @@ def publicar_comparativo(contrato: dict, wp_url: str, wp_user: str,
         return {"erro": "content com documento HTML completo: "
                         "o post receberia o documento inteiro, nao o corpo"}
 
-    # O MCP direto e somente leitura. Nao simular sucesso de uma escrita
-    # proibida nem recorrer ao REST sem contrato editorial assinado.
-    return {"erro": "MCP direto de escrita bloqueado: criar rascunho pelo transporte editorial canônico assinado",
-            "status": "blocked", "retry_automatic": False}
+    if not rascunho_mcp_ativo():
+        return {"erro": "MCP direto de escrita bloqueado: o rascunho de "
+                        f"comparativo exige {_ENV_RASCUNHO_MCP}=1 (o fluxo "
+                        "editorial assinado continua sendo o padrão)",
+                "status": "blocked", "retry_automatic": False}
+
+    resultado = executar_ferramenta_mcp(
+        wp_url, wp_user, wp_app_password, "create_comparativo", params,
+        timeout, permitir_escrita=True)
+    if resultado.get("erro"):
+        return resultado
+    criado = resultado.get("result") or {}
+    post_id = criado.get("post_id")
+    if type(post_id) is not int or post_id <= 0:
+        return {"erro": "MCP nao devolveu post_id valido", "resposta": criado}
+    status = str(criado.get("status") or "")
+    if status != "draft":
+        return {"erro": f"MCP devolveu status {status!r} (esperado draft); "
+                        "inspecionar o post",
+                "post_id": post_id, "retry_automatic": False}
+
+    conferencia = _conferir_rascunho(wp_url, wp_user, wp_app_password, post_id, timeout)
+    if conferencia.get("erro"):
+        return {"erro": "rascunho criado mas readback falhou: " + conferencia["erro"],
+                "post_id": post_id, "retry_automatic": False}
+    return {"post_id": post_id, "status": "draft",
+            "link": conferencia.get("link") or criado.get("edit_link") or "",
+            "fonte": "mcp:create_comparativo", "conferido": True}

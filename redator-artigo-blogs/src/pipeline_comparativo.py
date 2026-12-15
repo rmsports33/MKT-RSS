@@ -10,7 +10,8 @@ escreve no WordPress por padrão:
 O JSON de entrada estende o do ``comparativo_flow`` com ``categoria``,
 ``editorial_brief`` (obrigatório: o gerador não inventa direção editorial),
 ``video``, ``unknown_fields`` e ``forcar``. ``--aplicar`` apenas repassa ao
-fluxo, que continua exigindo ``COMPARATIVO_PUBLICACAO_ENABLED``.
+fluxo, que continua exigindo ``COMPARATIVO_RASCUNHO_MCP_ENABLED`` para
+escrever (e só cria rascunho, nunca publica).
 """
 import argparse
 import json

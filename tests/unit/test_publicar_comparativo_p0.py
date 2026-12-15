@@ -63,31 +63,69 @@ class _Resposta:
         return self._payload
 
 
+ENV_RASCUNHO = {"COMPARATIVO_RASCUNHO_MCP_ENABLED": "1"}
+
+
+def _post_ok(post_id=4242, status="draft"):
+    return _Resposta(200, {"ok": True, "result": {
+        "post_id": post_id, "status": status, "edit_link": "https://exemplo/edit"}})
+
+
+def _get_ok():
+    return _Resposta(200, {"id": 4242, "type": "comparativo", "status": "draft",
+                           "link": "https://exemplo.com.br/comparativo/4242"})
+
+
 # --- 1. CONTRATO -------------------------------------------------------------
 
 def test_publicar_comparativo_chama_o_mcp_com_create_comparativo():
-    with patch("mkt_flow_p0.wp_publisher.requests.post") as post:
+    with patch.dict("os.environ", ENV_RASCUNHO, clear=True), \
+         patch("mkt_flow_p0.wp_publisher.requests.post") as post, \
+         patch("mkt_flow_p0.wp_publisher.requests.get") as get:
+        post.return_value = _post_ok()
+        get.return_value = _get_ok()
         result = W.publicar_comparativo(_contrato(), "https://exemplo.com.br", "u", "p")
-    assert "MCP direto de escrita bloqueado" in result["erro"]
-    post.assert_not_called()
+    assert result["post_id"] == 4242 and result["status"] == "draft"
+    assert result["conferido"] is True
+    assert post.call_args.args[0] == "https://exemplo.com.br/wp-json/conexo/v1/mcp/execute"
+    assert post.call_args.kwargs["json"]["tool"] == "create_comparativo"
+
 
 def test_parametros_do_mcp_trazem_a_tabela_alinhada():
-    with patch("mkt_flow_p0.wp_publisher.requests.post") as post:
-        result = W.publicar_comparativo(_contrato(), "https://exemplo.com.br", "u", "p")
-    assert "MCP direto de escrita bloqueado" in result["erro"]
-    post.assert_not_called()
+    with patch.dict("os.environ", ENV_RASCUNHO, clear=True), \
+         patch("mkt_flow_p0.wp_publisher.requests.post") as post, \
+         patch("mkt_flow_p0.wp_publisher.requests.get") as get:
+        post.return_value = _post_ok()
+        get.return_value = _get_ok()
+        W.publicar_comparativo(_contrato(), "https://exemplo.com.br", "u", "p")
+    params = post.call_args.kwargs["json"]["params"]
+    assert params["products"] == ["Galaxy S26", "Pixel 11"]
+    assert params["notas"] == [9.0, 8.5]
+    assert params["buys"] == [AMAZON, ML]
+    assert len(params["products"]) == len(params["notas"]) == len(params["buys"])
+
 
 def test_content_vai_so_o_corpo():
-    with patch("mkt_flow_p0.wp_publisher.requests.post") as post:
-        result = W.publicar_comparativo(_contrato(), "https://exemplo.com.br", "u", "p")
-    assert "MCP direto de escrita bloqueado" in result["erro"]
-    post.assert_not_called()
+    with patch.dict("os.environ", ENV_RASCUNHO, clear=True), \
+         patch("mkt_flow_p0.wp_publisher.requests.post") as post, \
+         patch("mkt_flow_p0.wp_publisher.requests.get") as get:
+        post.return_value = _post_ok()
+        get.return_value = _get_ok()
+        W.publicar_comparativo(_contrato(), "https://exemplo.com.br", "u", "p")
+    content = post.call_args.kwargs["json"]["params"]["content"]
+    assert "<h1>" in content
+    assert "<!doctype" not in content.lower()
+    assert "<html" not in content.lower() and "<head" not in content.lower()
+
 
 def test_authorization_vai_no_cabecalho():
-    with patch("mkt_flow_p0.wp_publisher.requests.post") as post:
-        result = W.publicar_comparativo(_contrato(), "https://exemplo.com.br", "u", "p")
-    assert "MCP direto de escrita bloqueado" in result["erro"]
-    post.assert_not_called()
+    with patch.dict("os.environ", ENV_RASCUNHO, clear=True), \
+         patch("mkt_flow_p0.wp_publisher.requests.post") as post, \
+         patch("mkt_flow_p0.wp_publisher.requests.get") as get:
+        post.return_value = _post_ok()
+        get.return_value = _get_ok()
+        W.publicar_comparativo(_contrato(), "https://exemplo.com.br", "u", "p")
+    assert post.call_args.kwargs["headers"]["Authorization"].startswith("Basic ")
 
 def test_assinatura_legada_de_publicar_no_wordpress_nao_mudou():
     esperado = ["titulo", "conteudo_html", "status_validacao", "wp_url", "wp_user",
@@ -270,46 +308,84 @@ def test_credencial_ausente_nao_faz_requisicao():
 
 
 def test_mcp_que_recusa_devolve_erro():
-    with patch("mkt_flow_p0.wp_publisher.requests.post") as post:
+    with patch.dict("os.environ", ENV_RASCUNHO, clear=True), \
+         patch("mkt_flow_p0.wp_publisher.requests.post") as post:
+        post.return_value = _Resposta(200, {"ok": False, "erro": "recusado pelo servidor"})
         result = W.publicar_comparativo(_contrato(), "https://exemplo.com.br", "u", "p")
-    assert "MCP direto de escrita bloqueado" in result["erro"]
-    post.assert_not_called()
+    assert "recusado" in result["erro"]
+
 
 def test_mcp_sem_post_id_devolve_erro():
-    with patch("mkt_flow_p0.wp_publisher.requests.post") as post:
+    with patch.dict("os.environ", ENV_RASCUNHO, clear=True), \
+         patch("mkt_flow_p0.wp_publisher.requests.post") as post:
+        post.return_value = _Resposta(200, {"ok": True, "result": {}})
         result = W.publicar_comparativo(_contrato(), "https://exemplo.com.br", "u", "p")
-    assert "MCP direto de escrita bloqueado" in result["erro"]
-    post.assert_not_called()
+    assert "post_id" in result["erro"]
+
 
 def test_mcp_que_devolve_status_publicado_e_erro_fechado():
-    with patch("mkt_flow_p0.wp_publisher.requests.post") as post:
+    with patch.dict("os.environ", ENV_RASCUNHO, clear=True), \
+         patch("mkt_flow_p0.wp_publisher.requests.post") as post, \
+         patch("mkt_flow_p0.wp_publisher.requests.get") as get:
+        post.return_value = _post_ok(status="publish")
         result = W.publicar_comparativo(_contrato(), "https://exemplo.com.br", "u", "p")
-    assert "MCP direto de escrita bloqueado" in result["erro"]
-    post.assert_not_called()
+    assert "publish" in result["erro"] and result["post_id"] == 4242
+    get.assert_not_called()  # não confere um post que já saiu de draft
+
 
 def test_http_500_devolve_erro():
-    with patch("mkt_flow_p0.wp_publisher.requests.post") as post:
+    with patch.dict("os.environ", ENV_RASCUNHO, clear=True), \
+         patch("mkt_flow_p0.wp_publisher.requests.post") as post:
+        post.return_value = _Resposta(500, None, "erro interno")
         result = W.publicar_comparativo(_contrato(), "https://exemplo.com.br", "u", "p")
-    assert "MCP direto de escrita bloqueado" in result["erro"]
-    post.assert_not_called()
+    assert "500" in result["erro"]
+
 
 def test_timeout_devolve_erro():
-    with patch("mkt_flow_p0.wp_publisher.requests.post") as post:
+    with patch.dict("os.environ", ENV_RASCUNHO, clear=True), \
+         patch("mkt_flow_p0.wp_publisher.requests.post") as post:
+        post.side_effect = requests.Timeout("demorou")
         result = W.publicar_comparativo(_contrato(), "https://exemplo.com.br", "u", "p")
-    assert "MCP direto de escrita bloqueado" in result["erro"]
-    post.assert_not_called()
+    assert "timeout" in result["erro"].lower()
+
 
 def test_resposta_nao_json_devolve_erro():
-    with patch("mkt_flow_p0.wp_publisher.requests.post") as post:
+    with patch.dict("os.environ", ENV_RASCUNHO, clear=True), \
+         patch("mkt_flow_p0.wp_publisher.requests.post") as post:
         post.return_value = _Resposta(200, None, "<html>nao json</html>")
         r = W.publicar_comparativo(_contrato(), "https://exemplo.com.br", "u", "p")
     assert "erro" in r
 
 
 def test_excecao_de_rede_devolve_erro():
-    with patch("mkt_flow_p0.wp_publisher.requests.post") as post:
+    with patch.dict("os.environ", ENV_RASCUNHO, clear=True), \
+         patch("mkt_flow_p0.wp_publisher.requests.post") as post:
         post.side_effect = RuntimeError("rede caiu")
         r = W.publicar_comparativo(_contrato(), "https://exemplo.com.br", "u", "p")
+    assert "erro" in r
+
+
+def test_sem_flag_nao_faz_requisicao():
+    with patch("mkt_flow_p0.wp_publisher.requests.post") as post:
+        r = W.publicar_comparativo(_contrato(), "https://exemplo.com.br", "u", "p")
+    assert "MCP direto de escrita bloqueado" in r["erro"]
+    post.assert_not_called()
+
+
+def test_readback_divergente_devolve_erro_com_post_id():
+    with patch.dict("os.environ", ENV_RASCUNHO, clear=True), \
+         patch("mkt_flow_p0.wp_publisher.requests.post") as post, \
+         patch("mkt_flow_p0.wp_publisher.requests.get") as get:
+        post.return_value = _post_ok()
+        get.return_value = _Resposta(200, {"id": 4242, "type": "comparativo",
+                                           "status": "publish"})
+        r = W.publicar_comparativo(_contrato(), "https://exemplo.com.br", "u", "p")
+    assert "readback" in r["erro"] and r["post_id"] == 4242
+
+
+def test_escrita_mcp_nao_e_liberada_por_padrao():
+    r = W.executar_ferramenta_mcp("https://exemplo.com.br", "u", "p",
+                                 "create_comparativo", {})
     assert "erro" in r
 
 
