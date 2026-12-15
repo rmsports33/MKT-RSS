@@ -17,6 +17,7 @@ from mkt_flow_p0.opportunities import demand_report, instant
 
 SCHEMA = "conexo-search-console-import/1"
 SCHEMA_CONSISTENCIA = "conexo-search-console-consistency/1"
+SCHEMA_OBSERVACAO = "conexo-search-console-observacao/1"
 MAX_LINHAS = 200000
 FONTE_URL = "https://search.google.com/search-console"
 MIN_DIAS_CONSISTENCIA = 3
@@ -104,6 +105,13 @@ def _normalizar_linha(bruta):
             "cliques": _numero(cliques, "clicks") if cliques is not None else 0.0}
 
 
+def normalizar_linhas(brutas):
+    """Normaliza linhas brutas (export ou API) no formato interno estrito."""
+    if len(brutas) > MAX_LINHAS:
+        raise ValueError("EXPORTACAO_ACIMA_DO_LIMITE")
+    return [_normalizar_linha(linha) for linha in brutas]
+
+
 def carregar_export(caminho):
     """Carrega CSV ou JSON exportado pelo Search Console, com validação estrita."""
     caminho = Path(caminho)
@@ -119,9 +127,7 @@ def carregar_export(caminho):
         brutas = dados
     else:
         brutas = list(csv.DictReader(io.StringIO(texto)))
-    if len(brutas) > MAX_LINHAS:
-        raise ValueError("EXPORTACAO_ACIMA_DO_LIMITE")
-    return [_normalizar_linha(linha) for linha in brutas]
+    return normalizar_linhas(brutas)
 
 
 def agregar_por_consulta(linhas):
@@ -173,7 +179,11 @@ def serie_demanda(linhas, consulta, now=None):
 
 def resumo(caminho, limit=10, now=None):
     """Resumo importável: exposição do site por consulta, sem volume de mercado."""
-    linhas = carregar_export(caminho)
+    return resumo_linhas(carregar_export(caminho), limit=limit, now=now)
+
+
+def resumo_linhas(linhas, limit=10, now=None):
+    """Resumo a partir de linhas já normalizadas (export ou API OAuth)."""
     agregado = agregar_por_consulta(linhas)
     consultas = []
     for _chave_consulta, dados in sorted(
@@ -192,6 +202,51 @@ def resumo(caminho, limit=10, now=None):
     return {
         "schema": SCHEMA,
         "fonte": "google_search_console_export",
+        "linhas": len(linhas),
+        "consultas": consultas,
+        "mede_somente_site_proprio": True,
+        "market_search_volume": None,
+        "publication_authorized": False,
+    }
+
+
+def resumo_periodo(linhas, limit=10, now=None, janela=None):
+    """Observação complementar multi-dia; NUNCA substitui a série estrita de 7.
+
+    Mostra totais por consulta dentro do recorte pedido e diz explicitamente se
+    a demanda de 7 dias foi verificada. Serve para ler 28 dias de um site
+    pequeno sem afrouxar ``serie_demanda``.
+    """
+    agora = instant(now or datetime.now(timezone.utc))
+    agregado = agregar_por_consulta(linhas)
+    consultas = []
+    for _chave_consulta, dados in sorted(
+            agregado.items(), key=lambda par: par[1]["impressoes"],
+            reverse=True)[:max(1, min(int(limit), 100))]:
+        dias = dados["dias"]
+        ultimo = max(dias)
+        inicio = ultimo - timedelta(days=(janela - 1)) if janela else min(dias)
+        recorte = {d: v for d, v in dias.items() if inicio <= d <= ultimo}
+        estrito = serie_demanda(linhas, dados["consulta"], now=agora)
+        impressoes = sum(recorte.values())
+        consultas.append({
+            "consulta": dados["consulta"],
+            "impressoes_no_recorte": impressoes,
+            "cliques_no_recorte": dados["cliques"],
+            "dias_no_recorte": len(recorte),
+            "primeiro_dia": min(recorte).isoformat(),
+            "ultimo_dia": max(recorte).isoformat(),
+            "media_diaria": round(impressoes / len(recorte), 2),
+            "demanda_7d_verificada":
+                estrito.get("avaliacao", {}).get("status") == "SINAL_OBSERVADO",
+        })
+    return {
+        "schema": SCHEMA_OBSERVACAO,
+        "fonte": "google_search_console_export",
+        "contrato": "observacao_complementar",
+        "e_demanda_7d": False,
+        "nao_substitui_serie_estrita": True,
+        "janela_dias": janela,
         "linhas": len(linhas),
         "consultas": consultas,
         "mede_somente_site_proprio": True,

@@ -36,6 +36,9 @@ carrega `publication_authorized: false` e exige revisão humana.
 | `mkt_flow_p0/keyword_research.py` (ampliado) | `expandir_consultas` (sementes de compra, pergunta e comparação), `classificar_intencao`, `package_record`; cache em disco opcional (`CONEXO_KEYWORD_CACHE_DIR`) |
 | `mkt_flow_p0/product_radar.py` | Relatório por produto: consultas, clusters por intenção, catálogo, deduplicação, demanda, score; radar de títulos |
 | `mkt_flow_p0/search_console.py` | Importação CSV/JSON do Search Console; série de 7 dias exata ou recusa com motivo |
+| `mkt_flow_p0/search_console_oauth.py` | Conector OAuth somente leitura da API oficial; token privado fora do repositório |
+| `mkt_flow_p0/pauta_signals.py` | Quatro tipos de sinal separados, com hash, validade e vínculo revisável à pauta |
+| `mkt_flow_p0/market_signals.py` | Autocomplete público (Bing, DuckDuckGo, YouTube) como proxy de mercado, nunca volume |
 | `mkt_flow_p0/demand_history.py` | Histórico privado imutável e comparação de direção entre snapshots |
 | `mkt_flow_p0/trending_br.py` | Termos em alta agora no Brasil via RSS público do Google Trends; relevância por catálogo e tema |
 | `mkt_flow_p0/opportunity_score.py` | Score multi-sinal versionado com cobertura e breakdown |
@@ -73,6 +76,20 @@ python research.py radar --queue --queue-limit 200
 # Search Console
 python research.py search-console export.csv
 python research.py search-console export.csv --query "galaxy s26 fe"
+
+# Search Console via API OAuth (uma autorização no navegador)
+python research.py search-console --autorizar
+python research.py search-console --listar-sites
+python research.py search-console --site "https://conexotech.com.br/" --dias 7
+python research.py search-console --site "https://conexotech.com.br/" \
+    --dias 7 --history-dir output/demand_history
+python research.py search-console --site "https://conexotech.com.br/" \
+    --dias 28 --observacao
+python research.py produto "Samsung Galaxy S26 FE" \
+    --search-console-site "https://conexotech.com.br/"
+
+# Proxy de mercado por autocomplete público (não é volume)
+python research.py mercado "soundbar" --json
 
 # Trends (exige trendspyg) + histórico
 python research.py trends "iphone 17" "galaxy s26" --history-dir output/demand_history
@@ -131,8 +148,11 @@ comparada com a execução anterior na próxima rodada.
 
 ## Limites e pendências do proprietário
 
-- **Search Console**: só importação de arquivo exportado. Conector OAuth real
-  depende de credencial do proprietário.
+- **Search Console**: importação de arquivo exportado continua suportada; o
+  conector OAuth (`search_console_oauth.py`) consulta a API oficial em modo
+  somente leitura. A autorização depende da credencial do proprietário; sem
+  ela o CLI falha fechado, nunca inventa dados. Tutorial:
+  `docs/SEARCH_CONSOLE_OAUTH_20261214.md`.
 - **Trends**: `trendspyg` é opcional; sem ele, o estado é
   `PROVEDOR_NAO_INSTALADO`, nunca demanda zero.
 - **WordPress**: deduplicação aceita um JSON de títulos/URLs publicados. Leitura

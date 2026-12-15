@@ -5,6 +5,8 @@ Uso (sem rede por padrão):
   python research.py produto "Galaxy S26 FE" --queue --search-console export.csv
   python research.py radar --entrada titulos.json
   python research.py search-console export.csv --query "galaxy s26 fe"
+  python research.py search-console --autorizar
+  python research.py search-console --site "https://conexotech.com/" --dias 7
   python research.py tendencias --queue
   python research.py trends "iphone 17" "galaxy s26" --history-dir output/demand_history
   python research.py historico --termo "iphone 17"
@@ -158,6 +160,11 @@ def cmd_produto(args):
     if args.search_console:
         from mkt_flow_p0.search_console import carregar_export
         sc_linhas = carregar_export(args.search_console)
+    if getattr(args, "search_console_site", None):
+        from mkt_flow_p0.search_console_oauth import abrir_cliente, periodo_ultimos_dias
+        cliente = abrir_cliente(credential=args.credential, token_path=args.token)
+        inicio, fim = periodo_ultimos_dias(args.search_console_dias)
+        sc_linhas = sc_linhas + cliente.linhas(args.search_console_site, inicio, fim)
     demandas, trends_status = [], None
     if args.trends:
         from mkt_flow_p0.demand_normalization import normalize_trends
@@ -221,14 +228,79 @@ def cmd_radar(args):
 
 
 def cmd_search_console(args):
-    from mkt_flow_p0.search_console import carregar_export, resumo, serie_demanda
-    if args.query:
+    from mkt_flow_p0.search_console import carregar_export, resumo_linhas, serie_demanda
+    if args.autorizar:
+        from mkt_flow_p0.search_console_oauth import autorizar, carregar_client_secret
+        destino = autorizar(carregar_client_secret(args.credential), token_path=args.token)
+        _emitir({"schema": "conexo-search-console-oauth/1", "status": "AUTORIZADO",
+                 "token_arquivo": str(destino), "escopo": "somente leitura",
+                 "publication_authorized": False}, args)
+        return 0
+    if args.listar_sites:
+        from mkt_flow_p0.search_console_oauth import abrir_cliente
+        cliente = abrir_cliente(credential=args.credential, token_path=args.token)
+        _emitir({"schema": "conexo-search-console-api/1",
+                 "sites": cliente.listar_sites(),
+                 "publication_authorized": False}, args)
+        return 0
+    inicio = fim = None
+    if args.site:
+        from mkt_flow_p0.search_console_oauth import abrir_cliente, periodo_ultimos_dias
+        if args.inicio or args.fim:
+            if not (args.inicio and args.fim):
+                raise ValueError("INFORME_INICIO_E_FIM_JUNTOS")
+            inicio, fim = args.inicio, args.fim
+        else:
+            inicio, fim = periodo_ultimos_dias(args.dias)
+        cliente = abrir_cliente(credential=args.credential, token_path=args.token)
+        linhas = cliente.linhas(args.site, inicio, fim)
+    elif args.arquivo:
         linhas = carregar_export(args.arquivo)
+    else:
+        raise ValueError("INFORME_ARQUIVO_OU_SITE")
+    if args.query:
         resultado = serie_demanda(linhas, args.query, now=_agora())
         dados = {"schema": "conexo-search-console-import/1", "consulta": args.query,
                  "resultado": resultado, "publication_authorized": False}
+    elif args.observacao or (args.site and args.dias != 7):
+        from mkt_flow_p0.search_console import resumo_periodo
+        dados = resumo_periodo(linhas, limit=args.limit, now=_agora(),
+                               janela=(None if args.inicio else args.dias))
     else:
-        dados = resumo(args.arquivo, limit=args.limit, now=_agora())
+        dados = resumo_linhas(linhas, limit=args.limit, now=_agora())
+    if args.site:
+        dados = dict(dados, site=args.site, periodo={"inicio": inicio, "fim": fim},
+                     fonte="google_search_console_api")
+    if args.history_dir:
+        from mkt_flow_p0.demand_history import anterior, comparar, registrar
+        from mkt_flow_p0.search_console import avaliar_consistencia
+        alvos = [c["consulta"] for c in dados.get("consultas", [])]
+        if args.query and args.query not in alvos:
+            alvos.append(args.query)
+        registros = []
+        for consulta in alvos:
+            consistencia = avaliar_consistencia(linhas, consulta, now=_agora())
+            if consistencia.get("pontuacao_consistencia") is None:
+                continue
+            base = anterior(consulta, source="search_console", root=args.history_dir)
+            salvo = registrar("search_console", consulta, consistencia,
+                              root=args.history_dir)
+            direcao = comparar(base, {"source": "search_console",
+                                      "query": consulta, "payload": consistencia})
+            registros.append({"consulta": consulta,
+                              "direcao": direcao.get("status"),
+                              "sha256": salvo.get("sha256")})
+        dados = dict(dados, historico={"dir": str(args.history_dir),
+                                       "registros": registros})
+    _emitir(dados, args)
+    return 0
+
+
+def cmd_mercado(args):
+    from mkt_flow_p0.market_signals import consultar_varios, resumo
+    provedores = tuple(args.provedor) if args.provedor else None
+    dados = resumo(consultar_varios(args.termo, provedores=provedores))
+    dados["termo"] = args.termo
     _emitir(dados, args)
     return 0
 
@@ -320,6 +392,10 @@ def build_parser():
     p.add_argument("--queue-limit", type=int, default=500)
     p.add_argument("--publicados", help="JSON de titulos/URLs ja publicados")
     p.add_argument("--search-console", help="CSV/JSON exportado do Search Console")
+    p.add_argument("--search-console-site", help="consulta a API OAuth (ex.: https://conexotech.com/)")
+    p.add_argument("--search-console-dias", type=int, default=7)
+    p.add_argument("--credential", help="JSON OAuth (client secret) baixado do Google Cloud")
+    p.add_argument("--token", help="arquivo privado do token (fora do repositorio)")
     p.add_argument("--consultas", help="JSON com lista/envelope de keywords (modo offline)")
     p.add_argument("--trends", action="store_true", help="consulta Trends BR 7d (trendspyg)")
     p.add_argument("--history-dir", help="registra consistência no histórico privado")
@@ -338,13 +414,34 @@ def build_parser():
     r.add_argument("--json", action="store_true")
     r.set_defaults(func=cmd_radar)
 
-    s = sub.add_parser("search-console", help="importar exportacao do Search Console")
-    s.add_argument("arquivo")
+    s = sub.add_parser("search-console",
+                       help="importar exportacao ou consultar a API do Search Console")
+    s.add_argument("arquivo", nargs="?")
     s.add_argument("--query")
     s.add_argument("--limit", type=int, default=10)
+    s.add_argument("--site", help="URL exata do site no Search Console")
+    s.add_argument("--dias", type=int, default=7)
+    s.add_argument("--inicio")
+    s.add_argument("--fim")
+    s.add_argument("--autorizar", action="store_true",
+                   help="autoriza uma vez no navegador e salva o token privado")
+    s.add_argument("--listar-sites", action="store_true")
+    s.add_argument("--credential", help="JSON OAuth (client secret) baixado do Google Cloud")
+    s.add_argument("--token", help="arquivo privado do token (fora do repositorio)")
+    s.add_argument("--observacao", action="store_true",
+                   help="resumo multi-dia complementar (nao e a serie estrita de 7)")
+    s.add_argument("--history-dir", help="registra consistencia no historico privado")
     s.add_argument("--output", type=Path)
     s.add_argument("--json", action="store_true")
     s.set_defaults(func=cmd_search_console)
+
+    m = sub.add_parser("mercado", help="sugestoes publicas de busca (proxy, nao volume)")
+    m.add_argument("termo")
+    m.add_argument("--provedor", action="append",
+                   help="bing, duckduckgo ou youtube (pode repetir)")
+    m.add_argument("--output", type=Path)
+    m.add_argument("--json", action="store_true")
+    m.set_defaults(func=cmd_mercado)
 
     t = sub.add_parser("trends", help="consulta Trends BR 7d e compara com historico")
     t.add_argument("termos", nargs="+")

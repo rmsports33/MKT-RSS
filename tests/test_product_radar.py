@@ -29,6 +29,8 @@ class RadarProdutoTests(unittest.TestCase):
         self.assertEqual(rel["cobertura_existente"]["status"], "JA_COBERTO")
         self.assertFalse(rel["publication_authorized"])
         self.assertTrue(rel["human_review_required"])
+        self.assertTrue(rel["prioridade_heuristica"])
+        self.assertFalse(rel["demanda_medida"])
         self.assertIn("comparacao", [c["intencao"] for c in rel["clusters"]])
         self.assertIsNone(rel["consultas"]["search_volume"])
         self.assertEqual(rel["score"]["sinais"]["demanda"], None)
@@ -50,6 +52,9 @@ class RadarProdutoTests(unittest.TestCase):
         self.assertEqual(dados["ambiguos"], 1)
         self.assertFalse(dados["publication_authorized"])
         self.assertNotIn("exemplos", dados["produtos"][0])
+        self.assertTrue(dados["prioridade_heuristica"])
+        self.assertFalse(dados["demanda_medida"])
+        self.assertEqual(dados["rotulo_prioridade"], "HEURISTICA_NAO_E_DEMANDA_MEDIDA")
 
     def test_radar_da_fila_classifica_estado_e_nota(self):
         dados = radar_de_titulos([

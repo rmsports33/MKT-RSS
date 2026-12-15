@@ -3,7 +3,9 @@
 .env
 .env.local
 token.json
+client_secret*.json
 credentials.json
+.conexo/
 *.db
 *.db-journal
 *.db-wal

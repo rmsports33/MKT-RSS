@@ -1,5 +1,13 @@
 """Opt-in research adapters. Missing provider is visible, never invented demand."""
+import hashlib
+import json
 from datetime import datetime, timezone
+
+
+def _raw_sha256(raw):
+    texto = json.dumps(raw, ensure_ascii=False, sort_keys=True,
+                       separators=(",", ":"), default=str)
+    return hashlib.sha256(texto.encode()).hexdigest()
 
 
 def autocomplete(term, *, limit=8):
@@ -31,7 +39,8 @@ def trends(terms, *, provider=None):
             options["include_related"] = False
         raw = provider(terms if len(terms) > 1 else terms[0], **options)
         return {"source": "trends", "status": "SNAPSHOT_NAO_VALIDADO", "geo": "BR",
-                "observed_at": observed, "terms": terms, "raw": raw, "search_volume": None}
+                "observed_at": observed, "terms": terms, "raw": raw,
+                "raw_sha256": _raw_sha256(raw), "search_volume": None}
     except Exception as exc:
         # Do not leak a provider's response/cookies/credentials in logs.
         return {"source": "trends", "status": "INDISPONIVEL", "geo": "BR",
