@@ -24,6 +24,62 @@ def canonical(value):
     return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
 
+def _comparativo_meta(wordpress):
+    """Metas do CPT comparativo, validados; espelha ``create_comparativo``.
+
+    Limites do servidor: 3 produtos e 6 critérios. Aqui o excesso é ERRO (o
+    servidor truncaria em silêncio e perderia evidência). A taxonomia
+    ``tipo_produto`` não é meta e continua fora do claim.
+    """
+    dados = wordpress.get("comparativo")
+    if not isinstance(dados, dict):
+        raise ValueError("dados do comparativo ausentes")
+    produtos = dados.get("produtos")
+    notas = dados.get("notas")
+    if not isinstance(produtos, list) or not 2 <= len(produtos) <= 3:
+        raise ValueError("comparativo exige 2 ou 3 produtos")
+    if not isinstance(notas, list) or len(notas) != len(produtos):
+        raise ValueError("produtos e notas desalinhados")
+    buys = dados.get("buys") or []
+    if not isinstance(buys, list) or len(buys) != len(produtos):
+        raise ValueError("produtos e links de compra desalinhados")
+    meta = {}
+    for indice, (nome, nota, compra) in enumerate(zip(produtos, notas, buys), 1):
+        if not isinstance(nome, str) or not nome.strip():
+            raise ValueError(f"produto #{indice} sem nome")
+        if isinstance(nota, bool) or not isinstance(nota, (int, float)) or not 0 <= float(nota) <= 10:
+            raise ValueError(f"produto #{indice} com nota invalida")
+        if not isinstance(compra, str) or not compra.strip().startswith("https://"):
+            raise ValueError(f"produto #{indice} com link de compra invalido")
+        meta[f"_conexo_prod_{indice}"] = nome.strip()
+        meta[f"_conexo_nota_{indice}"] = str(nota)
+        meta[f"_conexo_buy_{indice}"] = compra.strip()
+    crits = dados.get("crits") or []
+    if not isinstance(crits, list) or not 1 <= len(crits) <= 6:
+        raise ValueError("comparativo exige 1 a 6 criterios")
+    for linha, crit in enumerate(crits, 1):
+        if not isinstance(crit, dict) or not isinstance(crit.get("label"), str) or not crit["label"].strip():
+            raise ValueError(f"criterio #{linha} sem label")
+        vals = crit.get("vals")
+        if not isinstance(vals, list) or len(vals) != len(produtos):
+            raise ValueError(f"criterio #{linha} desalinhado com os produtos")
+        win = crit.get("win", -1)
+        if type(win) is not int or not -1 <= win <= len(produtos) - 1:
+            raise ValueError(f"criterio #{linha} com vencedor invalido")
+        meta[f"_conexo_crit_{linha}_label"] = crit["label"].strip()
+        for coluna, valor in enumerate(vals, 1):
+            # Projeção normalizada: o snapshot do site só guarda metas não
+            # vazias; valor vazio não entra no claim.
+            if str(valor) != "":
+                meta[f"_conexo_crit_{linha}_v{coluna}"] = str(valor)
+        meta[f"_conexo_crit_{linha}_win"] = str(win)
+    veredito = dados.get("veredito")
+    if not isinstance(veredito, str) or not veredito.strip():
+        raise ValueError("comparativo sem veredito")
+    meta["_conexo_comp_veredito"] = veredito.strip()
+    return meta
+
+
 def snapshot_hash(snapshot):
     return hashlib.sha256(canonical(snapshot).encode()).hexdigest()
 
@@ -62,7 +118,10 @@ def prepare_write(package, root, *, intent, actor_id, key, snapshot=None,
         raise ValueError("criação não aceita snapshot de outro post")
     if post_id and not isinstance(snapshot, dict):
         raise ValueError("atualização exige snapshot autenticado recente")
-    post = {"ID": post_id, "post_type": "post", "post_status": "draft"}
+    post_type = wp.get("post_type", "post")
+    if post_type not in {"post", "comparativo"}:
+        raise ValueError("post_type invalido")
+    post = {"ID": post_id, "post_type": post_type, "post_status": "draft"}
     for source, field in (("title", "post_title"), ("content", "post_content"),
                           ("excerpt", "post_excerpt"), ("slug", "post_name")):
         value = p.get(source)
@@ -73,12 +132,19 @@ def prepare_write(package, root, *, intent, actor_id, key, snapshot=None,
         if type(wp.get(field)) is not int or wp[field] <= 0:
             raise ValueError("metadado WordPress inválido: " + field)
     cats = wp.get("categories")
-    if not isinstance(cats, list) or not cats or any(type(c) is not int or c <= 0 for c in cats) or len(set(cats)) != len(cats):
+    if post_type == "comparativo":
+        cats = cats if cats is not None else []
+        if not isinstance(cats, list) or any(type(c) is not int or c <= 0 for c in cats) or len(set(cats)) != len(cats):
+            raise ValueError("categorias inválidas")
+    elif not isinstance(cats, list) or not cats or any(type(c) is not int or c <= 0 for c in cats) or len(set(cats)) != len(cats):
         raise ValueError("categorias inválidas")
+    meta_input = {"_thumbnail_id": wp["featured_media"]}
+    if post_type == "comparativo":
+        meta_input.update(_comparativo_meta(wp))
     post.update(post_author=wp["author_id"], post_category=cats,
-                meta_input={"_thumbnail_id": wp["featured_media"]})
+                meta_input=meta_input)
     if snapshot is not None:
-        if snapshot.get("ID") != post_id or snapshot.get("post_type") != "post":
+        if snapshot.get("ID") != post_id or snapshot.get("post_type") != post_type:
             raise ValueError("snapshot de outro artigo")
         # O servidor confere esta mesma projeção imediatamente antes de gravar.
         if set(snapshot) != set(post) | {"post_date_gmt"} or not isinstance(snapshot.get("post_date_gmt"), str):
