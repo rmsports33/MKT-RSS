@@ -257,7 +257,8 @@ def montar_pacote_canonico(handoff: dict, *, core_root,
                             article_id: str | None = None,
                             stage: str | None = None,
                             excerpt: str | None = None,
-                            title: str | None = None) -> dict:
+                            title: str | None = None,
+                            maintenance: dict | None = None) -> dict:
     """Monta o pacote workflow/2 com os registros honestos do motor MKT-RSS.
 
     Campos deriváveis do handoff/pipeline são preenchidos aqui. Insumos que
@@ -394,6 +395,7 @@ def montar_pacote_canonico(handoff: dict, *, core_root,
         "author": "bot-editor",
         "genre": genre,
         "durability": durability,
+        "maintenance": maintenance or {},
         "audience": audience or "leitores de tecnologia do ConexoTech",
         "question": question or (meta.get("seo", {}) or {}).get("title", "") or meta.get("title", ""),
         "contribution": contribution or "contexto verificado e utilidade além da síntese das fontes.",
@@ -431,9 +433,20 @@ def montar_pacote_canonico(handoff: dict, *, core_root,
 
 
 def diagnosticar_pacote(package: dict, core_root) -> dict:
-    """Valida com o validador do núcleo e retorna erros/blockers sanitizados."""
+    """Valida com o validador do núcleo e retorna erros/blockers sanitizados.
+
+    `load_core` valida os hashes do lock contra a cópia vendorizada na raiz
+    deste repositório; quando `core_root` não é essa raiz (ex.: conexo-os
+    externo), usa a vendorizada para o diagnóstico.
+    """
     from mkt_flow_p0.editorial_transport import load_core
-    core = load_core(core_root)
+    raiz_vendorizada = Path(__file__).resolve().parents[1]
+    # O diagnostico usa SEMPRE a copia vendorizada (mesma que o transporte
+    # valida); o core_root externo segue servindo ao builder (diretrizes).
+    try:
+        core = load_core(raiz_vendorizada)
+    except ValueError:
+        core = load_core(core_root)
     v = core.validator()
     errors, blockers = v.evaluate(package, Path(core_root), for_staging=True)
     human_pending = getattr(v, "HUMAN_PENDING", "aceite humano da versão pendente")
