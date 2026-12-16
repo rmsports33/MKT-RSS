@@ -1,0 +1,47 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // Guarda conservadora para um futuro MCP do WordPress neste projeto.
+  //
+  // Por que policies e nao permissions: policies (`tool.use`) sao hard-deny
+  // aplicadas DEPOIS de todas as regras de permissao, aprovacoes salvas e do
+  // "* allow" global; nao dependem da ordem de mesclagem de arrays.
+  //
+  // Escopo: bloqueia ferramentas de ESCRITA de servidores MCP cujo nome
+  // contenha "wordpress" (qualquer caixa, ex.: wordpress, WordPress,
+  // mcp-wordpress) ou que sejam "wp"/"WP". O nome da acao e `<servidor>_<tool>`
+  // com caracteres fora de [A-Za-z0-9_-] trocados por "_" (ex.:
+  // `wordpress_create_post`, `mcp_wordpress_update_post`, `wp_upload_media`).
+  // Leituras (get/list/search) continuam permitidas.
+  //
+  // Nao cobre escrita via shell (curl/wp-cli): isso continua sob o Gate
+  // (editorial_publish_gate.py) e sob a auditoria do plugin conexo-audit.
+  "policies": [
+    // --- servidores "wordpress"/"mcp-wordpress" (case-insensitive) ---
+    { "action": "tool.use", "resource": "*ordpress*create*:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "*ordpress*update*:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "*ordpress*edit*:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "*ordpress*publish*:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "*ordpress*delete*:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "*ordpress*remove*:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "*ordpress*upload*:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "*ordpress*save*:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "*ordpress*insert*:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "*ordpress*modify*:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "*ordpress*apply*:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "*ordpress*set_*:*", "effect": "deny" },
+
+    // --- servidores "wp"/"WP" ---
+    { "action": "tool.use", "resource": "?p_*create*:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "?p_*update*:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "?p_*edit*:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "?p_*publish*:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "?p_*delete*:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "?p_*remove*:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "?p_*upload*:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "?p_*save*:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "?p_*insert*:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "?p_*modify*:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "?p_*apply*:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "?p_*set_*:*", "effect": "deny" }
+  ]
+}
