@@ -6,7 +6,7 @@
     "commit": "b485d910c80501d64c5f15ab45366a61832fae17"
   },
   "files": {
-    "scripts/editorial_write.py": "3c4b1e8353d5b14b90cc9d336cd80971f70ba30123231dda02db597a49dc6a43",
+    "scripts/editorial_write.py": "78fe2087647e916786ddb1a85b10a6fe458c941f8e4832f2f8309cd4cc324eb6",
     "scripts/validate_editorial_package.py": "bf6755e69b6ad3134f536b7b5bee9f39640ec6f72e7725aa937b94fb42722b59",
     "docs/EDITORIAL_DNA_V1.md": "cfb2408dc4ccc9d6d3a43209af84a96fbd91b834d03e66a2be92cb1765d7bad9",
     "docs/EDITORIAL_WORKFLOW.md": "bf7382bd043a461305de73a9688416aa988d90f5a6a4080f101a8496088ad279"

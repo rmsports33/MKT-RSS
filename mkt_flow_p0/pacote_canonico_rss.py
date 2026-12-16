@@ -111,7 +111,12 @@ def converter_revisao_substantiva(review_cru, conteudo_publicavel, formato, rela
     visivel = _texto_visivel(conteudo_publicavel)
     frases = _frases(visivel)
     checks = {}
-    for nome_check, nome_criterio in _MAPA_CHECKS.items():
+    mapa = dict(_MAPA_CHECKS)
+    if formato in {"comparativo", "review"}:
+        # O núcleo exige decisão explícita de "comparison" nesses gêneros;
+        # sem o critério correspondente a decisão nasce PENDING (fail-closed).
+        mapa["comparison"] = "comparison"
+    for nome_check, nome_criterio in mapa.items():
         crit = criteria.get(nome_criterio) if isinstance(criteria.get(nome_criterio), dict) else {}
         nota = crit.get("score")
         checks[nome_check] = {
