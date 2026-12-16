@@ -111,3 +111,14 @@ adulteração/linha inválida e `2` quando não há auditoria no diretório.
 Apague o diretório `.opencode/plugins/conexo-audit/` (ou defina
 `CONEXO_AUDIT_DISABLED=1`). Os logs ficam em `output/audit/` até serem removidos
 pelo proprietário.
+
+## Validação ao vivo (16/12/2026)
+
+O plugin foi descoberto e carregado pelo servidor OpenCode no projeto (log
+`~/.local/share/opencode/log/opencode.log`, `msg="loading plugin"
+id="...\\.opencode\\plugins\\conexo-audit"`). Os hooks registraram sessões reais
+em `output/audit/`: primeira verificação com 10 arquivos, 478 registros e
+cadeia íntegra (`python scripts/verificar_auditoria_sessao.py` → `auditoria: OK`).
+Falso positivo conhecido: arquivos que contêm o placeholder literal
+`cxeg-package:v1:{...}` (ex.: código/testes deste próprio plugin) aparecem como
+`manifesto_invalido` na contagem de marcadores; não é adulteração.
