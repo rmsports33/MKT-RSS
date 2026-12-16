@@ -51,12 +51,17 @@ def _seo_key_mode():
 
 
 def load_core(root=None):
-    """Carrega o núcleo confiável; raiz padrão é este repositório (vendorizado)."""
+    """Carrega o núcleo confiável; raiz padrão é este repositório (vendorizado).
+
+    Uma raiz externa (ex.: conexo-os) é aceita somente quando **todos** os
+    hashes conferem com o lock — cópia idêntica do núcleo vendorizado.
+    """
     root = Path(root).resolve() if root is not None else Path(__file__).resolve().parents[1]
     lock = json.loads(Path(__file__).with_name("editorial_core.lock.json").read_text())
     for name, wanted in lock["files"].items():
         path = (root / name).resolve()
-        if not path.is_relative_to(root) or hashlib.sha256(path.read_bytes()).hexdigest() != wanted:
+        if not path.is_relative_to(root) or not path.is_file() \
+                or hashlib.sha256(path.read_bytes()).hexdigest() != wanted:
             raise ValueError("núcleo ausente/alterado: " + name)
     spec = importlib.util.spec_from_file_location("_conexo_trusted_write", root / "scripts/editorial_write.py")
     module = importlib.util.module_from_spec(spec)
