@@ -108,6 +108,7 @@ class WriteTests(unittest.TestCase):
                 "buys": ["https://loja.example/a", "https://loja.example/b"],
                 "crits": [{"label": "Preço", "vals": ["R$ 1.500,00", "R$ 1.200,00"], "win": 1}],
                 "veredito": "Fone A vence em bateria; Fone B em preço.",
+                "cat_slug": "celular",
             })
         p["article_id"] = "staging:comparativo-sintetico"
         self.f.approve()
@@ -126,6 +127,7 @@ class WriteTests(unittest.TestCase):
         self.assertEqual(post["meta_input"]["_conexo_crit_1_win"], "1")
         self.assertEqual(post["meta_input"]["_conexo_comp_veredito"],
                          "Fone A vence em bateria; Fone B em preço.")
+        self.assertEqual(post["post_terms"], {"tipo_produto": ["celular"]})
 
     def test_comparative_rejects_more_than_three_products(self):
         p = self.f.p["payload"]

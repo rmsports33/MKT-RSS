@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import importlib.util
 import json
+import re
 import secrets
 import time
 from pathlib import Path
@@ -22,6 +23,21 @@ def validator():
 
 def canonical(value):
     return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+
+
+def _comparativo_terms(wordpress):
+    """Taxonomia ``tipo_produto`` do comparativo: {"tipo_produto": [slug]}.
+
+    Sempre presente (lista vazia quando não declarada) para a projeção do
+    snapshot bater dos dois lados. Slugs fora do formato são erro.
+    """
+    dados = wordpress.get("comparativo") if isinstance(wordpress.get("comparativo"), dict) else {}
+    slug = dados.get("cat_slug")
+    if slug in (None, ""):
+        return {"tipo_produto": []}
+    if not isinstance(slug, str) or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug):
+        raise ValueError("cat_slug invalido")
+    return {"tipo_produto": [slug]}
 
 
 def _comparativo_meta(wordpress):
@@ -49,11 +65,13 @@ def _comparativo_meta(wordpress):
             raise ValueError(f"produto #{indice} sem nome")
         if isinstance(nota, bool) or not isinstance(nota, (int, float)) or not 0 <= float(nota) <= 10:
             raise ValueError(f"produto #{indice} com nota invalida")
-        if not isinstance(compra, str) or not compra.strip().startswith("https://"):
+        compra_texto = str(compra or "").strip()
+        if compra_texto and not compra_texto.startswith("https://"):
             raise ValueError(f"produto #{indice} com link de compra invalido")
         meta[f"_conexo_prod_{indice}"] = nome.strip()
         meta[f"_conexo_nota_{indice}"] = str(nota)
-        meta[f"_conexo_buy_{indice}"] = compra.strip()
+        if compra_texto:
+            meta[f"_conexo_buy_{indice}"] = compra_texto
     crits = dados.get("crits") or []
     if not isinstance(crits, list) or not 1 <= len(crits) <= 6:
         raise ValueError("comparativo exige 1 a 6 criterios")
@@ -143,6 +161,8 @@ def prepare_write(package, root, *, intent, actor_id, key, snapshot=None,
         meta_input.update(_comparativo_meta(wp))
     post.update(post_author=wp["author_id"], post_category=cats,
                 meta_input=meta_input)
+    if post_type == "comparativo":
+        post["post_terms"] = _comparativo_terms(wp)
     if snapshot is not None:
         if snapshot.get("ID") != post_id or snapshot.get("post_type") != post_type:
             raise ValueError("snapshot de outro artigo")

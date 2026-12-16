@@ -11,8 +11,8 @@ from mkt_flow_p0.pacote_canonico_rss import (
     montar_pacote_canonico, diagnosticar_pacote, DIRETRIZES)
 
 
-CORE_ROOT = Path(__file__).resolve().parents[2] / "conexo-os"
-CORE_OK = CORE_ROOT.is_dir() and (CORE_ROOT / "AGENTS.md").is_file()
+CORE_ROOT = ROOT  # núcleo confiável vendorizado neste repositório
+CORE_OK = (CORE_ROOT / "scripts" / "editorial_write.py").is_file()
 
 HANDOFF = {
     "markdown": "Artigo de teste com conteudo suficiente para o pacote canonico.\n\nSegundo paragrafo com contexto.",
