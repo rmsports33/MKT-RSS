@@ -30,6 +30,40 @@ Regra central: **nenhum sinal aprova pauta ou publicação sozinho**.
   tráfego atual ainda não há sinal forte o bastante para indicar pauta. Isso é
   resultado, não falha; as próximas coletas dirão se algum termo se sustenta.
 
+## Segunda execução (16/12/2026)
+
+- Coleta de 7 dias (08–14/12) com histórico: `soundbar com hdmi arc` agora
+  **`SUBINDO`** (comparado à semana anterior) e `comparar celulares` entrou como
+  `SEM_BASE`, cada uma com hash próprio.
+- Novamente **0 pares** entre 72 consultas do site e 51 pautas da fila: o
+  vínculo continua não sendo forçado.
+- Suíte focada: **85 testes passando** (inclui o ranking `top_produtos`).
+
+### Linha de base para as métricas (janela 17/11–14/12)
+
+| Medida | Valor |
+|---|---|
+| Linhas do Search Console | 111 |
+| Consultas distintas | 72 |
+| Consultas com ≥3 dias de dados | 9 |
+| Consultas com série de 7 dias verificada | 0 |
+| Consultas com pontuação de consistência | 4 |
+| Pautas com sinal válido vinculado | 0 |
+
+A meta não é “ter muitos números” e sim mover essas medidas com o tempo;
+se não mudarem, o sinal deve ser desligado.
+
+## Reconciliação com o ranking Top 10 (outra sessão)
+
+`mkt_flow_p0/top_produtos.py` (commits `b86ac32`/`5004079`) é **complementar**,
+não duplicado: ele ranqueia produtos por segmento usando catálogo, Search
+Console e Trends, e explicitamente **não** usa autocomplete na pontuação.
+Divisão atual:
+
+- `top_produtos` decide **qual produto** olhar primeiro;
+- `pauta_signals` guarda **a proveniência** do sinal e vincula à pauta;
+- `market_signals` dá **proxy de mercado** por autocomplete, nunca volume.
+
 ## Os quatro sinais nunca se misturam
 
 | Tipo | O que significa | Como pode influenciar |
