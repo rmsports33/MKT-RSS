@@ -114,3 +114,13 @@ automática.
   `verified_by` com identidade e papel humano; famílias de licença CC
   e domínio público no registry; Amazon registrado como não adotado;
   capa/licença bloqueadores de publicação.
+- 21/12/2026 (calibragem, decisão do proprietário) — excesso de rigor
+  removido: foto oficial de divulgação do fabricante com crédito
+  padrão entra sem verificador declarado e sem vínculo de SKU, como
+  nos concorrentes; o registro interno (domínio oficial, autor,
+  crédito, data) continua obrigatório e é a prova. Licença de banco
+  fora do registry vira aviso para registro, não bloqueio. Loja pode
+  ser nomeada nas referências como fonte consultada. Continuam
+  proibidos: imagem de marketplace/vendedor/concorrente, pessoa
+  reconhecível sem autorização, marca d'água de banco pago e
+  sugestão de teste em mãos não realizado.
