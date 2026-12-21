@@ -1,0 +1,197 @@
+{
+  "schema": "conexo-intake/1",
+  "idempotency_key": "galaxy-tab-s10-fe-review-2026-12-21-v1",
+  "origin_kind": "PRODUCT_DATA",
+  "genre": "review",
+  "submitted_by": {
+    "agent": "opencode",
+    "model": "deepseek-v4.1-flash-free",
+    "submitted_at": "2026-12-21T12:25:00-03:00"
+  },
+  "topic": "Galaxy Tab S10 FE (Wi-Fi, 128 GB, SM-X520NZADZTO): review documental com ficha oficial, medições de terceiros e preço datado",
+  "brief": {
+    "angle": "Review documental do Galaxy Tab S10 FE (Wi-Fi, 8 GB/128 GB): cruzar a ficha oficial brasileira (tela TFT 90 Hz de até 800 nits no Modo Alto Brilho, Exynos 1580, IP68, S Pen e capa inclusas, 8.000 mAh e atualizações de segurança até 2032) com medições de terceiros do canal EscolhaSegura e com o preço oficial datado, separando o que é spec do fabricante, o que foi medido por terceiro e o que é avaliação editorial — sem transformar benchmark sintético em desempenho real.",
+    "audience": "Consumidor brasileiro que pesquisa tablet intermediário para estudos, produtividade e lazer e quer saber onde o Galaxy Tab S10 FE entrega e onde economiza.",
+    "structure": [
+      "Abertura: o que o Galaxy Tab S10 FE Wi-Fi de 128 GB entrega segundo a ficha oficial brasileira e o preço de R$ 4.415,08 em 21/12/2026",
+      "Ficha técnica comentada: tela TFT 10,9 polegadas 2304 x 1440 a 90 Hz, brilho de até 800 nits no Modo Alto Brilho, Exynos 1580, 8 GB de RAM e 128 GB",
+      "Construção, IP68, S Pen e capa inclusas, bateria de 8.000 mAh e atualizações de segurança até abril de 2032",
+      "O que o vídeo-review candidato do EscolhaSegura mediu: AnTuTu 820.000, 3DMark Wildlife 4.801, autonomia por hora e recarga de 15 W em cerca de 3 h",
+      "O que é spec oficial, o que é medição de terceiro e o que ainda depende de aprovação humana (vídeo pending_approval e 45 W fora da tabela)",
+      "Preço datado na Samsung Brasil, condições de pagamento e para quem o tablet faz sentido",
+      "Limites do review documental, perguntas frequentes e fontes consultadas"
+    ],
+    "keywords": [
+      "Galaxy Tab S10 FE",
+      "tablet Samsung",
+      "SM-X520NZADZTO",
+      "Galaxy Tab S10 FE Wi-Fi 128 GB",
+      "Exynos 1580",
+      "S Pen",
+      "tablet com IA",
+      "review Galaxy Tab S10 FE"
+    ],
+    "honest_limits": [
+      "A ConexoTech não testou o aparelho em mãos; as medições citadas são do canal EscolhaSegura e os benchmarks são testes sintéticos, não uso real.",
+      "O vídeo-review candidato está pending_approval: nenhum humano aprovou o vídeo nem a correspondência com o SKU SM-X520NZADZTO; a unidade do vídeo é azul e Wi-Fi, enquanto a página oficial consultada é a versão Cinza.",
+      "A potência de carregamento de 45 W aparece no vídeo e apenas em alt text de imagem comparativa da página oficial, não na tabela de especificações; não é tratada como spec consolidada.",
+      "O brilho de 800 nits vale no Modo Alto Brilho; a nota oficial indica brilho máximo de 600 nits. A recarga de 15 W em cerca de 3 h é medição do canal, não especificação do fabricante.",
+      "O preço de R$ 4.415,08 (preço de tabela R$ 4.799,00; até 18x de R$ 266,61 no cartão) foi lido no HTML oficial em 21/12/2026; a condição de pagamento do desconto de 8% não está explícita e precisa ser revalidada antes do Gate.",
+      "Nenhuma foto de banco de imagens, fabricante ou marketplace foi incluída como verified; a capa e o diagrama propostos são arte própria a produzir e revisar."
+    ]
+  },
+  "claims": [
+    {
+      "id": "c1",
+      "text": "A página oficial da Samsung Brasil do Galaxy Tab S10 FE Wi-Fi 128 GB (SM-X520NZADZTO, cor Cinza) informa tela TFT de 10,9 polegadas (277,0 mm) com resolução 2304 x 1440 (WUXGA+), taxa de atualização de 90 Hz e brilho de até 800 nits no Modo Alto Brilho, com brilho máximo de 600 nits segundo a nota de rodapé.",
+      "source_ids": ["s1"],
+      "evidence_type": "official_spec",
+      "caveat": "A nota de rodapé fala em brilho máximo de 600 nits e externo de 800 nits no Modo Alto Brilho; 800 nits não é o brilho típico em uso normal."
+    },
+    {
+      "id": "c2",
+      "text": "A ficha oficial lista processador Exynos 1580 octa-core (2,9 GHz, 2,6 GHz e 1,9 GHz), 8 GB de RAM, 128 GB de armazenamento (106,2 GB disponíveis), expansão por microSD de até 2 TB, Wi-Fi 802.11a/b/g/n/ac/ax 2,4 GHz + 5 GHz, Bluetooth 5.3 e ausência de NFC.",
+      "source_ids": ["s1"],
+      "evidence_type": "official_spec",
+      "caveat": null
+    },
+    {
+      "id": "c3",
+      "text": "O Galaxy Tab S10 FE Wi-Fi tem câmera traseira de 13 MP com foco automático, câmera frontal de 12 MP e gravação de vídeo UHD 4K a 30 fps; mede 165,8 x 254,3 x 6,0 mm, pesa 497 g, tem bateria de 8.000 mAh (típica), até 20 horas de reprodução de vídeos sem fio e classificação IP68 conforme a norma IEC 60529 (submersão em até 1,5 m de água doce por até 30 minutos).",
+      "source_ids": ["s1"],
+      "evidence_type": "official_spec",
+      "caveat": "A própria Samsung ressalva que a resistência à água e poeira não é permanente e pode diminuir com o tempo."
+    },
+    {
+      "id": "c4",
+      "text": "A página oficial destaca que a capa protetora e a S Pen estão inclusas e que o período de atualizações de segurança do aparelho é válido até 30 de abril de 2032.",
+      "source_ids": ["s1"],
+      "evidence_type": "official_spec",
+      "caveat": "A página não detalha na tabela de especificações a versão do Android nem a potência máxima de carregamento."
+    },
+    {
+      "id": "c5",
+      "text": "A potência de carregamento de 45 W não aparece na tabela de especificações da página oficial do SM-X520NZADZTO; o termo surge apenas em texto alternativo de imagem comparativa ('Bateria: Tab S10 FE 8.000 mAh/45 W'), portanto não deve ser tratado como especificação consolidada sem confirmação.",
+      "source_ids": ["s1"],
+      "evidence_type": "editorial_synthesis",
+      "caveat": "O alt text é de imagem comparativa entre modelos; a tabela oficial não lista potência de carregamento."
+    },
+    {
+      "id": "c6",
+      "text": "No vídeo do canal EscolhaSegura, o apresentador afirma que a unidade testada é 'apenas Wi-Fi' (00:03:04-00:03:06) e tem 8 GB de RAM (00:05:21-00:05:26); o modelo também chegou ao mercado com a opção 5G, cerca de R$ 400 mais cara à época do vídeo (00:03:06-00:03:12).",
+      "source_ids": ["s2"],
+      "evidence_type": "independent_review",
+      "caveat": "A unidade exibida no vídeo é azul e o código SM-X520NZADZTO não aparece em tela; a correspondência com o SKU Wi-Fi de 8 GB/128 GB depende de aprovação humana."
+    },
+    {
+      "id": "c7",
+      "text": "O canal EscolhaSegura registrou 820.000 pontos no AnTuTu (00:04:47-00:04:49) e 4.801 pontos no 3DMark Wildlife (00:04:52-00:04:56) nos seus testes com a unidade Wi-Fi, cerca de 73% acima do Exynos 1380 do S9 FE (00:04:56-00:04:59).",
+      "source_ids": ["s2"],
+      "evidence_type": "lab_test",
+      "caveat": "Medição única de canal de terceiros, sem metodologia detalhada de versão dos apps ou temperatura; o próprio canal ressalva que são testes sintéticos e que na vida real pode mudar (00:04:59-00:05:01)."
+    },
+    {
+      "id": "c8",
+      "text": "O canal EscolhaSegura menciona que a tela atinge até 800 nits (00:04:00-00:04:06), mas diz que isso não faz milagre sob luz do sol direta (00:04:06-00:04:08), e afirma que o painel tem os mesmos 90 Hz do S9 FE (00:03:50-00:03:54).",
+      "source_ids": ["s2"],
+      "evidence_type": "independent_review",
+      "caveat": "O trecho não mostra medição de brilho com instrumento; o valor de 800 nits coincide com a especificação oficial em Modo Alto Brilho."
+    },
+    {
+      "id": "c9",
+      "text": "Nos testes de autonomia do canal EscolhaSegura, o Tab S10 FE consumiu em média mais de 20% de bateria por hora apenas gravando vídeo em 4K a 30 fps (00:09:27-00:09:34), quase 16% por hora no YouTube (00:09:34-00:09:38) e 6% por hora navegando em abas do Chrome (00:09:38-00:09:40).",
+      "source_ids": ["s2"],
+      "evidence_type": "lab_test",
+      "caveat": "Medições do canal em condições próprias não detalhadas (brilho, rede e volume); não é teste padronizado de laboratório."
+    },
+    {
+      "id": "c10",
+      "text": "O canal EscolhaSegura relatou cerca de 3 horas para carregar de 0 a 100% com o carregador de 15 W (00:10:35-00:10:42) e afirmou que o aparelho aceita até 45 W, recomendando um carregador mais potente (00:10:42-00:10:50).",
+      "source_ids": ["s2"],
+      "evidence_type": "lab_test",
+      "caveat": "O teste de recarga não informa temperatura inicial nem método; a potência de 45 W é afirmação do canal e não consta da tabela de especificações oficial."
+    },
+    {
+      "id": "c11",
+      "text": "Em 21/12/2026, a página oficial da Samsung Brasil do SM-X520NZADZTO exibia R$ 4.415,08 no bloco de preço (globalShopInfo e JSON-LD), abaixo do preço de tabela de R$ 4.799,00, com desconto anunciado de R$ 383,92 (8%) e parcelamento em até 18x de R$ 266,61 no cartão de crédito (total de R$ 4.798,98 pela soma das parcelas).",
+      "source_ids": ["s1"],
+      "evidence_type": "editorial_synthesis",
+      "caveat": "O HTML não explicita qual condição de pagamento gera o valor de R$ 4.415,08 (Pix, boleto ou cartão à vista); confirmar na finalização e revalidar preço e parcelas antes do Gate."
+    },
+    {
+      "id": "c12",
+      "text": "Síntese editorial: o Galaxy Tab S10 FE Wi-Fi de 128 GB reúne tela TFT de 10,9 polegadas e 90 Hz, 8 GB de RAM, IP68, S Pen e capa inclusas, bateria de 8.000 mAh e atualizações de segurança até abril de 2032; nos testes de terceiros, o desempenho sintético supera o S9 FE, mas a recarga com 15 W é lenta e o brilho de 800 nits só vale no Modo Alto Brilho, então o review deve condicionar o veredito ao preço datado de R$ 4.415,08 e à aprovação humana do vídeo.",
+      "source_ids": ["s1", "s2"],
+      "evidence_type": "editorial_synthesis",
+      "caveat": "Síntese editorial baseada em ficha oficial e vídeo pendente de aprovação; a ConexoTech não testou o aparelho em mãos e o review não pode ser tratado como aprovado."
+    }
+  ],
+  "sources": [
+    {
+      "id": "s1",
+      "url": "https://www.samsung.com/br/tablets/galaxy-tab-s/galaxy-tab-s10-fe-gray-128gb-sm-x520nzadzto/",
+      "publisher": "Samsung Brasil",
+      "title": "Galaxy Tab S10 FE (WiFi) 128 GB | Samsung Brasil (SM-X520NZADZTO)",
+      "accessed_at": "2026-12-21"
+    },
+    {
+      "id": "s2",
+      "url": "https://www.youtube.com/watch?v=StMwyxvuaA4",
+      "publisher": "EscolhaSegura (YouTube)",
+      "title": "GALAXY TAB S10 FE - 30 DIAS DEPOIS!✨ // o MAIS PROCURADO da SAMSUNG vale a PENA!? 🔥 OPINIÃO SINCERA!",
+      "accessed_at": "2026-12-21"
+    }
+  ],
+  "media": [
+    {
+      "slot": "capa",
+      "kind": "own_art",
+      "rights_status": "own_work",
+      "author": "ConexoTech",
+      "license": "arte própria",
+      "credit_line": "Arte: ConexoTech",
+      "alt_text": "Arte de capa do Galaxy Tab S10 FE com destaque para tela de 10,9 polegadas a 90 Hz, S Pen, IP68 e o preço datado",
+      "source_url": null
+    },
+    {
+      "slot": "diagrama_ficha_e_medicoes",
+      "kind": "own_diagram",
+      "rights_status": "own_work",
+      "author": "ConexoTech",
+      "license": "arte própria",
+      "credit_line": "Arte: ConexoTech",
+      "alt_text": "Diagrama próprio separando a ficha oficial da Samsung, as medições do canal EscolhaSegura (AnTuTu, 3DMark Wildlife, autonomia e recarga) e a síntese editorial",
+      "source_url": null
+    }
+  ],
+  "price_evidence": {
+    "status": "dated",
+    "amount_brl": 4415.08,
+    "store": "Samsung Brasil (loja oficial online)",
+    "url": "https://www.samsung.com/br/tablets/galaxy-tab-s/galaxy-tab-s10-fe-gray-128gb-sm-x520nzadzto/",
+    "checked_at": "2026-12-21"
+  },
+  "video_review": {
+    "status": "pending_approval",
+    "url": "https://www.youtube.com/watch?v=StMwyxvuaA4",
+    "channel": "EscolhaSegura"
+  },
+  "requested_provider": {
+    "provider": null,
+    "model": null,
+    "role": null
+  },
+  "draft_markdown": null,
+  "gate_requirements": {
+    "human_gate_required": true,
+    "publish_directly": false,
+    "pending_items": [
+      "Vídeo-review candidato em status pending_approval: somente um humano pode aprovar ou rejeitar o vídeo do canal EscolhaSegura, https://www.youtube.com/watch?v=StMwyxvuaA4 (publicado em 26/06/2025; 100.081 visualizações na coleta de 21/12/2026), que mede AnTuTu 820.000 (00:04:47-00:04:49), 3DMark Wildlife 4.801 (00:04:52-00:04:56), autonomia (00:09:27-00:09:40) e recarga de 15 W em cerca de 3 h (00:10:35-00:10:42). Sem aprovação humana, o pacote não pode ser tratado como review.",
+      "Confirmar a correspondência de SKU: a unidade do vídeo do EscolhaSegura é azul, 'apenas Wi-Fi' e com 8 GB de RAM (00:01:31-00:01:35, 00:03:04-00:03:06, 00:05:21-00:05:26), mas o código SM-X520NZADZTO não aparece em tela; a página oficial consultada é a versão Cinza, Wi-Fi, 8 GB/128 GB.",
+      "Revalidar o preço oficial de R$ 4.415,08 (Samsung Brasil, 21/12/2026; preço de tabela R$ 4.799,00; desconto de R$ 383,92 / 8%; até 18x de R$ 266,61 no cartão) e confirmar na finalização qual condição de pagamento gera o desconto, pois o HTML não explicita Pix, boleto ou cartão à vista.",
+      "Confirmar com a Samsung se a potência máxima de carregamento é 45 W: o valor aparece no vídeo do EscolhaSegura (00:10:44-00:10:50) e apenas em alt text de imagem comparativa na página oficial, não na tabela de especificações.",
+      "Produzir a arte final própria (capa e diagrama). Se o Gate exigir fotos reais, selecionar imagem com licença verificada e conferir a página de licença; nenhuma foto de banco de imagens, de fabricante ou de marketplace entrou como verified neste pacote.",
+      "Revisão humana independente do texto, fontes, preço datado, disclosure de afiliado e correspondência de SKU antes de qualquer rascunho no WordPress; human_gate_required=true e publish_directly=false."
+    ]
+  }
+}
