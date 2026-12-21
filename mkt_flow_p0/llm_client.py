@@ -183,13 +183,13 @@ class LLMClient:
             or config.get("default_model")
         )
 
-    def available(self, provider: str) -> bool:
+    def available(self, provider: str, model=None) -> bool:
         """Disponivel so com chave E modelo resolvivel."""
         config = self._providers.get(provider) if isinstance(provider, str) else None
         if not config:
             return False
         return bool(self._environ.get(config["api_key_env"])) and bool(
-            self._model_for(provider)
+            self._model_for(provider, model)
         )
 
     def chat(self, provider, messages, model=None, temperature=0.4,

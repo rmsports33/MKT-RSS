@@ -28,7 +28,7 @@ ENDPOINT = "experimental.generate.text"
 # Padrao testado em 09/12/2026: responde JSON estruturado e esta no catalogo
 # do servidor local. O antigo padrao (nemotron-3.5-super-vl) foi descontinuado
 # no servidor (ModelNotFoundError); modelos somem com frequencia, por isso a
-# cascata tem 12+ candidatos estaticos e a descoberta dinamica abaixo.
+# cascata tem 20+ candidatos estaticos e a descoberta dinamica abaixo.
 MODELO_PADRAO = "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"
 # Cascata estatica (ordem de preferencia): bons primeiros; ModelNotFoundError
 # (descontinuado) ou erro intermitente avancam para o proximo automaticamente.
@@ -43,6 +43,14 @@ MODELOS_ALTERNATIVOS = (
     "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
     "openrouter/nvidia/nemotron-3-super-120b-a12b",
     "nvidia/deepseek-ai/deepseek-v4.1-flash",
+    "openrouter/z-ai/glm-5.3:free",
+    "openrouter/nvidia/nemotron-3.5-super-vl:free",
+    "openrouter/google/gemma-4-31b-it:free",
+    "openrouter/google/gemma-4-26b-a4b-it:free",
+    "openrouter/prime-intellect/intellect-4:free",
+    "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+    "openrouter/nvidia/nemotron-3.5-lightning:free",
+    "openrouter/recursive/flint-v1.1:free",
     "groq/qwen/qwen3.8-27b",
 )
 TIMEOUT_PADRAO = 180
@@ -105,7 +113,7 @@ def fallback_ativo() -> bool:
 def modelos_candidatos() -> list[tuple[str, str]]:
     """Cascata (providerID, modelID): preferido do env, estaticos, descobertos.
 
-    >=12 candidatos estaticos garantem profundidade mesmo sem descoberta; a
+    >=20 candidatos estaticos garantem profundidade mesmo sem descoberta; a
     descoberta automatica acrescenta modelos novos do catalogo ao final.
     Descontinuados sao pulados em tempo de chamada (ModelNotFoundError).
     """
@@ -204,7 +212,7 @@ def _tentar_modelo(provider_id, model_id, prompt, timeout):
     if not texto.strip():
         return {"erro": "Fallback OpenCode: resposta vazia do modelo.",
                 "error_code": "RESPONSE_INVALID_JSON"}
-    return {"ok": texto}
+    return {"ok": texto, "model": f"{provider_id}/{model_id}"}
 
 
 def chamar_via_opencode(*, messages, max_tokens=0, timeout=TIMEOUT_PADRAO,
@@ -233,7 +241,8 @@ def chamar_via_opencode(*, messages, max_tokens=0, timeout=TIMEOUT_PADRAO,
         if "ok" in resultado:
             texto = resultado["ok"]
             return {"response": _RespostaShim(texto, max(1, len(prompt) // 4),
-                                              max(1, len(texto) // 4))}
+                                              max(1, len(texto) // 4)),
+                    "model": resultado.get("model")}
         logger.warning("Fallback candidato falhou (%s/%s): %s", provider_id,
                        model_id, resultado.get("error_code", "desconhecido"))
         ultimo = resultado

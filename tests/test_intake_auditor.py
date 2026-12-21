@@ -111,3 +111,9 @@ def test_autoauditoria_modelo_real_e_contrato_fechado():
     with pytest.raises(AuditError):
         audit_text(FakeClient(json.dumps(
             {"findings": [{**FINDING, "confidence": True}]})), "groq", DRAFT, PKG)
+
+
+def test_auditor_max_tokens_repassado_quando_informado():
+    client = FakeClient(json.dumps({"findings": []}))
+    audit_text(client, "groq", DRAFT, PKG, max_tokens=8000)
+    assert client.calls[0][2]["max_tokens"] == 8000
