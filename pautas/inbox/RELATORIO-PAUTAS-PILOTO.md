@@ -271,4 +271,4 @@ Os arquivos de arte ainda não foram produzidos. Qualquer foto real que o Gate v
 
 - **Branch:** `feat/pautas-piloto-opencode` (base `origin/master` `e2b625f`)
 - **Arquivos adicionados:** `pautas/inbox/hisense-qd6sf.intake.json`, `pautas/inbox/galaxy-tab-s10-fe.intake.json`, `pautas/inbox/RELATORIO-PAUTAS-PILOTO.md`
-- **PR:** a abrir; link e número serão registrados aqui após a criação, sem merge.
+- **PR:** [#148 — feat(pautas): piloto conexo-intake/1 — Hisense 50QD6SF e Galaxy Tab S10 FE](https://github.com/rmsports33/MKT-RSS/pull/148) (aberto contra `master`, sem merge)
