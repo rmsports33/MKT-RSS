@@ -200,9 +200,9 @@ def test_verified_sem_evidencia_rejeita(pacote):
 
 def test_verified_com_registro_humano_aceita(pacote):
     pacote["media"] = [{
-        "slot": "foto_y", "kind": "stock_photo", "rights_status": "verified",
+        "slot": "capa", "kind": "stock_photo", "rights_status": "verified",
         "source_url": "https://example.com/foto", "author": "Autor Qualquer",
-        "license": "CC0 1.0", "credit_line": "Foto: Autor",
+        "license": "CC0-1.0", "credit_line": "Foto: Autor",
         "verified_by": {"name": "Reinaldo", "role": "owner"}, "verified_at": ONTEM,
         "license_evidence_url": "https://example.com/licenca",
     }]
@@ -347,7 +347,7 @@ def test_verified_by_texto_livre_rejeita(pacote):
 
 def test_fabricante_nominativo_aceita_com_credito_padrao(pacote):
     pacote["media"] = [{
-        "slot": "produto", "kind": "manufacturer_photo",
+        "slot": "capa", "kind": "manufacturer_photo",
         "rights_status": "manufacturer_nominative",
         "source_url": "https://www.hisense.com.br/tv/qd6sf/",
         "author": "Hisense",
