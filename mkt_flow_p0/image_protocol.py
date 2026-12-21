@@ -1,5 +1,6 @@
 """Image selection and preparation; poor-fit candidates route to an AI generation request."""
 import copy
+import datetime
 import hashlib
 import html
 import json
@@ -27,6 +28,19 @@ def validate_resource(resource):
                 raise ValueError('IMAGE_PROVENANCE_INCOMPLETE')
         if resource.get('content_fit_review') != 'PASS':
             raise ValueError('IMAGE_CONTENT_FIT_NOT_APPROVED')
+        # Mesma proveniencia do intake: data real, nunca foto oficial e
+        # consentimento do proprietario registrado (declaracao, nao prova).
+        try:
+            gerada = datetime.date.fromisoformat(resource['generated_at'])
+        except ValueError:
+            raise ValueError('IMAGE_PROVENANCE_INCOMPLETE') from None
+        if gerada > datetime.date.today():
+            raise ValueError('IMAGE_PROVENANCE_INCOMPLETE')
+        if resource.get('official_product_photo') is True:
+            raise ValueError('IMAGE_AI_OFFICIAL_PHOTO_FORBIDDEN')
+        if not isinstance(resource.get('owner_consent_ref'), str) \
+                or len(resource['owner_consent_ref'].strip()) < 12:
+            raise ValueError('IMAGE_AI_OWNER_CONSENT_MISSING')
         return copy.deepcopy(resource)
     for key in ('id','source_page','image_url','author','license','license_url','checked_at','alt','caption','credit'):
         if not isinstance(resource.get(key),str) or not resource[key].strip():
@@ -80,25 +94,45 @@ def _validar_fabricante_core(*, source_page, image_url, fabricante, license,
     """
     for url in (source_page, image_url):
         parsed = urlsplit(url)
+        try:
+            porta = parsed.port
+        except ValueError:
+            raise ValueError('IMAGE_FABRICANTE_ORIGEM_INVALIDA') from None
         if (parsed.scheme != 'https' or not parsed.hostname or parsed.username
-                or parsed.password or parsed.port is not None):
+                or parsed.password or porta not in (None, 443)
+                or parsed.fragment or any(ch.isspace() for ch in url)):
             raise ValueError('IMAGE_FABRICANTE_ORIGEM_INVALIDA')
+    # Pagina do produto, nao homepage; autor na grafia canonica do registry.
+    if urlsplit(source_page).path in ('', '/'):
+        raise ValueError('IMAGE_FABRICANTE_ORIGEM_INVALIDA')
     oficial = _host_oficial_fabricante(source_page)
-    if oficial is None or oficial.casefold() != fabricante.strip().casefold():
+    if oficial is None or oficial != fabricante.strip():
+        raise ValueError('IMAGE_FABRICANTE_ORIGEM_INVALIDA')
+    # A imagem renderizada precisa vir de dominio registrado do mesmo
+    # fabricante (subdominio oficial serve) ou ja espelhada no dominio
+    # proprio (own_image_hosts, ex.: uploads do WordPress). CDN de
+    # terceiro/marketplace creditado ao fabricante, nunca.
+    host_img = (urlsplit(image_url).hostname or '').lower().rstrip('.')
+    proprios = load_registry().get('own_image_hosts', [])
+    espelhada = any(host_img == d or host_img.endswith('.' + d) for d in proprios)
+    if _host_oficial_fabricante(image_url) != oficial and not espelhada:
         raise ValueError('IMAGE_FABRICANTE_ORIGEM_INVALIDA')
     if estrito:
         if license != LICENCA_FABRICANTE_NOMINATIVO:
             raise ValueError('IMAGE_FABRICANTE_LICENCA_INVALIDA')
-        esperado = credito_padrao_fabricante(fabricante)
+        esperado = credito_padrao_fabricante(oficial)
         if credit.strip() != esperado or esperado not in caption:
             raise ValueError('IMAGE_FABRICANTE_CREDITO_INVALIDO')
     else:
         # Formato legado (validate_manufacturer_image): mesma regra de
         # origem/credito, tolerancia apenas de grafia.
-        if 'nominativo' not in license.casefold():
+        lic = license.casefold()
+        if 'nominativo' not in lic or 'editorial' not in lic:
             raise ValueError('IMAGE_FABRICANTE_LICENCA_INVALIDA')
-        esperado = credito_padrao_fabricante(fabricante)
-        if esperado not in caption or 'divulga' not in credit.casefold():
+        esperado = credito_padrao_fabricante(oficial)
+        credito = credit.casefold()
+        if esperado not in caption or oficial.casefold() not in credito \
+                or 'divulga' not in credito:
             raise ValueError('IMAGE_FABRICANTE_CREDITO_INVALIDO')
 
 
@@ -119,6 +153,12 @@ def validar_imagem_fabricante(resource):
             raise ValueError('IMAGE_FABRICANTE_INCOMPLETO')
     if resource['license_url'] != resource['source_page']:
         raise ValueError('IMAGE_FABRICANTE_ORIGEM_INVALIDA')
+    try:
+        conferido = datetime.date.fromisoformat(resource['checked_at'])
+    except ValueError:
+        raise ValueError('IMAGE_FABRICANTE_INCOMPLETO') from None
+    if conferido > datetime.date.today():
+        raise ValueError('IMAGE_FABRICANTE_INCOMPLETO')
     _validar_fabricante_core(
         source_page=resource['source_page'], image_url=resource['image_url'],
         fabricante=resource['author'], license=resource['license'],
@@ -184,8 +224,10 @@ def manufacturer_image_figure(resource):
     e = lambda text: html.escape(str(text), quote=True)
     img = ('<img src="' + e(resource['image_url']) + '" alt="' + e(resource.get('alt', '')) +
            '" style="max-width:100%;height:auto" loading="lazy" decoding="async">')
-    attribution = ('Origem: <a href="' + e(resource['origin_url']) + '">' +
-                   e(resource['fabricante']) + '</a> — ' + e(resource['license']) + '.')
+    origem = resource.get('origin_url') or resource['source_page']
+    nome = resource.get('fabricante') or resource['author']
+    attribution = ('Origem: <a href="' + e(origem) + '">' +
+                   e(nome) + '</a> — ' + e(resource['license']) + '.')
     return ('<figure>' + img + '<figcaption>' + e(resource['caption']) + ' ' +
             e(resource['credit']) + '. ' + attribution + '</figcaption></figure>')
 

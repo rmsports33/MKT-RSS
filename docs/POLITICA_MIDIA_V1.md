@@ -92,7 +92,8 @@ direitos, e o relatório pré-Gate nunca preenche esse campo.
 - `mkt_flow_p0/intake_contract.py`: matriz kind × rights_status do
   pacote, espelhada em `schemas/conexo-intake-1.schema.json`.
 - `mkt_flow_p0/revisor_qualidade_unico.py`: 13 checks com fingerprint,
-  incluindo `capa` e `licenca_imagem` como bloqueadores de publicação.
+  incluindo `capa` e `licenca_imagem` como bloqueadores de publicação
+  (módulo; integração ao WordPress/Gate de produção ainda pendente).
 
 Pré-revisor (fases seguintes) reutiliza esses módulos; regra não se
 reimplementa em prompt de IA. Correção automática, quando existir, é
