@@ -23,7 +23,11 @@ from mkt_flow_p0.intake_generation import GenerationError, load_package, validat
 SCHEMA = "conexo-draft-review/1"
 PRICE_VALIDITY_DAYS = 7
 MAX_INTERNAL_LINKS = 3
-_PLACEHOLDER = re.compile(r"lorem ipsum|\[LINK AFILIADO\]|TODO|XXX|titulo aqui", re.I)
+# "método" contém "todo": sem esta separação, todo rascunho em português
+# que fale em método documental ganhava BLOCKER falso de placeholder.
+_PLACEHOLDER = re.compile(
+    r"(?i:lorem ipsum|\[link afiliado\]|titulo aqui)|\bTODO\b|\bXXX\b"
+)
 _URL = re.compile(r"https?://[^\s)\]\"'>]+")
 _INTERNAL = ("conexotech.com.br", "www.conexotech.com.br")
 

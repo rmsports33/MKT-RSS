@@ -73,6 +73,15 @@ def test_sem_capa_bloqueia_e_placeholder_bloqueia():
     assert "estrutura.placeholder" in rules(r)
 
 
+def test_metodo_documental_nao_e_placeholder():
+    ok = lint_draft(DRAFT + "\nMétodo documental; nenhum teste em mãos.\n",
+                    PKG, today=date(2026, 12, 21))
+    assert "estrutura.placeholder" not in rules(ok)
+    ruim = lint_draft(DRAFT + "\nTODO: completar esta seção.\n",
+                      PKG, today=date(2026, 12, 21))
+    assert "estrutura.placeholder" in rules(ruim)
+
+
 def test_render_markdown_legivel():
     md = render_markdown(lint_draft(DRAFT, PKG, today=date(2026, 12, 21)))
     assert "Publicacao autorizada: **nao**" in md
