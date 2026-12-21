@@ -47,6 +47,38 @@
       "derivatives_ok": false,
       "use": "figure_only",
       "note": "Material disponibilizado pelo programa de afiliados. Termos oficiais no URL. Nao autoriza recorte/alteracao nem uso como capa."
+    },
+    "CC-BY-2.0": {
+      "url": "https://creativecommons.org/licenses/by/2.0/",
+      "credit_required": true,
+      "commercial_ok": true,
+      "derivatives_ok": true
+    },
+    "CC-BY-3.0": {
+      "url": "https://creativecommons.org/licenses/by/3.0/",
+      "credit_required": true,
+      "commercial_ok": true,
+      "derivatives_ok": true
+    },
+    "CC-BY-SA-2.0": {
+      "url": "https://creativecommons.org/licenses/by-sa/2.0/",
+      "credit_required": true,
+      "commercial_ok": true,
+      "derivatives_ok": true,
+      "share_alike": true
+    },
+    "CC-BY-SA-3.0": {
+      "url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "credit_required": true,
+      "commercial_ok": true,
+      "derivatives_ok": true,
+      "share_alike": true
+    },
+    "Public Domain Mark 1.0": {
+      "url": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "credit_required": false,
+      "commercial_ok": true,
+      "derivatives_ok": true
     }
   },
   "affiliate_sources": {
@@ -129,5 +161,84 @@
     "lg.com": "LG Newsroom",
     "aboutamazon.com": "Amazon",
     "meta.com": "Meta"
-  }
+  },
+  "manufacturer_sources": {
+    "acer.com": "Acer",
+    "adata.com": "ADATA",
+    "amazfit.com": "Amazfit",
+    "amd.com": "AMD",
+    "amvox.com.br": "Amvox",
+    "anker.com": "Anker",
+    "aoc.com.br": "AOC",
+    "apple.com": "Apple",
+    "asus.com": "Asus",
+    "baseus.com": "Baseus",
+    "benq.com": "BenQ",
+    "britania.com.br": "Britânia",
+    "canon.com.br": "Canon",
+    "clamper.com.br": "iClamper",
+    "consul.com.br": "Consul",
+    "corsair.com": "Corsair",
+    "crucial.com": "Crucial",
+    "dell.com": "Dell",
+    "duracell.com.br": "Duracell",
+    "elgin.com.br": "Elgin",
+    "elsys.com": "Elsys",
+    "epson.com.br": "Epson",
+    "geonav.com.br": "Geonav",
+    "gigabyte.com": "Gigabyte",
+    "gree.com.br": "Gree",
+    "hisense.com.br": "Hisense",
+    "hp.com": "HP",
+    "huawei.com": "Huawei",
+    "intelbras.com": "Intelbras",
+    "jbl.com.br": "JBL",
+    "kingston.com": "Kingston",
+    "kobo.com": "Kobo",
+    "lenovo.com": "Lenovo",
+    "lenoxx.com.br": "Lenoxx",
+    "lg.com": "LG",
+    "logitech.com": "Logitech",
+    "magcubic.com": "Magcubic",
+    "mi.com": "Xiaomi",
+    "microsoft.com": "Microsoft",
+    "midea.com.br": "Midea",
+    "mondial.com.br": "Mondial",
+    "motorola.com.br": "Motorola",
+    "msi.com": "MSI",
+    "multilaser.com.br": "Multilaser",
+    "nintendo.com": "Nintendo",
+    "nvidia.com": "NVIDIA",
+    "oster.com.br": "Oster",
+    "panasonic.com": "Panasonic",
+    "philips.com.br": "Philips",
+    "playstation.com": "Sony",
+    "positivo.com.br": "Positivo",
+    "positivocasainteligente.com.br": "Positivo Casa Inteligente",
+    "razer.com": "Razer",
+    "redragon.com.br": "Redragon",
+    "roku.com": "Roku",
+    "samsung.com": "Samsung",
+    "sandisk.com": "SanDisk",
+    "sony.com.br": "Sony",
+    "soundcore.com": "Soundcore",
+    "store.google.com": "Google",
+    "tcl.com": "TCL",
+    "tp-link.com": "TP-Link",
+    "ugreen.com": "Ugreen",
+    "westerndigital.com": "WD",
+    "xbox.com": "Microsoft",
+    "xpg.com": "XPG"
+  },
+  "affiliate_not_adopted": {
+    "amazon": {
+      "status": "not_adopted",
+      "decided_at": "2026-12-21",
+      "note": "Amazon Program Content nao adotado por ora; imagem de afiliado segue so via programas registrados em affiliate_sources (Shopee). Reabrir exige decisao do proprietario e implementacao via API oficial."
+    }
+  },
+  "own_image_hosts": [
+    "conexotech.com.br"
+  ],
+  "manufacturer_sources_note": "Dominios oficiais conferidos em 21/12/2026 (resposta HTTPS/redirect ou fonte publica). Amazon fora de proposito: amazon.com.br e varejo/marketplace, nao pagina de fabricante; dispositivos Amazon (Echo, Fire TV, Kindle) usam arte propria, banco licenciado ou figura de afiliado quando houver programa adotado. Wanbo e Hyekuan pendentes de dominio oficial verificavel. Adicionar fabricante exige conferencia de dominio e decisao registrada."
 }
