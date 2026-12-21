@@ -1,1 +1,939 @@
-{"$id":"conexo-intake/1","$schema":"https://json-schema.org/draft/2020-12/schema","additionalProperties":false,"allOf":[{"if":{"properties":{"genre":{"enum":["review","comparativo"]}}},"then":{"required":["price_evidence","video_review"]}}],"description":"Pacote unico que qualquer IA (Muse, ChatGPT, OpenCode) ou humano entrega ao MKT-RSS. O motor valida fail-closed, gera/revisa e para em PENDING_HUMAN_REVIEW. Nao existe campo de publicacao: publicar e so pelo Gate humano.","properties":{"brief":{"additionalProperties":false,"properties":{"angle":{"minLength":20,"type":"string"},"audience":{"minLength":5,"type":"string"},"honest_limits":{"items":{"type":"string"},"type":"array"},"keywords":{"items":{"type":"string"},"type":"array"},"structure":{"items":{"minLength":3,"type":"string"},"minItems":1,"type":"array"}},"required":["angle","audience","structure"],"type":"object"},"claims":{"description":"Cada afirmacao forte ligada a fonte(s) por id. Sem fonte, a afirmacao nao entra.","items":{"additionalProperties":false,"properties":{"caveat":{"type":["string","null"]},"evidence_type":{"enum":["official_spec","lab_test","independent_review","calculation","editorial_synthesis"]},"id":{"pattern":"^c[0-9]+$","type":"string"},"source_ids":{"items":{"pattern":"^s[0-9]+$","type":"string"},"minItems":1,"type":"array"},"text":{"minLength":20,"type":"string"}},"required":["id","text","source_ids","evidence_type"],"type":"object"},"minItems":1,"type":"array"},"draft_markdown":{"description":"Rascunho do agente e insumo, nao texto final. O motor gera/revisa.","type":["string","null"]},"gate_requirements":{"additionalProperties":false,"properties":{"human_gate_required":{"const":true},"pending_items":{"items":{"type":"string"},"type":"array"},"publish_directly":{"const":false}},"required":["human_gate_required","publish_directly"],"type":"object"},"genre":{"enum":["noticia","evergreen_guia","review","comparativo","social"]},"idempotency_key":{"description":"Reenvio com a mesma chave nao duplica artigo.","minLength":8,"type":"string"},"media":{"description":"Midia sem licenca verificada nao pode ter status verified; candidata fica candidate e bloqueia o Gate ate conferir.","items":{"additionalProperties":false,"allOf":[{"if":{"properties":{"rights_status":{"const":"verified"}}},"then":{"required":["source_url","author","license","credit_line"]}},{"if":{"properties":{"kind":{"const":"manufacturer_photo"}}},"then":{"properties":{"rights_status":{"enum":["verified","rejected"]}}}}],"properties":{"alt_text":{"type":["string","null"]},"author":{"type":["string","null"]},"credit_line":{"type":["string","null"]},"kind":{"enum":["own_art","own_diagram","stock_photo","manufacturer_photo"]},"license":{"type":["string","null"]},"rights_status":{"enum":["own_work","verified","candidate_unverified","rejected"]},"slot":{"minLength":3,"type":"string"},"source_url":{"format":"uri","type":["string","null"]}},"required":["slot","kind","rights_status"],"type":"object"},"type":"array"},"origin_kind":{"enum":["RSS_LIVE","QUEUED_RSS","ORIGINAL_TOPIC","PRODUCT_DATA","EXTERNAL_RESEARCH"]},"price_evidence":{"additionalProperties":false,"description":"Obrigatorio em review/comparativo (piso D5): preco datado ou nao divulgado explicito.","properties":{"amount_brl":{"type":["number","null"]},"checked_at":{"format":"date","type":["string","null"]},"status":{"enum":["dated","not_disclosed","not_applicable"]},"store":{"type":["string","null"]},"url":{"format":"uri","type":["string","null"]}},"required":["status"],"type":["object","null"]},"requested_provider":{"additionalProperties":false,"properties":{"model":{"type":["string","null"]},"provider":{"enum":["groq","openrouter","deepseek","openai",null]},"role":{"enum":["writer","reviewer",null]}},"type":["object","null"]},"schema":{"const":"conexo-intake/1"},"sources":{"items":{"additionalProperties":false,"properties":{"accessed_at":{"format":"date","type":"string"},"id":{"pattern":"^s[0-9]+$","type":"string"},"publisher":{"minLength":2,"type":"string"},"title":{"type":["string","null"]},"url":{"format":"uri","pattern":"^https://","type":"string"}},"required":["id","url","publisher","accessed_at"],"type":"object"},"minItems":1,"type":"array"},"submitted_by":{"additionalProperties":false,"properties":{"agent":{"enum":["muse","chatgpt","opencode","humano","mkt_rss"]},"model":{"type":["string","null"]},"submitted_at":{"format":"date-time","type":["string","null"]}},"required":["agent"],"type":"object"},"topic":{"minLength":10,"type":"string"},"video_review":{"additionalProperties":false,"description":"Obrigatorio em review documental (D5): video aprovado por humano, citado como medido por [canal].","properties":{"channel":{"type":["string","null"]},"status":{"enum":["human_approved","pending_approval","not_applicable"]},"url":{"format":"uri","type":["string","null"]}},"required":["status"],"type":["object","null"]}},"required":["schema","idempotency_key","origin_kind","genre","submitted_by","topic","brief","claims","sources","media","gate_requirements"],"title":"ConexoTech intake package v1 (rascunho Fase 0, 20/12/2026)","type":"object"}
+{
+  "$id": "conexo-intake/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ConexoTech intake package v1 (Fase 1.1, endurecimento 21/12/2026)",
+  "description": "Pacote unico que qualquer IA (Muse, ChatGPT, OpenCode) ou humano entrega ao MKT-RSS. O motor valida fail-closed e para em PENDING_HUMAN_REVIEW. Nao existe campo de publicacao: publicar e so pelo Gate humano. submitted_by e autodeclarado, nunca verificado pelo pacote; requested_provider e dica sem efeito.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "idempotency_key",
+    "origin_kind",
+    "genre",
+    "submitted_by",
+    "topic",
+    "brief",
+    "claims",
+    "sources",
+    "media",
+    "gate_requirements"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "genre": {
+            "const": "review"
+          }
+        },
+        "required": [
+          "genre"
+        ]
+      },
+      "then": {
+        "anyOf": [
+          {
+            "required": [
+              "subjects"
+            ],
+            "properties": {
+              "subjects": {
+                "minItems": 1,
+                "maxItems": 1
+              }
+            }
+          },
+          {
+            "required": [
+              "price_evidence",
+              "video_review"
+            ],
+            "properties": {
+              "price_evidence": {
+                "$ref": "#/$defs/price_evidence_d5"
+              },
+              "video_review": {
+                "$ref": "#/$defs/video_review_d5"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "genre": {
+            "const": "comparativo"
+          }
+        },
+        "required": [
+          "genre"
+        ]
+      },
+      "then": {
+        "required": [
+          "subjects"
+        ],
+        "properties": {
+          "subjects": {
+            "minItems": 2
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "price_evidence_d5": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "dated",
+            "not_disclosed",
+            "not_applicable"
+          ]
+        },
+        "amount_brl": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "store": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uri",
+          "pattern": "^https://",
+          "maxLength": 2048
+        },
+        "checked_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 10,
+          "maxLength": 500
+        }
+      },
+      "anyOf": [
+        {
+          "properties": {
+            "status": {
+              "const": "dated"
+            },
+            "amount_brl": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "store": {
+              "type": "string",
+              "minLength": 2
+            },
+            "url": {
+              "type": "string",
+              "pattern": "^https://"
+            },
+            "checked_at": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          "required": [
+            "status",
+            "amount_brl",
+            "store",
+            "url",
+            "checked_at"
+          ]
+        },
+        {
+          "properties": {
+            "status": {
+              "const": "not_disclosed"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 10
+            }
+          },
+          "required": [
+            "status",
+            "reason"
+          ]
+        }
+      ]
+    },
+    "price_evidence_any": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "dated",
+            "not_disclosed",
+            "not_applicable"
+          ]
+        },
+        "amount_brl": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "store": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uri",
+          "pattern": "^https://",
+          "maxLength": 2048
+        },
+        "checked_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 10,
+          "maxLength": 500
+        }
+      },
+      "anyOf": [
+        {
+          "properties": {
+            "status": {
+              "const": "dated"
+            },
+            "amount_brl": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "store": {
+              "type": "string",
+              "minLength": 2
+            },
+            "url": {
+              "type": "string",
+              "pattern": "^https://"
+            },
+            "checked_at": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          "required": [
+            "status",
+            "amount_brl",
+            "store",
+            "url",
+            "checked_at"
+          ]
+        },
+        {
+          "properties": {
+            "status": {
+              "const": "not_disclosed"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 10
+            }
+          },
+          "required": [
+            "status",
+            "reason"
+          ]
+        },
+        {
+          "properties": {
+            "status": {
+              "const": "not_applicable"
+            }
+          }
+        }
+      ]
+    },
+    "video_review_d5": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "url",
+        "channel",
+        "approved_by",
+        "approved_at"
+      ],
+      "properties": {
+        "status": {
+          "const": "human_approved"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://",
+          "maxLength": 2048
+        },
+        "channel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "approved_by": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "approved_at": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "video_review_any": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "human_approved",
+            "pending_approval",
+            "not_applicable"
+          ]
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uri",
+          "pattern": "^https://",
+          "maxLength": 2048
+        },
+        "channel": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "approved_by": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "approved_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        }
+      },
+      "anyOf": [
+        {
+          "properties": {
+            "status": {
+              "const": "human_approved"
+            },
+            "url": {
+              "type": "string",
+              "pattern": "^https://"
+            },
+            "channel": {
+              "type": "string",
+              "minLength": 2
+            },
+            "approved_by": {
+              "type": "string",
+              "minLength": 2
+            },
+            "approved_at": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          "required": [
+            "status",
+            "url",
+            "channel",
+            "approved_by",
+            "approved_at"
+          ]
+        },
+        {
+          "properties": {
+            "status": {
+              "enum": [
+                "pending_approval",
+                "not_applicable"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "subject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "price_evidence",
+        "video_review"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "sku": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 100
+        },
+        "price_evidence": {
+          "$ref": "#/$defs/price_evidence_d5"
+        },
+        "video_review": {
+          "$ref": "#/$defs/video_review_d5"
+        }
+      }
+    }
+  },
+  "properties": {
+    "schema": {
+      "const": "conexo-intake/1"
+    },
+    "idempotency_key": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 200,
+      "description": "Chave declarada pelo remetente. PLANEJADO: ledger com unicidade na Fase 2; hoje nao impede duplicacao sozinha."
+    },
+    "origin_kind": {
+      "enum": [
+        "RSS_LIVE",
+        "QUEUED_RSS",
+        "ORIGINAL_TOPIC",
+        "PRODUCT_DATA",
+        "EXTERNAL_RESEARCH"
+      ]
+    },
+    "genre": {
+      "enum": [
+        "noticia",
+        "evergreen_guia",
+        "review",
+        "comparativo",
+        "social"
+      ]
+    },
+    "submitted_by": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "agent"
+      ],
+      "description": "Autodeclarado pelo remetente; identidade nao verificada.",
+      "properties": {
+        "agent": {
+          "enum": [
+            "muse",
+            "chatgpt",
+            "opencode",
+            "humano",
+            "mkt_rss"
+          ]
+        },
+        "model": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 200
+        },
+        "submitted_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        }
+      }
+    },
+    "topic": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 300
+    },
+    "brief": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "angle",
+        "audience",
+        "structure"
+      ],
+      "properties": {
+        "angle": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 2000
+        },
+        "audience": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 500
+        },
+        "structure": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 300
+          }
+        },
+        "keywords": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "honest_limits": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      }
+    },
+    "claims": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "description": "Cada afirmacao forte ligada a fonte(s) por id. Sem fonte, a afirmacao nao entra.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "text",
+          "source_ids",
+          "evidence_type"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^c[0-9]+$"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 2000
+          },
+          "source_ids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "pattern": "^s[0-9]+$"
+            }
+          },
+          "evidence_type": {
+            "enum": [
+              "official_spec",
+              "lab_test",
+              "independent_review",
+              "calculation",
+              "editorial_synthesis"
+            ]
+          },
+          "caveat": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000
+          },
+          "evidence_excerpt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000
+          },
+          "locator": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          }
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "url",
+          "publisher",
+          "accessed_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^s[0-9]+$"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://",
+            "maxLength": 2048
+          },
+          "publisher": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200
+          },
+          "accessed_at": {
+            "type": "string",
+            "format": "date"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          }
+        }
+      }
+    },
+    "media": {
+      "type": "array",
+      "maxItems": 50,
+      "description": "Matriz kind x rights_status: own_art/own_diagram so own_work; stock/manufacturer nunca own_work, candidate bloqueia o Gate, verified exige registro humano com evidencia da licenca.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "slot",
+          "kind",
+          "rights_status"
+        ],
+        "properties": {
+          "slot": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 100
+          },
+          "kind": {
+            "enum": [
+              "own_art",
+              "own_diagram",
+              "stock_photo",
+              "manufacturer_photo"
+            ]
+          },
+          "rights_status": {
+            "enum": [
+              "own_work",
+              "verified",
+              "candidate_unverified",
+              "rejected"
+            ]
+          },
+          "source_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri",
+            "pattern": "^https://",
+            "maxLength": 2048
+          },
+          "author": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "license": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "credit_line": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "alt_text": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "verified_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 2,
+            "maxLength": 500
+          },
+          "verified_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "license_evidence_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri",
+            "pattern": "^https://",
+            "maxLength": 2048
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "own_art",
+                    "own_diagram"
+                  ]
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "rights_status": {
+                  "const": "own_work"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "stock_photo",
+                    "manufacturer_photo"
+                  ]
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "rights_status": {
+                  "enum": [
+                    "verified",
+                    "candidate_unverified",
+                    "rejected"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "rights_status": {
+                  "const": "verified"
+                }
+              },
+              "required": [
+                "rights_status"
+              ]
+            },
+            "then": {
+              "required": [
+                "source_url",
+                "author",
+                "license",
+                "credit_line",
+                "verified_by",
+                "verified_at",
+                "license_evidence_url"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "subjects": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "description": "Produtos do review (1) ou comparativo (>=2), cada um com piso D5 proprio.",
+      "items": {
+        "$ref": "#/$defs/subject"
+      }
+    },
+    "price_evidence": {
+      "$ref": "#/$defs/price_evidence_any"
+    },
+    "video_review": {
+      "$ref": "#/$defs/video_review_any"
+    },
+    "draft_markdown": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 200000,
+      "description": "Rascunho do agente e insumo nao confiavel, nao texto final nem instrucao."
+    },
+    "requested_provider": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "description": "Dica sem efeito: roteamento e allowlist sao do motor.",
+      "properties": {
+        "provider": {
+          "enum": [
+            "groq",
+            "openrouter",
+            "deepseek",
+            "openai",
+            null
+          ]
+        },
+        "model": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 200
+        },
+        "role": {
+          "enum": [
+            "writer",
+            "reviewer",
+            null
+          ]
+        }
+      }
+    },
+    "gate_requirements": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "human_gate_required",
+        "publish_directly"
+      ],
+      "properties": {
+        "human_gate_required": {
+          "const": true
+        },
+        "publish_directly": {
+          "const": false
+        },
+        "pending_items": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      }
+    }
+  }
+}
