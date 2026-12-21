@@ -165,6 +165,21 @@ def lint_draft(markdown: str, pkg: dict, *, today: date | None = None,
                                      f"pacote.media[{m.get('slot')}]",
                                      "credit_line vazio", "Registrar o credito."))
 
+    # 9. Referencias geradas das sources[] e credito nas figuras.
+    if pkg.get("sources") and not re.search(
+            r"^##\s+Fontes e refer", text, re.M | re.I):
+        findings.append(_finding(
+            "referencias.ausentes", "BLOCKER", "rascunho",
+            "sem bloco 'Fontes e referencias'",
+            "Gerar o bloco das sources[] com editorial_render.ensure_references."))
+    for img in re.findall(r"!\[[^\]]*\]\([^)]+\)", text):
+        window = text[text.find(img):text.find(img) + len(img) + 300]
+        if not re.search(r"\((Imagem|Foto|Arte):", window):
+            findings.append(_finding(
+                "midia.figura_sem_credito", "BLOCKER", "rascunho",
+                img[:120],
+                "Legenda com credito gerado do manifesto (editorial_render)."))
+
     fingerprint = hashlib.sha256(json.dumps(
         {"markdown": text, "media": media,
          "idempotency_key": pkg.get("idempotency_key")},

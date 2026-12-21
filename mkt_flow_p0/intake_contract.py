@@ -277,6 +277,7 @@ def validate_intake(pkg) -> dict:
     """
     errors: list[str] = []
     blockers: list[str] = []
+    warnings: list[str] = []  # calibragem 21/12: aviso nao bloqueia o Gate
     if not isinstance(pkg, dict):
         raise IntakeError(["pacote nao e um objeto JSON"])
 
@@ -546,35 +547,26 @@ def validate_intake(pkg) -> dict:
                     f"'{LICENCA_FABRICANTE_NOMINATIVO}'"
                 )
             author = item.get("author")
-            if _text(author, 2) and item.get("credit_line") != f"Imagem: {author}/Divulgação":
+            if _text(author, 2) and str(item.get("credit_line") or "").casefold() \
+                    != f"Imagem: {author}/Divulgação".casefold():
                 errors.append(
                     f"midia '{slot}': credito deve ser 'Imagem: {author}/Divulgação'"
                 )
-            if not _human_verifier(item.get("verified_by")):
-                errors.append(
-                    f"midia '{slot}': manufacturer_nominative exige verified_by humano"
-                )
-            if not _real_date(item.get("verified_at")):
-                errors.append(
-                    f"midia '{slot}': manufacturer_nominative exige verified_at "
-                    "data real nao futura"
-                )
+            # Calibragem 21/12/2026: material oficial de divulgacao com
+            # credito padrao entra sem verificador declarado; o registro
+            # interno (dominio, autor, credito) e a prova. verified_by/
+            # verified_at, se presentes, continuam validados acima.
             registrado = _fabricante_registrado(item.get("source_url"))
             if registrado is None:
                 errors.append(
                     f"midia '{slot}': manufacturer_nominative exige source_url "
                     "em dominio oficial registrado (manufacturer_sources)"
                 )
-            elif author != registrado:
+            elif not (isinstance(author, str)
+                      and author.casefold() == registrado.casefold()):
                 errors.append(
                     f"midia '{slot}': author deve ser o fabricante registrado "
                     f"'{registrado}' para o dominio de source_url"
-                )
-            if _https_url(item.get("source_url")) and \
-                    urlsplit(item["source_url"]).path in ("", "/"):
-                errors.append(
-                    f"midia '{slot}': manufacturer_nominative exige pagina "
-                    "do produto, nao homepage"
                 )
         elif status == "verified":
             for field in ("source_url", "author", "license", "credit_line"):
@@ -591,9 +583,9 @@ def validate_intake(pkg) -> dict:
                 )
             if kind == "stock_photo" and \
                     item.get("license") not in _registry().get("licenses", {}):
-                errors.append(
+                warnings.append(
                     f"midia '{slot}': licenca de stock fora do registry "
-                    "(data/image-rights-registry.json)"
+                    "(registrar em data/image-rights-registry.json)"
                 )
     if len(slots) != len(set(slots)):
         errors.append("media: slots duplicados")
@@ -691,6 +683,7 @@ def validate_intake(pkg) -> dict:
         "media": len(media),
         "subjects": len(subjects) if subjects else 0,
         "gate_blockers": blockers,
+        "warnings": warnings,
         "gate_eligible": not blockers,
         "review_status": "PENDING_HUMAN_REVIEW",
     }

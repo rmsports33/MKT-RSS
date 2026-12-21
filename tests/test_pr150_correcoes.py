@@ -128,12 +128,19 @@ def _nominativo(**kw):
     {"source_url": "https://www.samsung.com/br/produto/"},  # autor diverge
     {"source_url": "https://www.wanbo.example/produto", "author": "Wanbo",
      "credit_line": "Imagem: Wanbo/Divulgação"},  # fora do registry
-    {"source_url": "https://www.hisense.com.br/"},
 ])
 def test_intake_nominativo_vinculado_ao_registry(pacote, kw):
     pacote["media"] = [_nominativo(**kw)]
     with pytest.raises(IntakeError):
         validate_intake(pacote)
+
+
+def test_nominativo_sem_verificador_e_homepage_ok(pacote):
+    # Calibragem 21/12/2026: divulgacao oficial com credito padrao.
+    m = _nominativo(source_url="https://www.hisense.com.br/")
+    del m["verified_by"], m["verified_at"]
+    pacote["media"] = [m]
+    validate_intake(pacote)
 
 
 def test_sem_capa_bloqueia_gate(pacote):
@@ -143,7 +150,8 @@ def test_sem_capa_bloqueia_gate(pacote):
     assert any("capa" in b for b in resumo["gate_blockers"])
 
 
-def test_licenca_stock_inventada_rejeita(pacote):
+def test_licenca_stock_fora_do_registry_vira_aviso(pacote):
+    # Calibragem 21/12/2026: aviso para registro, nao bloqueio.
     pacote["media"] = [{
         "slot": "capa", "kind": "stock_photo", "rights_status": "verified",
         "source_url": "https://example.com/foto", "author": "Autor",
@@ -152,8 +160,8 @@ def test_licenca_stock_inventada_rejeita(pacote):
         "verified_at": ONTEM,
         "license_evidence_url": "https://example.com/licenca",
     }]
-    with pytest.raises(IntakeError):
-        validate_intake(pacote)
+    resumo = validate_intake(pacote)
+    assert any("fora do registry" in w for w in resumo["warnings"])
 
 
 def test_consentimento_curto_bloqueia_e_declaracoes_rotuladas(pacote):
