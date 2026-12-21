@@ -1,5 +1,12 @@
 # Auditoria OpenCode 2026 — navegador, permissões e imagens — 25/11/2026
 
+> **Reconciliação 21/12/2026:** a política canônica de mídia é
+> `docs/POLITICA_MIDIA_V1.md`. Onde este documento divergir dela
+> (incluindo a exceção nominativa de fabricante de 11/12/2026 e o
+> registro de Amazon como não adotado), vale a política v1; este texto
+> fica como histórico da análise.
+
+
 **Data:** 25/11/2026
 **Escopo:** versões do OpenCode em 2026, buscador de internet, navegador nativo, configuração de permissões e uso de imagens no fluxo MKT-RSS.
 **Status:** documento de referência. Não altera diretrizes, não autoriza publicação e não registra aprovação editorial.

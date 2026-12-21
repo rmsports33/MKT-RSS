@@ -1,5 +1,12 @@
 # Possibilidades de imagem para capa — todas as marcas (08/12/2026)
 
+> **Reconciliação 21/12/2026:** a política canônica de mídia é
+> `docs/POLITICA_MIDIA_V1.md`. Onde este documento divergir dela
+> (incluindo a exceção nominativa de fabricante de 11/12/2026 e o
+> registro de Amazon como não adotado), vale a política v1; este texto
+> fica como histórico da análise.
+
+
 **Estado:** pesquisa documental. Nenhuma regra foi alterada. Este documento
 organiza alternativas para decisão do proprietário. O projeto **não trabalha
 com exclusividade de marca** — a política precisa valer para qualquer fabricante.

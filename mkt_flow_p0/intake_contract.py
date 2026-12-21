@@ -37,10 +37,22 @@ AGENTS = frozenset({"muse", "chatgpt", "opencode", "humano", "mkt_rss"})
 EVIDENCE_TYPES = frozenset(
     {"official_spec", "lab_test", "independent_review", "calculation", "editorial_synthesis"}
 )
-MEDIA_KINDS = frozenset({"own_art", "own_diagram", "stock_photo", "manufacturer_photo"})
+MEDIA_KINDS = frozenset(
+    {"own_art", "own_diagram", "stock_photo", "manufacturer_photo", "ai_generated"}
+)
 OWN_KINDS = frozenset({"own_art", "own_diagram"})
 EXTERNAL_KINDS = frozenset({"stock_photo", "manufacturer_photo"})
-RIGHTS_STATUSES = frozenset({"own_work", "verified", "candidate_unverified", "rejected"})
+RIGHTS_STATUSES = frozenset(
+    {"own_work", "verified", "candidate_unverified", "rejected",
+     "manufacturer_nominative", "generated_declared"}
+)
+# Quem pode registrar verificacao de direitos: humano identificado, nunca
+# agente. verified_by e objeto {name, role}; texto livre nao prova humano.
+HUMAN_VERIFIER_ROLES = frozenset({"owner", "human_reviewer"})
+# Excecao documentada do proprietario (11/12/2026): imagem oficial do
+# fabricante na pagina do produto, uso editorial nominativo com credito
+# padrao. Nao e licenca livre e nao dispensa o Gate.
+LICENCA_FABRICANTE_NOMINATIVO = "Uso editorial nominativo (fabricante)"
 PROVIDERS = frozenset({"groq", "openrouter", "deepseek", "openai"})
 ROLES = frozenset({"writer", "reviewer"})
 REQUIRED_FIELDS = frozenset(
@@ -62,6 +74,8 @@ MEDIA_FIELDS = frozenset(
     {
         "slot", "kind", "rights_status", "source_url", "author", "license",
         "credit_line", "alt_text", "verified_by", "verified_at", "license_evidence_url",
+        "generated_by", "generated_at", "prompt", "image_is_illustrative",
+        "official_product_photo", "owner_consent_ref",
     }
 )
 SUBMITTED_FIELDS = frozenset({"agent", "model", "submitted_at"})
@@ -95,6 +109,17 @@ class IntakeError(ValueError):
 def _enum(value, allowed) -> bool:
     """Membership seguro: tipo errado nunca vira TypeError."""
     return isinstance(value, str) and value in allowed
+
+
+def _human_verifier(value) -> bool:
+    """verified_by valido: {name, role} com papel humano, nada alem disso."""
+    return (
+        isinstance(value, dict)
+        and set(value) == {"name", "role"}
+        and isinstance(value.get("name"), str)
+        and 2 <= len(value["name"].strip()) <= 200
+        and _enum(value.get("role"), HUMAN_VERIFIER_ROLES)
+    )
 
 
 def _https_url(value) -> bool:
@@ -412,10 +437,16 @@ def validate_intake(pkg) -> dict:
         if not _enum(status, RIGHTS_STATUSES):
             errors.append(f"midia '{slot}': rights_status invalido")
             continue
-        for field in ("author", "license", "credit_line", "alt_text", "verified_by"):
+        for field in ("author", "license", "credit_line", "alt_text",
+                      "generated_by", "prompt", "owner_consent_ref"):
             value = item.get(field)
-            if value is not None and not _text(value, 1, 500):
+            if value is not None and not _text(value, 1, 2000):
                 errors.append(f"midia '{slot}': {field} deve ser texto")
+        if item.get("verified_by") is not None and not _human_verifier(item["verified_by"]):
+            errors.append(
+                f"midia '{slot}': verified_by deve ser humano identificado "
+                "{name, role: owner|human_reviewer}; agente nao verifica direitos"
+            )
         if item.get("source_url") is not None and not _https_url(item["source_url"]):
             errors.append(f"midia '{slot}': source_url deve ser HTTPS publica")
         if status == "rejected":
@@ -425,15 +456,74 @@ def validate_intake(pkg) -> dict:
             if status != "own_work":
                 errors.append(f"midia '{slot}': {kind} so pode ser own_work")
             continue
+        if kind == "ai_generated":
+            if status != "generated_declared":
+                errors.append(
+                    f"midia '{slot}': ai_generated so pode ser generated_declared"
+                )
+                continue
+            for field in ("generated_by", "alt_text"):
+                if not _text(item.get(field), 2):
+                    errors.append(f"midia '{slot}': ai_generated exige {field}")
+            if not _text(item.get("prompt"), 10, 2000):
+                errors.append(f"midia '{slot}': ai_generated exige prompt registrado")
+            if not _real_date(item.get("generated_at")):
+                errors.append(
+                    f"midia '{slot}': ai_generated exige generated_at data real nao futura"
+                )
+            if item.get("image_is_illustrative") is not True:
+                errors.append(
+                    f"midia '{slot}': ai_generated exige image_is_illustrative=true"
+                )
+            if item.get("official_product_photo") is not False:
+                errors.append(
+                    f"midia '{slot}': ai_generated exige official_product_photo=false"
+                )
+            if not _text(item.get("owner_consent_ref"), 2):
+                blockers.append(
+                    f"midia '{slot}': imagem gerada sem consentimento do "
+                    "proprietario registrado (owner_consent_ref)"
+                )
+            continue
         # stock_photo / manufacturer_photo
-        if status == "own_work":
-            errors.append(f"midia '{slot}': {kind} nao pode ser own_work")
+        if status in ("own_work", "generated_declared"):
+            errors.append(f"midia '{slot}': {kind} nao pode ser {status}")
         elif status == "candidate_unverified":
             blockers.append(f"midia '{slot}': licenca ainda nao verificada na pagina")
+        elif status == "manufacturer_nominative":
+            if kind != "manufacturer_photo":
+                errors.append(
+                    f"midia '{slot}': manufacturer_nominative so para manufacturer_photo"
+                )
+                continue
+            for field in ("source_url", "author", "credit_line"):
+                if not _text(item.get(field), 2):
+                    errors.append(f"midia '{slot}': manufacturer_nominative exige {field}")
+            if item.get("license") != LICENCA_FABRICANTE_NOMINATIVO:
+                errors.append(
+                    f"midia '{slot}': manufacturer_nominative exige license "
+                    f"'{LICENCA_FABRICANTE_NOMINATIVO}'"
+                )
+            author = item.get("author")
+            if _text(author, 2) and item.get("credit_line") != f"Imagem: {author}/Divulgação":
+                errors.append(
+                    f"midia '{slot}': credito deve ser 'Imagem: {author}/Divulgação'"
+                )
+            if not _human_verifier(item.get("verified_by")):
+                errors.append(
+                    f"midia '{slot}': manufacturer_nominative exige verified_by humano"
+                )
+            if not _real_date(item.get("verified_at")):
+                errors.append(
+                    f"midia '{slot}': manufacturer_nominative exige verified_at "
+                    "data real nao futura"
+                )
         elif status == "verified":
-            for field in ("source_url", "author", "license", "credit_line", "verified_by"):
+            for field in ("source_url", "author", "license", "credit_line"):
                 if not _text(item.get(field), 2):
                     errors.append(f"midia '{slot}': verified exige {field}")
+            if not _human_verifier(item.get("verified_by")):
+                errors.append(f"midia '{slot}': verified exige verified_by humano")
             if not _real_date(item.get("verified_at")):
                 errors.append(f"midia '{slot}': verified exige verified_at data real nao futura")
             if not _https_url(item.get("license_evidence_url")):
