@@ -81,6 +81,34 @@ continua humano. Nenhuma IA externa recebe credencial do WordPress.
 PENDING_HUMAN_REVIEW → GATE`
 
 Esta entrega cobre contrato + validador + adaptador de provedores com
-testes de regressão das brechas do feedback externo. Geração a partir do
-intake (`--intake`), ledger de idempotência/custo, caixa de entrada com CI
-e servidor MCP são fases seguintes.
+testes de regressão das brechas do feedback externo. Caixa de entrada com
+CI e servidor MCP são fases seguintes.
+
+## Fase 2 — prova de fluxo de geração (local, sem publicar)
+
+`mkt_flow_p0/intake_generation.py` gera o artigo localmente a partir de um
+pacote validado e para em `PENDING_HUMAN_REVIEW`:
+
+```bash
+python -m mkt_flow_p0.intake_generation \
+  --intake pautas/inbox/exemplo-evergreen-camera.intake.json \
+  --provider groq --out-dir saida/ --ledger saida/ledger.jsonl
+```
+
+- Chave do provedor só de variável de ambiente (`GROQ_API_KEY` etc.);
+  sem chave, erro claro e saída ≠ 0 (fail-closed, nenhum artigo gravado).
+- O prompt separa system prompt confiável do pacote, que entra delimitado
+  como **dado não confiável** (inclusive `draft_markdown`, anexo nunca
+  instrução). A saída é validada contra o pacote: URL fora das fontes,
+  referência `[cN]`/`[sN]` inexistente ou marcador de publicação rejeitam
+  e registram `REJECTED_OUTPUT` no ledger, sem gravar artigo válido.
+- Ledger JSONL append-only de idempotência: mesma `idempotency_key` +
+  mesmo hash de pacote + `GENERATED` reaproveita o Markdown sem chamar o
+  provedor de novo (`reused=true`); mesma chave com pacote diferente é
+  conflito. Registra provedor, modelo, tokens e hashes.
+- Custo estimado só com tabela fornecida (`CONEXO_PRICE_TABLE_JSON`, USD
+  por 1M tokens); sem tabela, `estimated_cost_usd=null` declarado — preço
+  nunca é inventado. Orçamento/teto de gasto continua planejado.
+- Limites desta prova: sem WordPress, sem rascunho remoto, sem MCP, sem
+  publicação e sem aprovação de Gate. `gate_eligible`/`gate_blockers` do
+  validador vão no recibo; bloqueador presente continua bloqueando.
