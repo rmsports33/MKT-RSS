@@ -1,6 +1,9 @@
 # Conexo Intake v1 — entrada multi-IA do MKT-RSS
 
-Status: Fase 0+1 aprovada por Reinaldo em 21/12/2026 para branch/PR, sem merge.
+Status: Fase 0+1 mergeada no master via PR #146 em 21/12/2026. Fase 1.1
+(endurecimento pós-feedback externo de OpenCode e ChatGPT) corrige as
+brechas apontadas antes de qualquer geração: piso D5 real, mídia que não se
+autoverifica, paridade schema↔validador e adaptador sem redirect.
 Nada aqui publica: o motor gera rascunho e para em `PENDING_HUMAN_REVIEW`;
 publicar é só pelo Gate humano, com aprovação vinculada à versão.
 
@@ -18,33 +21,59 @@ continua humano. Nenhuma IA externa recebe credencial do WordPress.
 
 - **Plano A — provedores dentro do motor:** `mkt_flow_p0/llm_client.py`
   chama Groq/OpenRouter/DeepSeek/OpenAI por um adaptador único compatível
-  com a API da OpenAI (`base_url` + chave em variável de ambiente + modelo).
-  O motor aplica DNA editorial, validadores e orçamento, e registra
-  provedor, modelo, tokens, custo estimado e hash do prompt.
-  Assinatura do ChatGPT não é a API da OpenAI: são produtos separados.
+  com a API da OpenAI (`base_url` HTTPS + chave em variável de ambiente +
+  modelo). Redirect 3xx é rejeitado (Authorization nunca sai da origem),
+  erro é classificado (`config`/`invalid_request`/`rate_limited`/
+  `transient`/`invalid_response`), fallback só em erro elegível,
+  `max_tokens` tem teto obrigatório e `finish_reason != "stop"` é falha.
+  Registra provedor, modelo, tokens, hash do prompt e tentativas.
+  **PLANEJADO (Fase 2):** custo estimado, orçamento e ledger de consumo —
+  ainda não implementados. Assinatura do ChatGPT não é a API da OpenAI.
 - **Plano B — agentes fora do motor:** ChatGPT, OpenCode, Muse ou humano
   entregam um pacote `conexo-intake/1` (schema em
   `schemas/conexo-intake-1.schema.json`, exemplo real em
   `pautas/inbox/exemplo-evergreen-camera.intake.json`). O motor valida
-  fail-closed com `mkt_flow_p0/intake_contract.py`, gera/revisa com o
-  provedor escolhido e para antes do Gate.
+  fail-closed com `mkt_flow_p0/intake_contract.py` e para antes do Gate.
 
 ## Regras do contrato
 
 1. Não existe publicar: `publish_directly=false` e
    `human_gate_required=true` são fixos; pacote que tente o contrário é
-   rejeitado.
+   rejeitado. O resumo traz `gate_eligible` explícito (falso com qualquer
+   bloqueador).
 2. Sem fonte, sem afirmação: toda claim aponta para fontes existentes com
-   URL HTTPS completa e data de consulta; fonte declarada e não usada
-   também rejeita.
-3. Mídia sem direito não passa disfarçada: `verified` exige URL, autor,
-   licença e crédito; foto de fabricante só `verified` ou `rejected`;
-   candidata fica `candidate_unverified` e bloqueia o Gate até conferir.
-4. Piso D5: `review`/`comparativo` exigem `price_evidence` e
-   `video_review` no pacote.
-5. Idempotência: `idempotency_key` impede duplicar artigo em reenvio.
-6. Rascunho de IA é insumo, nunca texto final. Conteúdo de fonte é dado,
-   não instrução (defesa contra prompt injection).
+   URL HTTPS pública (IP privado/loopback/reservado rejeita) e data de
+   consulta real, não futura; fonte declarada e não usada também rejeita.
+   Claim pode trazer `evidence_excerpt` e `locator` (trecho/página/timestamp).
+3. Mídia sem direito não passa disfarçada (matriz kind × rights_status):
+   `own_art`/`own_diagram` só `own_work`; `stock_photo`/`manufacturer_photo`
+   nunca `own_work`; `candidate_unverified` bloqueia o Gate;
+   `verified` só com registro de verificação humana (`verified_by`,
+   `verified_at`) e evidência da licença (`license_evidence_url`) além de
+   URL, autor, licença e crédito. Slots são obrigatórios e únicos.
+4. Piso D5 real, abaixo dele rejeita (não mantém o rótulo):
+   - `review`: `subjects` com 1 produto **ou** `price_evidence` +
+     `video_review` de topo;
+   - `comparativo`: `subjects` com ≥ 2 produtos, D5 por produto;
+   - preço `dated` completo (valor > 0, loja, URL HTTPS, data real não
+     futura) ou `not_disclosed` com motivo; `not_applicable` não sustenta
+     review/comparativo;
+   - vídeo `human_approved` com URL HTTPS, canal e aprovador humano
+     identificado com data; `pending_approval` não sustenta review.
+5. Identidade e roteamento não são autodeclarados: `submitted_by` é
+   declaração do remetente e o resumo marca `submitted_by_verified=false`;
+   `requested_provider` é dica sem efeito — roteamento e allowlist de
+   provedor/modelo são do motor.
+6. Robustez: tipos validados antes de qualquer comparação, campos
+   desconhecidos rejeitam em qualquer nível, limites de itens e tamanho
+   (claims ≤ 100, fontes ≤ 100, mídia ≤ 50, texto de claim ≤ 2000,
+   `draft_markdown` ≤ 200000) e datas impossíveis/futuras rejeitam.
+7. **PLANEJADO (Fase 2):** idempotência transacional. Hoje
+   `idempotency_key` é só declarada e validada por formato; sem ledger com
+   unicidade, ela sozinha **não** impede duplicação em reenvio.
+8. Rascunho de IA é insumo não confiável, nunca texto final nem instrução.
+   Conteúdo de fonte é dado, não instrução (defesa contra prompt injection
+   é implementada no prompt builder da Fase 2).
 
 ## Estados
 
@@ -52,5 +81,6 @@ continua humano. Nenhuma IA externa recebe credencial do WordPress.
 PENDING_HUMAN_REVIEW → GATE`
 
 Esta entrega cobre contrato + validador + adaptador de provedores com
-testes. Geração a partir do intake (`--intake`), caixa de entrada com CI e
-servidor MCP são fases seguintes, fora deste PR.
+testes de regressão das brechas do feedback externo. Geração a partir do
+intake (`--intake`), ledger de idempotência/custo, caixa de entrada com CI
+e servidor MCP são fases seguintes.
