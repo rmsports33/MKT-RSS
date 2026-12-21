@@ -58,13 +58,58 @@ def credito_padrao_fabricante(nome_fabricante: str) -> str:
     return f"Imagem: {nome}/Divulgação"
 
 
+def _host_oficial_fabricante(url):
+    """Nome do fabricante se o host estiver em manufacturer_sources, senao None."""
+    host = (urlsplit(url).hostname or '').lower().rstrip('.')
+    for domain, nome in load_registry().get('manufacturer_sources', {}).items():
+        if host == domain or host.endswith('.' + domain):
+            return nome
+    return None
+
+
+def _validar_fabricante_core(*, source_page, image_url, fabricante, license,
+                             credit, caption, estrito):
+    """Regra unica da excecao nominativa (decisao do proprietario, 11/12/2026).
+
+    Pagina oficial do produto em dominio registrado em
+    data/image-rights-registry.json (manufacturer_sources), credito padrao
+    'Imagem: <Fabricante>/Divulgacao' e declaracao de uso editorial
+    nominativo. Nao e licenca livre nem dispensa o Gate. Dominio fora do
+    registro rejeita: adicionar fabricante e decisao registrada no JSON,
+    nunca inferencia de agente.
+    """
+    for url in (source_page, image_url):
+        parsed = urlsplit(url)
+        if (parsed.scheme != 'https' or not parsed.hostname or parsed.username
+                or parsed.password or parsed.port is not None):
+            raise ValueError('IMAGE_FABRICANTE_ORIGEM_INVALIDA')
+    oficial = _host_oficial_fabricante(source_page)
+    if oficial is None or oficial.casefold() != fabricante.strip().casefold():
+        raise ValueError('IMAGE_FABRICANTE_ORIGEM_INVALIDA')
+    if estrito:
+        if license != LICENCA_FABRICANTE_NOMINATIVO:
+            raise ValueError('IMAGE_FABRICANTE_LICENCA_INVALIDA')
+        esperado = credito_padrao_fabricante(fabricante)
+        if credit.strip() != esperado or esperado not in caption:
+            raise ValueError('IMAGE_FABRICANTE_CREDITO_INVALIDO')
+    else:
+        # Formato legado (validate_manufacturer_image): mesma regra de
+        # origem/credito, tolerancia apenas de grafia.
+        if 'nominativo' not in license.casefold():
+            raise ValueError('IMAGE_FABRICANTE_LICENCA_INVALIDA')
+        esperado = credito_padrao_fabricante(fabricante)
+        if esperado not in caption or 'divulga' not in credit.casefold():
+            raise ValueError('IMAGE_FABRICANTE_CREDITO_INVALIDO')
+
+
 def validar_imagem_fabricante(resource):
     """Valida imagem oficial do fabricante para capa/figura editorial.
 
-    Espelha a exceção documentada do Gate: página oficial do produto
-    (Samsung monitores, com código do modelo), crédito no padrão
-    'Imagem: <Fabricante>/Divulgação' e declaração de uso editorial
-    nominativo. Não é licença livre nem dispensa o painel do Gate.
+    Formato canonico completo (id, source_page, image_url, author,
+    license, license_url == source_page, checked_at, alt, caption,
+    credit). A regra de origem/credito e a de _validar_fabricante_core,
+    generica para qualquer fabricante registrado — sem hardcode de marca
+    ou categoria.
     """
     if not isinstance(resource, dict):
         raise ValueError('IMAGE_FABRICANTE_INVALIDO')
@@ -72,17 +117,12 @@ def validar_imagem_fabricante(resource):
                 'checked_at', 'alt', 'caption', 'credit'):
         if not isinstance(resource.get(key), str) or not resource[key].strip():
             raise ValueError('IMAGE_FABRICANTE_INCOMPLETO')
-    if resource['license'] != LICENCA_FABRICANTE_NOMINATIVO:
-        raise ValueError('IMAGE_FABRICANTE_LICENCA_INVALIDA')
     if resource['license_url'] != resource['source_page']:
         raise ValueError('IMAGE_FABRICANTE_ORIGEM_INVALIDA')
-    import re as _re
-    pagina = resource['source_page']
-    if not _re.match(r'https://(?:www\.)?samsung\.com/br/monitors/[^\s]*ls\d{2}', pagina, _re.I):
-        raise ValueError('IMAGE_FABRICANTE_ORIGEM_INVALIDA')
-    esperado = credito_padrao_fabricante(resource['author'])
-    if resource['credit'].strip() != esperado or esperado not in resource['caption']:
-        raise ValueError('IMAGE_FABRICANTE_CREDITO_INVALIDO')
+    _validar_fabricante_core(
+        source_page=resource['source_page'], image_url=resource['image_url'],
+        fabricante=resource['author'], license=resource['license'],
+        credit=resource['credit'], caption=resource['caption'], estrito=True)
     return copy.deepcopy(resource)
 
 
@@ -119,11 +159,12 @@ def validate_affiliate_image(resource):
 
 
 def validate_manufacturer_image(resource):
-    """Valida imagem oficial do fabricante (excecao editorial nominativa).
+    """Adaptador do formato legado para a regra unica de fabricante.
 
-    Regra do proprietario (11/12/2026): legenda padrao
-    'Imagem: <Fabricante>/Divulgacao', origem oficial registrada e credito.
-    Nao e licenca livre nem dispensa o Gate.
+    Campos legados: image_url, fabricante, credit, caption, license,
+    origin_url. A validacao de origem oficial, credito padrao e uso
+    nominativo e a mesma de validar_imagem_fabricante; nao existe mais
+    caminho que aceite qualquer HTTPS com '/Divulgacao' na legenda.
     """
     if not isinstance(resource, dict):
         raise ValueError('IMAGE_MANUFACTURER_INVALID')
@@ -131,12 +172,10 @@ def validate_manufacturer_image(resource):
                 'license', 'origin_url'):
         if not isinstance(resource.get(key), str) or not resource[key].strip():
             raise ValueError('IMAGE_MANUFACTURER_PROVENANCE_INCOMPLETE')
-    if '/Divulgação' not in resource['caption'] and '/Divulgacao' not in resource['caption']:
-        raise ValueError('IMAGE_MANUFACTURER_CAPTION_INVALID')
-    for key in ('image_url', 'origin_url'):
-        p = urlsplit(resource[key])
-        if p.scheme != 'https' or not p.hostname or p.username or p.password or p.port is not None:
-            raise ValueError('IMAGE_MANUFACTURER_URL_INVALID')
+    _validar_fabricante_core(
+        source_page=resource['origin_url'], image_url=resource['image_url'],
+        fabricante=resource['fabricante'], license=resource['license'],
+        credit=resource['credit'], caption=resource['caption'], estrito=False)
     return copy.deepcopy(resource)
 
 

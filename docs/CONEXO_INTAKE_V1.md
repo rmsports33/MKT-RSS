@@ -45,12 +45,19 @@ continua humano. Nenhuma IA externa recebe credencial do WordPress.
    URL HTTPS pública (IP privado/loopback/reservado rejeita) e data de
    consulta real, não futura; fonte declarada e não usada também rejeita.
    Claim pode trazer `evidence_excerpt` e `locator` (trecho/página/timestamp).
-3. Mídia sem direito não passa disfarçada (matriz kind × rights_status):
-   `own_art`/`own_diagram` só `own_work`; `stock_photo`/`manufacturer_photo`
-   nunca `own_work`; `candidate_unverified` bloqueia o Gate;
-   `verified` só com registro de verificação humana (`verified_by`,
+3. Mídia sem direito não passa disfarçada (matriz kind × rights_status;
+   política canônica em `docs/POLITICA_MIDIA_V1.md`):
+   `own_art`/`own_diagram` só `own_work`; `ai_generated` só
+   `generated_declared` com proveniência completa e consentimento do
+   proprietário registrado (sem ele, bloqueia o Gate);
+   `stock_photo`/`manufacturer_photo` nunca `own_work`;
+   `candidate_unverified` bloqueia o Gate; `verified` só com verificador
+   humano identificado (`verified_by: {name, role: owner|human_reviewer}`,
    `verified_at`) e evidência da licença (`license_evidence_url`) além de
-   URL, autor, licença e crédito. Slots são obrigatórios e únicos.
+   URL, autor, licença e crédito; `manufacturer_nominative` só para
+   `manufacturer_photo` pela exceção de 11/12/2026 (crédito padrão
+   `Imagem: <Fabricante>/Divulgação`, licença de uso editorial nominativo,
+   verificador humano). Slots são obrigatórios e únicos.
 4. Piso D5 real, abaixo dele rejeita (não mantém o rótulo):
    - `review`: `subjects` com 1 produto **ou** `price_evidence` +
      `video_review` de topo;

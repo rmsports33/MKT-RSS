@@ -203,7 +203,7 @@ def test_verified_com_registro_humano_aceita(pacote):
         "slot": "foto_y", "kind": "stock_photo", "rights_status": "verified",
         "source_url": "https://example.com/foto", "author": "Autor Qualquer",
         "license": "CC0 1.0", "credit_line": "Foto: Autor",
-        "verified_by": "Reinaldo", "verified_at": ONTEM,
+        "verified_by": {"name": "Reinaldo", "role": "owner"}, "verified_at": ONTEM,
         "license_evidence_url": "https://example.com/licenca",
     }]
     pacote["gate_requirements"]["pending_items"] = []
@@ -329,3 +329,76 @@ def test_paridade_schema_validador(pacote):
 
     for nome, pkg in casos.items():
         assert schema_ok(pkg) == python_ok(pkg), f"divergencia em {nome}"
+
+
+# --- Fase 0 imagens: taxonomia e verificador humano ------------------------
+
+def test_verified_by_texto_livre_rejeita(pacote):
+    pacote["media"] = [{
+        "slot": "foto_y", "kind": "stock_photo", "rights_status": "verified",
+        "source_url": "https://example.com/foto", "author": "Autor Qualquer",
+        "license": "CC0 1.0", "credit_line": "Foto: Autor",
+        "verified_by": "opencode", "verified_at": ONTEM,
+        "license_evidence_url": "https://example.com/licenca",
+    }]
+    with pytest.raises(IntakeError):
+        validate_intake(pacote)
+
+
+def test_fabricante_nominativo_aceita_com_credito_padrao(pacote):
+    pacote["media"] = [{
+        "slot": "produto", "kind": "manufacturer_photo",
+        "rights_status": "manufacturer_nominative",
+        "source_url": "https://www.hisense.com.br/tv/qd6sf/",
+        "author": "Hisense",
+        "license": "Uso editorial nominativo (fabricante)",
+        "credit_line": "Imagem: Hisense/Divulgação",
+        "verified_by": {"name": "Reinaldo", "role": "owner"},
+        "verified_at": ONTEM,
+    }]
+    pacote["gate_requirements"]["pending_items"] = []
+    resumo = validate_intake(pacote)
+    assert resumo["gate_eligible"] is True
+
+
+def test_fabricante_nominativo_credito_errado_rejeita(pacote):
+    pacote["media"] = [{
+        "slot": "produto", "kind": "manufacturer_photo",
+        "rights_status": "manufacturer_nominative",
+        "source_url": "https://www.hisense.com.br/tv/qd6sf/",
+        "author": "Hisense",
+        "license": "Uso editorial nominativo (fabricante)",
+        "credit_line": "Foto: Hisense",
+        "verified_by": {"name": "Reinaldo", "role": "owner"},
+        "verified_at": ONTEM,
+    }]
+    with pytest.raises(IntakeError):
+        validate_intake(pacote)
+
+
+def test_ai_generated_sem_consentimento_bloqueia_gate(pacote):
+    pacote["media"] = [{
+        "slot": "capa", "kind": "ai_generated",
+        "rights_status": "generated_declared",
+        "generated_by": "modelo-x", "generated_at": ONTEM,
+        "prompt": "ilustracao editorial de smartphone fotografando a noite",
+        "alt_text": "Ilustracao de smartphone fotografando a noite",
+        "image_is_illustrative": True, "official_product_photo": False,
+    }]
+    pacote["gate_requirements"]["pending_items"] = []
+    resumo = validate_intake(pacote)
+    assert resumo["gate_eligible"] is False
+    assert any("consentimento" in b for b in resumo["gate_blockers"])
+
+
+def test_ai_generated_como_foto_oficial_rejeita(pacote):
+    pacote["media"] = [{
+        "slot": "capa", "kind": "ai_generated",
+        "rights_status": "generated_declared",
+        "generated_by": "modelo-x", "generated_at": ONTEM,
+        "prompt": "ilustracao editorial de smartphone fotografando a noite",
+        "alt_text": "Ilustracao", "image_is_illustrative": True,
+        "official_product_photo": True, "owner_consent_ref": "lote-2026-12-21",
+    }]
+    with pytest.raises(IntakeError):
+        validate_intake(pacote)

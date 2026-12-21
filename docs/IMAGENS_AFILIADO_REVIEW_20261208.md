@@ -1,5 +1,12 @@
 # Imagens de afiliado em reviews — possibilidades e limites (08/12/2026)
 
+> **Reconciliação 21/12/2026:** a política canônica de mídia é
+> `docs/POLITICA_MIDIA_V1.md`. Onde este documento divergir dela
+> (incluindo a exceção nominativa de fabricante de 11/12/2026 e o
+> registro de Amazon como não adotado), vale a política v1; este texto
+> fica como histórico da análise.
+
+
 **Estado:** pesquisa documental. Nenhuma regra alterada, nenhuma imagem baixada
 de marketplace, nenhuma credencial usada. Vale para **qualquer marca**, não só Samsung.
 

@@ -169,12 +169,14 @@ Qualquer exceção a esta cláusula requer comunicação prévia e expressa ao p
 - Golden set: 2 posts gerados (A57 e TCL 50P7L → Pinterest) e 6 bloqueios/recusas registrados; relatório em `output/fase3_golden/RELATORIO_GOLDEN_SET_FASE3.md`. Texto-fonte: resumos da homepage (corpo integral do artigo não lido — falha de rede, não repetida); URL da TCL não verificada (post usa a homepage como link); preço da TCL de 29/09/2026 datado mas desatualizado.
 - Testes: 29 novos em `tests/test_social_post.py`; suíte exigida (social + authorial_origin + review_contract + review_flow + broker_transport + core_offline) com 125 passed.
 
-## Imagens de produto e artigos de oferta — 11/12/2026
+## Imagens de produto e artigos de oferta — 11/12/2026, reconciliado 21/12/2026
 
-- Hierarquia de fontes de imagem: (1) foto própria ou banco licenciado; (2) imagem oficial do fabricante na página do produto, com legenda padrão `Imagem: <Fabricante>/Divulgação` e registro da origem + uso editorial nominativo na ficha da mídia (exceção documentada do Gate, espelhada em `validar_imagem_fabricante`); (3) nunca foto de vendedor/marketplace, de concorrente ou extraída de RSS sem origem conhecida.
+- Política canônica única: `docs/POLITICA_MIDIA_V1.md`. Em conflito, ela prevalece sobre documentos de mídia anteriores; regra nova entra lá primeiro, como emenda datada, e só depois no código.
+- Hierarquia de fontes de imagem: (1) foto própria/arte própria ou banco licenciado; (2) imagem oficial do fabricante na página do produto, com legenda padrão `Imagem: <Fabricante>/Divulgação`, origem registrada e domínio oficial em `manufacturer_sources` (`data/image-rights-registry.json`) — exceção documentada do Gate, uso editorial nominativo, espelhada em `validar_imagem_fabricante`; (3) imagem gerada por IA só após busca gratuita sem opção adequada, com proveniência completa e consentimento do proprietário por lote; (4) imagem de afiliado só como figura interna com disclosure, nunca capa (Amazon não adotado, decisão de 21/12/2026); (5) nunca foto de vendedor/marketplace, de concorrente ou extraída de RSS sem origem conhecida.
 - Nunca cite nome próprio de vendedor/loja vendedora em texto, legenda ou fonte visível; use "vendedor" genérico ou omita.
 - Oferta/afiliado: sempre em retângulo (caixa com borda) com a imagem do produto ao lado do link de afiliado em botão retangular e disclosure visível; nunca link solto em lista.
 - Foto do fabricante não é licença livre: a exceção é de uso nominativo editorial com crédito, e não dispensa o Gate nem a assinatura do proprietário.
+- `capa` e `licenca_imagem` são bloqueadores de publicação (não de rascunho privado). Quem verifica direitos é humano identificado (`verified_by: {name, role}`); agente não verifica nem aprova imagem.
 
 <!-- CONEXO_QUALITY_CONTRACT:START schema=conexo-editorial-quality-contract/1.1 hash=6b55c87c15b004169a77a73d3064fb02072c1cc370e7c9be68bee20e9abde9f7
 **Identidade editorial:** O objetivo é fazer do ConexoTech uma publicação que não apenas acompanha os acontecimentos tecnológicos, mas ajuda o leitor a compreender como eles se conectam.
