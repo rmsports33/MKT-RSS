@@ -1,0 +1,217 @@
+{
+  "schema": "conexo-intake/1",
+  "idempotency_key": "hisense-qd6sf-guia-2026-12-21-v1",
+  "origin_kind": "PRODUCT_DATA",
+  "genre": "evergreen_guia",
+  "submitted_by": {
+    "agent": "opencode",
+    "model": "deepseek-v4.1-flash-free",
+    "submitted_at": "2026-12-21T12:25:00-03:00"
+  },
+  "topic": "Hisense QD6SF 50 polegadas (50QD6SF): ficha oficial, limites do Hi-QLED/DLED e preço datado antes de comprar",
+  "brief": {
+    "angle": "Mostrar o que a ficha oficial e o aviso legal da Hisense realmente confirmam sobre o QD6SF de 50 polegadas (50QD6SF) e separar isso do marketing de MiniLED e 120 Hz VRR, para o leitor decidir com preço datado e sem transformar relatos de vídeos em testes de laboratório.",
+    "audience": "Consumidor brasileiro que procura smart TV 4K de entrada com Fire TV embutido e quer evitar pagar por recurso anunciado que a ficha oficial não confirma.",
+    "structure": [
+      "Abertura: o que a Hisense anuncia para o QD6SF e o que a ficha oficial do 50QD6SF realmente confirma",
+      "Por que o marketing de MiniLED e 120 Hz VRR não fecha com a tabela DLED/60 Hz da página oficial",
+      "Ficha técnica comentada do 50QD6SF: tela 4K, 60 Hz, 3x HDMI 2.0, 2x USB 2.0, 2x 8 W, 1119 x 650 x 80 mm, 8,7 kg e 120 W",
+      "Fire TV, Alexa, HDMI eARC e o aviso legal de não suporte a HEVC (H.265) e Dolby Vision",
+      "O que vídeos brasileiros de terceiros relatam (Direct LED, 300 nits citados, blooming) e por que não são medição de laboratório",
+      "Preço datado na Amazon.com.br em 21/12/2026 e checklist de compra para quem busca TV 4K de entrada",
+      "Limites do guia, perguntas frequentes e fontes consultadas"
+    ],
+    "keywords": [
+      "Hisense QD6SF",
+      "50QD6SF",
+      "TV Hisense 50 polegadas",
+      "smart TV 4K com Fire TV",
+      "TV QLED de entrada",
+      "DLED 60 Hz",
+      "Dolby Atmos",
+      "preço Hisense QD6SF"
+    ],
+    "honest_limits": [
+      "A ConexoTech não testou o 50QD6SF em mãos; as observações de imagem citadas são relatos de vídeos de terceiros, não medições instrumentais.",
+      "A página oficial da Hisense mistura marketing de MiniLED com AI Dimming e 120 Hz VRR com tabela de luz de fundo DLED e taxa de movimento de 60 Hz, além de campos vazios nas variantes de 50, 55 e 65 polegadas; MiniLED e 120 Hz nativos não são afirmados como fato para o 50QD6SF.",
+      "A própria página oficial informa que o produto não suporta HEVC (H.265) nem Dolby Vision, embora vídeos de terceiros mostrem Dolby Vision; a divergência precisa ser esclarecida com o fabricante.",
+      "Não há vídeo-review brasileiro aprovado do SKU exato 50QD6SF com medições reais; por isso o pacote sai como guia/ficha (evergreen_guia), não como review.",
+      "O preço de R$ 2.148,00 é uma oferta da Amazon.com.br consultada em 21/12/2026 (até 10x de R$ 214,80 sem juros, em estoque, vendida pela Amazon.com.br); preço, estoque e formas de pagamento mudam e precisam ser revalidados antes do Gate.",
+      "Nenhuma foto de banco de imagens, fabricante ou marketplace foi incluída como verified; a capa e o diagrama propostos são arte própria a produzir e revisar."
+    ]
+  },
+  "claims": [
+    {
+      "id": "c1",
+      "text": "A página oficial brasileira da Hisense apresenta a linha QD6SF como Smart TV Hi-QLED 4K com sistema Fire TV embutido, AI 4K Upscaler e Dolby Atmos, disponível em 43, 50, 55 e 65 polegadas.",
+      "source_ids": ["s1"],
+      "evidence_type": "official_spec",
+      "caveat": "A página de produto usa um seletor de variantes com campos vazios em 50, 55 e 65 polegadas e não publica preço; o drawer 'Onde comprar' retornou lista de varejistas vazia na coleta."
+    },
+    {
+      "id": "c2",
+      "text": "Na tabela técnica da Hisense, a variante de 50 polegadas (50QD6SF) aparece com resolução 4K 3840x2160, taxa de movimento de 60 Hz, luz de fundo DLED, alto-falantes de 2x8 W, três entradas HDMI 2.0, duas USB 2.0, HDMI eARC, Alexa, Wi-Fi e Bluetooth, 1119 x 650 x 80 mm sem suporte, 8,7 kg, consumo de 120 W, standby de até 0,5 W e garantia de 12 meses.",
+      "source_ids": ["s1"],
+      "evidence_type": "official_spec",
+      "caveat": "Vários campos da variante de 50 polegadas vêm vazios e herdam valores padrão da página; dimensão e peso são os únicos campos preenchidos especificamente para 50 polegadas."
+    },
+    {
+      "id": "c3",
+      "text": "A página oficial do QD6SF traz aviso legal de que o produto não oferece suporte a conteúdo HEVC (H.265) nem a Dolby Vision, com possível impacto em títulos de plataformas de streaming.",
+      "source_ids": ["s1"],
+      "evidence_type": "official_spec",
+      "caveat": "Alguns vídeos de terceiros mostram Dolby Vision ativado; a divergência entre o aviso legal oficial e os vídeos precisa ser esclarecida com a Hisense antes de afirmar suporte."
+    },
+    {
+      "id": "c4",
+      "text": "A própria página oficial da Hisense mistura informações: o nome padrão do modelo diz 'Hi-QLED 4K + MiniLED com AI Dimming', o marketing cita tela de 60Hz nativos e 120Hz VRR, mas a tabela técnica traz luz de fundo DLED e taxa de movimento de 60 Hz; nos seletores de 55 e 65 polegadas o nome exibido é Hisense QD68SG.",
+      "source_ids": ["s1"],
+      "evidence_type": "official_spec",
+      "caveat": "A divergência é interna à página oficial (blocos data-default, data-variant-50/55/65 e texto de marketing); não há confirmação de MiniLED nem de 120 Hz nativos para o 50QD6SF."
+    },
+    {
+      "id": "c5",
+      "text": "No vídeo do Mundo Conectado sobre a linha QD6SF (unidade de 50 polegadas), o apresentador descreve o painel como Direct LED, sem zonas de iluminação, e de 60 Hz (00:01:06-00:01:13, 00:03:38-00:03:42 e 00:14:39-00:14:47), e relata blooming e vazamento de luz nas bordas em teste visual, não instrumental (00:14:48-00:15:01).",
+      "source_ids": ["s3"],
+      "evidence_type": "independent_review",
+      "caveat": "Vídeo de terceiro sem medição instrumental própria de brilho, contraste ou input lag; a descrição do canal cita o modelo genérico QD6 (QD6NF) e não é vídeo-review aprovado."
+    },
+    {
+      "id": "c6",
+      "text": "O Mundo Conectado cita contraste anunciado típico de 5.000:1 e brilho típico de 300 nits para a QD6SF, dizendo que a TV 'não passa de 300 nits' (00:09:20-00:09:45), sem apresentar medição própria com instrumento.",
+      "source_ids": ["s3"],
+      "evidence_type": "independent_review",
+      "caveat": "Valores citados como anunciados, não medidos pelo canal nem confirmados na ficha oficial da Hisense."
+    },
+    {
+      "id": "c7",
+      "text": "O canal Aprendemos Juntos afirma que a QD6SF é uma TV QLED, e não mini LED (00:00:41-00:00:45).",
+      "source_ids": ["s4"],
+      "evidence_type": "independent_review",
+      "caveat": "Opinião de canal de ofertas, sem medição; o vídeo é de 09/11/2026 e os preços promocionais que cita são históricos, não usados como preço datado."
+    },
+    {
+      "id": "c8",
+      "text": "No teste de jogos no Xbox, o canal Tech Diny afirma que a QD6SF não é mini LED e não tem local dimming, descrevendo-a como TV LCD simples (00:02:37-00:02:43), e avalia o atraso de entrada como bom no modo jogo (00:04:58-00:05:01), sem apresentar medição instrumental.",
+      "source_ids": ["s5"],
+      "evidence_type": "independent_review",
+      "caveat": "Relato qualitativo de uso em vídeo de 16/12/2026; não substitui medição de input lag nem aprovação de vídeo-review."
+    },
+    {
+      "id": "c9",
+      "text": "O canal Tech Diny, em review da QD6SF de 50 polegadas, diz que a TV tem 'só um 300 nits' de brilho (00:05:23-00:05:26) e comenta contraste e cores do painel, sem apresentar medição instrumental própria.",
+      "source_ids": ["s6"],
+      "evidence_type": "independent_review",
+      "caveat": "Comentário qualitativo de vídeo de 14/12/2026; o valor de 300 nits não é confirmado na ficha oficial e não é medição de laboratório."
+    },
+    {
+      "id": "c10",
+      "text": "Em 21/12/2026, a oferta do Hisense 50QD6SF (ASIN B0HMX7CTSY) na Amazon.com.br anunciava R$ 2.148,00, em até 10x de R$ 214,80 sem juros (total parcelado de R$ 2.148,00), em estoque e vendida pela própria Amazon.com.br; a página listava Pix, cartão de crédito e NuPay entre as formas de pagamento, sem desconto específico de Pix identificado.",
+      "source_ids": ["s2"],
+      "evidence_type": "editorial_synthesis",
+      "caveat": "Preço, estoque e condições mudam; revalidar a oferta antes do Gate. A página não exibia preço 'no Pix' nem cupom na coleta; o valor não inclui promoções condicionais não exibidas."
+    },
+    {
+      "id": "c11",
+      "text": "Síntese editorial: o 50QD6SF se posiciona como TV 4K de entrada com Fire TV e conectividade adequada para o preço anunciado de R$ 2.148,00, mas a decisão de compra deve ponderar que a tabela oficial aponta DLED e 60 Hz, não confirma MiniLED nem 120 Hz nativos para os 50 polegadas e veda HEVC e Dolby Vision; sem vídeo-review brasileiro aprovado com medições do SKU exato, o conteúdo deve sair como guia/ficha, não como review.",
+      "source_ids": ["s1", "s2", "s3", "s4", "s5", "s6"],
+      "evidence_type": "editorial_synthesis",
+      "caveat": "Síntese editorial a partir das fontes listadas; não é recomendação de compra nem teste em mãos."
+    }
+  ],
+  "sources": [
+    {
+      "id": "s1",
+      "url": "https://www.hisense.com.br/tv/qd6sf/",
+      "publisher": "Hisense Brasil",
+      "title": "QD6SF - Hisense (Smart TV Hi-QLED 4K)",
+      "accessed_at": "2026-12-21"
+    },
+    {
+      "id": "s2",
+      "url": "https://www.amazon.com.br/Hisense-Polegadas-50QD6SF-Hi-QLED-Upscaler/dp/B0HMX7CTSY",
+      "publisher": "Amazon.com.br",
+      "title": "Hisense Smart TV 4K 50\" Polegadas 50QD6SF Hi-QLED 4K, Dolby Atmos, Upscaler, Fire TV, Modo Game Plus e Modo AI Sports",
+      "accessed_at": "2026-12-21"
+    },
+    {
+      "id": "s3",
+      "url": "https://www.youtube.com/watch?v=t9zTP4rbck4",
+      "publisher": "Mundo Conectado (YouTube)",
+      "title": "Hisense QD6SF: testei a PRIMEIRA TV com Fire TV do Brasil! Vale a pena?",
+      "accessed_at": "2026-12-21"
+    },
+    {
+      "id": "s4",
+      "url": "https://www.youtube.com/watch?v=FOsupe_I6I0",
+      "publisher": "Aprendemos Juntos (YouTube)",
+      "title": "A PRIMEIRA TV com FIRE TV OS da AMAZON no BRASIL! HISENSE QD6SF",
+      "accessed_at": "2026-12-21"
+    },
+    {
+      "id": "s5",
+      "url": "https://www.youtube.com/watch?v=b4ELLWn_7LE",
+      "publisher": "Tech Diny (YouTube)",
+      "title": "Hisense QD6SF: A melhor TV barata para jogar no seu console?",
+      "accessed_at": "2026-12-21"
+    },
+    {
+      "id": "s6",
+      "url": "https://www.youtube.com/watch?v=uBB9qlfB88M",
+      "publisher": "Tech Diny (YouTube)",
+      "title": "Hisense QD6SF: será que essa TV barata entrega tudo o que promete?",
+      "accessed_at": "2026-12-21"
+    }
+  ],
+  "media": [
+    {
+      "slot": "capa",
+      "kind": "own_art",
+      "rights_status": "own_work",
+      "author": "ConexoTech",
+      "license": "arte própria",
+      "credit_line": "Arte: ConexoTech",
+      "alt_text": "Arte de capa com o Hisense 50QD6SF e a comparação entre o marketing e a ficha oficial (Hi-QLED, DLED, 60 Hz)",
+      "source_url": null
+    },
+    {
+      "slot": "diagrama_ficha_vs_marketing",
+      "kind": "own_diagram",
+      "rights_status": "own_work",
+      "author": "ConexoTech",
+      "license": "arte própria",
+      "credit_line": "Arte: ConexoTech",
+      "alt_text": "Diagrama próprio separando o que a ficha oficial confirma, o que o marketing afirma e o que os vídeos de terceiros relatam sobre o Hisense QD6SF",
+      "source_url": null
+    }
+  ],
+  "price_evidence": {
+    "status": "dated",
+    "amount_brl": 2148.0,
+    "store": "Amazon.com.br",
+    "url": "https://www.amazon.com.br/Hisense-Polegadas-50QD6SF-Hi-QLED-Upscaler/dp/B0HMX7CTSY",
+    "checked_at": "2026-12-21"
+  },
+  "video_review": {
+    "status": "not_applicable",
+    "url": null,
+    "channel": null
+  },
+  "requested_provider": {
+    "provider": null,
+    "model": null,
+    "role": null
+  },
+  "draft_markdown": null,
+  "gate_requirements": {
+    "human_gate_required": true,
+    "publish_directly": false,
+    "pending_items": [
+      "Vídeo-review: não foi localizado vídeo-review brasileiro do SKU exato 50QD6SF com medições instrumentais próprias; por isso o pacote sai como guia/ficha (evergreen_guia), com video_review.status=not_applicable. Se o Gate exigir review, um humano precisa localizar e aprovar vídeo-review do 50QD6SF vendido no Brasil ou manter o formato guia.",
+      "Revalidar antes do Gate a oferta Amazon.com.br (ASIN B0HMX7CTSY, https://www.amazon.com.br/Hisense-Polegadas-50QD6SF-Hi-QLED-Upscaler/dp/B0HMX7CTSY): R$ 2.148,00, até 10x de R$ 214,80 sem juros, em estoque, Enviado/Vendido Amazon.com.br, Pix/cartão/NuPay, sem desconto Pix identificado na coleta de 21/12/2026.",
+      "Esclarecer com a Hisense (ou manual/embalagem do 50QD6SF) as divergências oficiais: marketing de MiniLED com AI Dimming e 120Hz VRR versus tabela com DLED e 60Hz; campos vazios nas variantes 50/55/65 e nome QD68SG em 55/65; e o aviso legal de não suporte a HEVC (H.265) e Dolby Vision, que vídeos de terceiros contradizem.",
+      "Produzir a arte final própria (capa e diagrama). Se o Gate exigir fotos reais, selecionar imagem com licença verificada (banco de imagens com página de licença conferida ou acervo próprio); nenhuma foto de fabricante, de banco de imagens ou de marketplace entrou como verified neste pacote.",
+      "Revisão humana independente de texto, fontes, preço, divulgação de afiliado e conformidade antes de qualquer rascunho no WordPress; human_gate_required=true e publish_directly=false."
+    ]
+  }
+}
