@@ -165,6 +165,13 @@ def lint_draft(markdown: str, pkg: dict, *, today: date | None = None,
                                      f"pacote.media[{m.get('slot')}]",
                                      "credit_line vazio", "Registrar o credito."))
 
+    # 8b. Metadado interno vazado para o artigo (primeira geracao real).
+    if "bloqueadores do gate" in text.casefold():
+        findings.append(_finding(
+            "texto.metadado_interno", "BLOCKER", "rascunho",
+            "secao 'Bloqueadores do Gate' dentro do artigo",
+            "Remover: bloqueador e metadado de processo, fica no recibo."))
+
     # 9. Referencias geradas das sources[] e credito nas figuras.
     if pkg.get("sources") and not re.search(
             r"^##\s+Fontes e refer", text, re.M | re.I):
