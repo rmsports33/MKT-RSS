@@ -162,3 +162,10 @@ def test_load_package_invalido_e_grande(tmp_path):
     big.write_text('{"x": "' + "a" * 1_000_001 + '"}', encoding="utf-8")
     with pytest.raises(GenerationError, match="excede"):
         load_package(big)
+
+
+def test_prompt_sem_bloqueadores_e_referencias_automaticas(tmp_path):
+    pkg = json.loads(EXAMPLE.read_text())
+    prompt = build_prompt(pkg, validate_intake(pkg))[1]["content"]
+    assert "declarados ao final" not in prompt
+    assert "Nao inclua bloqueadores" in prompt
