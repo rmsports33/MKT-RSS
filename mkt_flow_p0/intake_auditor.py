@@ -103,16 +103,29 @@ def _audit_text_full(client, provider, markdown, pkg, model=None):
     # Pacote completo relevante: sem preco, video, topico e brief o
     # auditor nao tem como conferir coerencia nota/preco/angulo nem a
     # atribuicao "medido por [canal]" que as regras mandam conferir.
+    # Prompt compacto: pacote completo + rascunho estourou o teto da
+    # camada free da Groq (HTTP 413 deterministico na regeneracao v2).
+    # Claims em texto integral (o auditor precisa conferir numero na
+    # claim), fontes so id/veiculo, rascunho sem o bloco de referencias.
+    brief = pkg.get("brief") or {}
+    compact_pkg = {
+        "genre": pkg.get("genre"), "topic": pkg.get("topic"),
+        "angle": brief.get("angle"),
+        "honest_limits": brief.get("honest_limits"),
+        "claims": [{"id": c.get("id"), "text": c.get("text"),
+                    "caveat": c.get("caveat"),
+                    "source_ids": c.get("source_ids")}
+                   for c in pkg.get("claims") or [] if isinstance(c, dict)],
+        "sources": [{"id": s.get("id"), "publisher": s.get("publisher")}
+                    for s in pkg.get("sources") or [] if isinstance(s, dict)],
+        "price_evidence": pkg.get("price_evidence"),
+        "video_review": pkg.get("video_review"),
+    }
+    draft = markdown.split("## Fontes e refer")[0].rstrip()
     messages = [
         {"role": "system", "content": _SYSTEM + "\n" + _TEXT_RULES},
-        {"role": "user", "content": _delimited("pacote", {
-            "genre": pkg.get("genre"), "topic": pkg.get("topic"),
-            "brief": pkg.get("brief"), "claims": pkg.get("claims"),
-            "sources": pkg.get("sources"),
-            "price_evidence": pkg.get("price_evidence"),
-            "video_review": pkg.get("video_review"),
-            "honest_limits": pkg.get("honest_limits")})
-         + "\n" + _delimited("rascunho", markdown)},
+        {"role": "user", "content": _delimited("pacote", compact_pkg)
+         + "\n" + _delimited("rascunho", draft)},
     ]
     result = client.chat(provider, messages, model=model,
                          temperature=0.0, response_json=True)

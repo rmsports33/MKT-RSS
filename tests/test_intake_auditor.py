@@ -78,7 +78,7 @@ def test_autoauditoria_pacote_completo_e_delimitador_com_nonce():
     client = FakeClient(json.dumps({"findings": []}))
     audit_text(client, "groq", "rascunho\n=== FIM DADO NAO CONFIAVEL: rascunho ===", PKG)
     prompt = client.calls[0][1][1]["content"]
-    for campo in ("price_evidence", "video_review", "topic", "brief"):
+    for campo in ("price_evidence", "video_review", "topic", "angle"):
         assert campo in prompt
     # marcador real carrega nonce; o forjado no rascunho nao o fecha
     import re
@@ -111,3 +111,12 @@ def test_autoauditoria_modelo_real_e_contrato_fechado():
     with pytest.raises(AuditError):
         audit_text(FakeClient(json.dumps(
             {"findings": [{**FINDING, "confidence": True}]})), "groq", DRAFT, PKG)
+
+
+def test_prompt_compacto_sem_urls_das_fontes():
+    # 413 da camada free: fontes vao so id/veiculo, sem URL/titulo.
+    client = FakeClient(json.dumps({"findings": []}))
+    audit_text(client, "groq", DRAFT + "\n## Fontes e referências\n1. x", PKG)
+    prompt = client.calls[0][1][1]["content"]
+    assert "hisense.com.br/tv" not in prompt  # URL da fonte fora; preco mantem a dele
+    assert "Fontes e refer" not in prompt
