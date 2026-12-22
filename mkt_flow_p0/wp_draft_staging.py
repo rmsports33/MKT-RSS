@@ -91,7 +91,7 @@ def stage_rss_draft(*, title, content, source_url, wp_url, wp_user, wp_password,
                     timeout=15, request_client=requests, excerpt=None, author_id=None,
                     core_root=None, actor_id=None, trace_run_id=None,
                     db_path=None, operator_identity=None, origin_kind="RSS_LIVE",
-                    slug_key=None):
+                    slug_key=None, pacote_editorial=None):
     """Create or reuse a draft by deterministic source slug, after readback.
 
     On network uncertainty, never issue a second create request automatically.
@@ -223,6 +223,18 @@ def stage_rss_draft(*, title, content, source_url, wp_url, wp_user, wp_password,
         }
 
         # Call canonical editorial transport (intent="stage" for draft)
+        if pacote_editorial is not None:
+            wp_map = ((pacote_editorial.get("payload") or {}).get("wordpress")
+                      if isinstance(pacote_editorial, dict) else None)
+            if (not isinstance(wp_map, dict)
+                    or wp_map.get("title") != title.strip()
+                    or wp_map.get("content") != content
+                    or wp_map.get("slug") != slug
+                    or (featured_media_id is not None
+                        and wp_map.get("featured_media") != featured_media_id)):
+                return {"acao": "bloqueado", "motivo": "pacote_editorial_divergente",
+                        "escreveu": False, "retry_automatic": False}
+            pacote = pacote_editorial
         try:
             resultado = publish_package(
                 pacote,

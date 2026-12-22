@@ -24,6 +24,7 @@ from mkt_flow_p0.editorial_wp_normalize import converter_markdown_para_html_comp
 from mkt_flow_p0.intake_contract import IntakeError, validate_intake
 from mkt_flow_p0.intake_generation import GenerationError, load_package
 from mkt_flow_p0.intake_linter import lint_draft
+from mkt_flow_p0.pacote_canonico_rss import montar_pacote_canonico
 from mkt_flow_p0.wp_draft_staging import ALLOWED_SITES, _slug, stage_rss_draft
 
 SCHEMA = "conexo-intake-wordpress/1"
@@ -53,6 +54,97 @@ def _fonte(pkg: dict) -> str:
             if url.startswith("https://"):
                 return url
     return ""
+
+
+def _handoff_intake(pkg: dict, markdown: str, html: str, titulo: str,
+                    slug: str) -> dict:
+    fontes = [s for s in pkg.get("sources") or [] if isinstance(s, dict)]
+    url_por_id = {s.get("id"): s.get("url") for s in fontes}
+    html_sha = hashlib.sha256(html.encode("utf-8")).hexdigest()
+    return {
+        "markdown": markdown,
+        "version_sha256": html_sha,
+        "metadata": {
+            "article_id": str(pkg.get("idempotency_key") or ""),
+            "title": titulo,
+            "seo": {"title": titulo, "description": "", "slug": slug},
+            "sources": [
+                {"name": s.get("publisher") or s.get("url"), "url": s.get("url"),
+                 "kind": s.get("kind") or "primary_article"}
+                for s in fontes
+            ],
+            "claims": [
+                {"id": c.get("id"), "text": c.get("text"),
+                 "source_urls": [url_por_id[i] for i in (c.get("source_ids") or [])
+                                 if url_por_id.get(i)],
+                 "review_status": "UNKNOWN"}
+                for c in pkg.get("claims") or [] if isinstance(c, dict)
+            ],
+            "origin": {"producer": "mkt_rss", "kind": "RSS_LIVE",
+                       "evidence": {"generation_status": "PASS",
+                                    "content_sha256": html_sha}},
+        },
+    }
+
+
+def _durabilidade(genre: str) -> str:
+    return ("evergreen" if genre.startswith(("evergreen", "review", "comparativo"))
+            else "news")
+
+
+def pacote_canonico_intake(*, pkg: dict, markdown: str, html: str,
+                           titulo: str, slug: str, core_root: str,
+                           midias: dict | None = None,
+                           review_report: dict | None = None) -> dict:
+    """Pacote editorial-workflow/2 a partir da pauta intake (nada inventado)."""
+    brief = pkg.get("brief") if isinstance(pkg.get("brief"), dict) else {}
+    genre = str(pkg.get("genre") or "noticia")
+    por_slot = {m.get("slot"): m for m in pkg.get("media") or [] if isinstance(m, dict)}
+    imagens = []
+    for slot, info in (midias or {}).items():
+        m = por_slot.get(slot) or {}
+        direitos = m.get("rights_status")
+        imagens.append({
+            "slot": slot, "media_id": info.get("media_id"),
+            "alt": info.get("alt") or m.get("alt_text") or "",
+            "credit": info.get("credito") or m.get("credit_line") or "",
+            "origin": (m.get("source_url")
+                       or ("arte propria ConexoTech"
+                           if direitos == "own_work" else "não informado")),
+            "license": m.get("license") or "não informado",
+            "rights_status": direitos,
+        })
+    pacote = montar_pacote_canonico(
+        _handoff_intake(pkg, markdown, html, titulo, slug),
+        core_root=core_root,
+        genre=genre,
+        durability=_durabilidade(genre),
+        audience=str(brief.get("audience") or "não informado"),
+        question=str(brief.get("question") or pkg.get("topic") or "não informado"),
+        contribution=str(brief.get("contribution") or "não informado"),
+        brazil_context=str(brief.get("brazil_context") or "não informado"),
+        disclosure=("Artigo documental gerado pelo motor MKT-RSS a partir do "
+                    "pacote conexo-intake/1; nenhum aparelho foi testado em mãos; "
+                    "fontes atribuídas no corpo; revisão humana pendente no Gate."),
+        images=imagens,
+        review_separada=review_report,
+        wordpress={
+            "post_id": 0, "title": titulo, "content": html, "slug": slug,
+            "featured_media": (midias or {}).get("capa", {}).get("media_id") or 0,
+            "categories": [10], "author": 0, "excerpt": "",
+        },
+        stage="draft",
+        title=titulo,
+    )
+    # Bloqueadores declarados entram em gaps; o hash acompanha a mudanca.
+    resumo = validate_intake(pkg)
+    pacote["payload"]["gaps"] = list(dict.fromkeys(
+        (pacote["payload"].get("gaps") or [])
+        + list(resumo.get("gate_blockers") or [])))
+    pacote["version_sha256"] = hashlib.sha256(json.dumps(
+        pacote["payload"], ensure_ascii=False, sort_keys=True,
+        separators=(",", ":")).encode()).hexdigest()
+    return pacote
 
 
 def _nome_arquivo(idempotency_key: str, slot: str, sufixo: str) -> str:
@@ -136,7 +228,9 @@ def criar_rascunho_intake(*, pkg: dict, markdown: str, media_dir=None,
                          wp_url: str = "", wp_user: str = "",
                          wp_password: str = "", core_root: str = "",
                          actor_id=None, execute: bool = False,
-                         timeout: int = 15, http=requests) -> dict:
+                         timeout: int = 15, http=requests,
+                         pacote_canonico: bool = True,
+                         review_report: dict | None = None) -> dict:
     """Dry-run por padrão; escreve só com execute=True. Fail-closed."""
     resumo = validate_intake(pkg)
     titulo = _titulo(markdown)
@@ -208,6 +302,18 @@ def criar_rascunho_intake(*, pkg: dict, markdown: str, media_dir=None,
 
     capa_id = (recibo["midias"].get("capa") or {}).get("media_id")
     html = converter_markdown_para_html_comparacao(markdown)
+    pacote = None
+    if pacote_canonico:
+        try:
+            pacote = pacote_canonico_intake(
+                pkg=pkg, markdown=markdown, html=html, titulo=titulo,
+                slug=_slug(titulo, resumo["idempotency_key"]),
+                core_root=core_root, midias=recibo["midias"],
+                review_report=review_report)
+        except ValueError as exc:
+            recibo.update({"acao": "bloqueado",
+                           "motivo": f"pacote_canonico_invalido: {exc}"})
+            return recibo
     estagiado = stage_rss_draft(
         title=titulo, content=html, source_url=fonte,
         wp_url=base, wp_user=wp_user, wp_password=wp_password,
@@ -215,7 +321,7 @@ def criar_rascunho_intake(*, pkg: dict, markdown: str, media_dir=None,
         media_rights_confirmed=capa_id is not None,
         core_root=core_root, actor_id=actor_id, timeout=timeout,
         slug_key=resumo["idempotency_key"],
-        request_client=http,
+        request_client=http, pacote_editorial=pacote,
     )
     recibo["stage"] = estagiado
     recibo["post_id"] = estagiado.get("post_id")
@@ -241,6 +347,8 @@ def main(argv=None) -> int:
     parser.add_argument("--execute", action="store_true",
                         help="escreve de verdade; sem esta flag e dry-run")
     parser.add_argument("--out")
+    parser.add_argument("--review-report",
+                        help="JSON do auditor para entrar em reviews[]")
     parser.add_argument("--timeout", type=int, default=15)
     parser.add_argument("--core-root", default=os.getenv("CONEXO_CORE", ""))
     parser.add_argument("--actor-id", type=int,
@@ -249,12 +357,15 @@ def main(argv=None) -> int:
     try:
         pkg = load_package(args.intake)
         markdown = Path(args.draft).read_text(encoding="utf-8")
+        review = (json.loads(Path(args.review_report).read_text(encoding="utf-8"))
+                  if args.review_report else None)
         recibo = criar_rascunho_intake(
             pkg=pkg, markdown=markdown, media_dir=args.media_dir,
             wp_url=os.getenv("WP_URL", ""), wp_user=os.getenv("WP_USER", ""),
             wp_password=os.getenv("WP_APP_PASSWORD", ""),
             core_root=args.core_root, actor_id=args.actor_id,
-            execute=args.execute, timeout=args.timeout)
+            execute=args.execute, timeout=args.timeout,
+            review_report=review)
     except (IntakeError, GenerationError, OSError) as exc:
         print(json.dumps({"error": str(exc)}, ensure_ascii=False))
         return 1
