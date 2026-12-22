@@ -39,8 +39,10 @@ def test_modelo_padrao_provider_id(monkeypatch):
     refs = [f"{p}/{m}" for p, m in candidatos]
     assert len(refs) == len(set(refs))
     assert "nvidia/z-ai/glm-5.3-flash" in refs
+    assert "openrouter/z-ai/glm-5.3:free" in refs
+    assert "openrouter/nvidia/nemotron-3.5-super-vl:free" in refs
     # Cascata estatica profunda: descontinuacao de um modelo nao esgota as opcoes.
-    assert len(refs) >= 10
+    assert len(refs) >= 20
 
 
 def test_descoberta_modelos_novos_automatica(monkeypatch):
@@ -100,6 +102,7 @@ def test_chamar_via_opencode_sucesso(monkeypatch):
         messages=[{"role": "user", "content": "x"}], max_tokens=100, budget=budget)
     assert "response" in r
     assert r["response"].choices[0].message.content == '{"genre":"noticia"}'
+    assert r["model"] == "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"
     # O body enviado tem prompt e model
     body_idx = capturado["cmd"].index("--data")
     body = json.loads(capturado["cmd"][body_idx + 1])

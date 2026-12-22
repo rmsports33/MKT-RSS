@@ -23,9 +23,16 @@ from mkt_flow_p0.intake_generation import GenerationError, load_package, validat
 SCHEMA = "conexo-draft-review/1"
 PRICE_VALIDITY_DAYS = 7
 MAX_INTERNAL_LINKS = 3
-_PLACEHOLDER = re.compile(r"lorem ipsum|\[LINK AFILIADO\]|TODO|XXX|titulo aqui", re.I)
+# "método" contém "todo": sem esta separação, todo rascunho em português
+# que fale em método documental ganhava BLOCKER falso de placeholder.
+_PLACEHOLDER = re.compile(
+    r"(?i:lorem ipsum|\[link afiliado\]|titulo aqui)|\bTODO\b|\bXXX\b"
+)
 _URL = re.compile(r"https?://[^\s)\]\"'>]+")
 _INTERNAL = ("conexotech.com.br", "www.conexotech.com.br")
+# Limiar numerico em tabela/checklist precisa de citacao na mesma linha.
+_LIMIAR_SEM_FONTE = re.compile(r"[<>≥≤]\s*\d|\bf/\d", re.I)
+_REF_NA_LINHA = re.compile(r"\[[cs]\d+\]")
 
 
 def _finding(rule_id, severity, where, evidence, suggested_fix):
@@ -145,6 +152,14 @@ def lint_draft(markdown: str, pkg: dict, *, today: date | None = None,
         findings.append(_finding("estrutura.placeholder", "BLOCKER", "rascunho",
                                  _PLACEHOLDER.search(text).group(0),
                                  "Remover placeholder antes do Gate."))
+    for linha in text.splitlines():
+        if (linha.lstrip().startswith("|")
+                and _LIMIAR_SEM_FONTE.search(linha)
+                and not _REF_NA_LINHA.search(linha)):
+            findings.append(_finding(
+                "checklist.limiar_sem_fonte", "WARN", "rascunho",
+                linha.strip()[:200],
+                "Citar a claim/fonte do limiar ou remover o numero."))
 
     # 8. Midia do pacote: capa presente com alt e credito.
     media = pkg.get("media") or []
