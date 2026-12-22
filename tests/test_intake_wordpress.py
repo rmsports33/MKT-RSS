@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from mkt_flow_p0 import intake_wordpress as mod
-from mkt_flow_p0.editorial_wp_normalize import converter_markdown_para_html_comparacao
+from mkt_flow_p0.format import markdown_para_html
 from mkt_flow_p0.wp_draft_staging import _slug
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -15,7 +15,7 @@ KEY = "evergreen-camera-50mp-2026-12-22-v5"
 TITULO = "Hisense QD6SF: guia documental da ficha oficial"
 MARKDOWN = ("# " + TITULO + "\n\n"
             + ("Texto documental apoiado nas claims do pacote [c1][s1]. " * 5))
-HTML = converter_markdown_para_html_comparacao(MARKDOWN)
+HTML = markdown_para_html(MARKDOWN)
 CRED = {"wp_url": "https://conexotech.com.br", "wp_user": "user",
         "wp_password": "synthetic-private-password", "core_root": "/fake/core",
         "actor_id": 4, "pacote_canonico": False}
@@ -60,6 +60,8 @@ class FakeHTTP:
             return Resp(201, {"id": 501})
         if "/wp/v2/media/" in url:
             return Resp(200, {"id": 501})
+        if url.endswith("/wp/v2/posts"):
+            return Resp(201, {"id": 9752})
         return Resp(404, {})
 
 
@@ -195,3 +197,58 @@ def test_pacote_canonico_intake_valido(tmp_path, monkeypatch):
         payload, ensure_ascii=False, sort_keys=True,
         separators=(",", ":")).encode()).hexdigest()
     assert pacote["version_sha256"] == esperado
+
+
+def test_modo_pendente_cria_rascunho_privado_e_registra_pendencias(tmp_path, monkeypatch):
+    core = _core(tmp_path / "core")
+    http = FakeHTTP()
+    _links(monkeypatch, http)
+    pend = ["alegação não conferida: c1", "revisão humana separada pendente"]
+    monkeypatch.setattr(
+        mod, "diagnosticar_pacote",
+        lambda pacote, core_root: {"errors": [], "blockers": pend,
+                                   "human_pending_only": False})
+    r = mod.criar_rascunho_intake(
+        pkg=PKG, markdown=MARKDOWN, media_dir=_media_dir(tmp_path),
+        execute=True, permitir_pendente=True,
+        **{**CRED, "core_root": str(core), "pacote_canonico": True})
+    assert r["acao"] == "rascunho_pendente_criado"
+    assert r["post_id"] == 9752 and r["escreveu"] is True
+    assert r["pendencias_humanas"] == pend
+    assert r["publication_authorized"] is False
+    criacao = [kw for url, kw in http.posts if url.endswith("/wp/v2/posts")]
+    assert criacao and criacao[0]["json"]["status"] == "draft"
+
+
+def test_modo_pendente_schema_invalido_ainda_bloqueia(tmp_path, monkeypatch):
+    core = _core(tmp_path / "core")
+    http = FakeHTTP()
+    _links(monkeypatch, http)
+    monkeypatch.setattr(
+        mod, "diagnosticar_pacote",
+        lambda pacote, core_root: {"errors": ["schema_version invalida"],
+                                   "blockers": []})
+    r = mod.criar_rascunho_intake(
+        pkg=PKG, markdown=MARKDOWN, media_dir=_media_dir(tmp_path),
+        execute=True, permitir_pendente=True,
+        **{**CRED, "core_root": str(core), "pacote_canonico": True})
+    assert r["acao"] == "bloqueado"
+    assert "schema_invalido" in r["motivo"]
+    assert not [1 for url, _ in http.posts if url.endswith("/wp/v2/posts")]
+
+
+def test_modo_pendente_reexecucao_reaproveita(tmp_path, monkeypatch):
+    core = _core(tmp_path / "core")
+    http = FakeHTTP(media_id=501, media_slug=f"intake-{KEY}-capa",
+                    post_existente=_post_existente())
+    _links(monkeypatch, http)
+    monkeypatch.setattr(
+        mod, "diagnosticar_pacote",
+        lambda pacote, core_root: {"errors": [], "blockers": ["p"],
+                                   "human_pending_only": False})
+    r = mod.criar_rascunho_intake(
+        pkg=PKG, markdown=MARKDOWN, media_dir=_media_dir(tmp_path),
+        execute=True, permitir_pendente=True,
+        **{**CRED, "core_root": str(core), "pacote_canonico": True})
+    assert r["acao"] == "rascunho_reutilizado"
+    assert r["reutilizado"] is True and r["escreveu"] is False

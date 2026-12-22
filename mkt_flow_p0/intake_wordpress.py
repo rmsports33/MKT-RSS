@@ -20,11 +20,11 @@ from pathlib import Path
 
 import requests
 
-from mkt_flow_p0.editorial_wp_normalize import converter_markdown_para_html_comparacao
+from mkt_flow_p0.format import markdown_para_html
 from mkt_flow_p0.intake_contract import IntakeError, validate_intake
 from mkt_flow_p0.intake_generation import GenerationError, load_package
 from mkt_flow_p0.intake_linter import lint_draft
-from mkt_flow_p0.pacote_canonico_rss import montar_pacote_canonico
+from mkt_flow_p0.pacote_canonico_rss import diagnosticar_pacote, montar_pacote_canonico
 from mkt_flow_p0.wp_draft_staging import ALLOWED_SITES, _slug, stage_rss_draft
 
 SCHEMA = "conexo-intake-wordpress/1"
@@ -224,13 +224,77 @@ def _subir_midia(http, base: str, auth: dict, item: dict, nome: str,
             "credito": item["credito"]}
 
 
+def _rascunho_confere(post, titulo: str, html: str, slug: str,
+                      capa_id) -> bool:
+    if not isinstance(post, dict) or post.get("status") != "draft" \
+            or post.get("slug") != slug:
+        return False
+    conteudo = post.get("content") or {}
+    cabeca = post.get("title") or {}
+    if conteudo.get("raw") != html or cabeca.get("raw") != titulo.strip():
+        return False
+    if capa_id and post.get("featured_media") != capa_id:
+        return False
+    return True
+
+
+def _criar_rascunho_pendente(http, base: str, auth: dict, *, titulo: str,
+                             html: str, slug: str, capa_id, actor_id: int,
+                             timeout: int) -> dict:
+    """Rascunho privado (status draft) quando só há pendências humanas.
+
+    Nunca publica/agenda: o Gate continua sendo o único caminho de publicação.
+    """
+    endpoint = base + "/wp-json/wp/v2/posts"
+    consulta = http.get(endpoint, params={"slug": slug, "context": "edit",
+                                         "status": ["draft", "pending"]},
+                        headers=auth, timeout=timeout, allow_redirects=False)
+    if consulta.status_code != 200:
+        raise IntakeWordPressError("consulta do rascunho indisponivel")
+    encontrados = consulta.json() or []
+    if encontrados:
+        if not isinstance(encontrados, list) or len(encontrados) != 1:
+            raise IntakeWordPressError("slug com mais de um rascunho")
+        post_id = encontrados[0].get("id")
+        conferido = http.get(f"{endpoint}/{post_id}", params={"context": "edit"},
+                             headers=auth, timeout=timeout, allow_redirects=False)
+        atual = conferido.json() if conferido.status_code == 200 else {}
+        if not _rascunho_confere(atual, titulo, html, slug, capa_id):
+            raise IntakeWordPressError("versao do rascunho divergente")
+        return {"acao": "rascunho_reutilizado", "post_id": post_id,
+                "status": atual.get("status"), "wp_link": atual.get("link"),
+                "reutilizado": True, "escreveu": False}
+    corpo = {"title": titulo, "content": html, "status": "draft", "slug": slug,
+             "featured_media": capa_id or 0, "author": actor_id,
+             "categories": [10], "excerpt": ""}
+    criado = http.post(endpoint, json=corpo,
+                       headers={**auth, "Content-Type": "application/json"},
+                       timeout=timeout, allow_redirects=False)
+    if criado.status_code not in (200, 201):
+        raise IntakeWordPressError(
+            f"criacao do rascunho falhou: HTTP {criado.status_code}")
+    dados = criado.json() or {}
+    post_id = dados.get("id") if isinstance(dados, dict) else None
+    if type(post_id) is not int or post_id <= 0:
+        raise IntakeWordPressError("criacao sem post_id valido")
+    conferido = http.get(f"{endpoint}/{post_id}", params={"context": "edit"},
+                         headers=auth, timeout=timeout, allow_redirects=False)
+    atual = conferido.json() if conferido.status_code == 200 else {}
+    if not _rascunho_confere(atual, titulo, html, slug, capa_id):
+        raise IntakeWordPressError("readback do rascunho divergente")
+    return {"acao": "rascunho_pendente_criado", "post_id": post_id,
+            "status": "draft", "wp_link": atual.get("link"),
+            "reutilizado": False, "escreveu": True}
+
+
 def criar_rascunho_intake(*, pkg: dict, markdown: str, media_dir=None,
                          wp_url: str = "", wp_user: str = "",
                          wp_password: str = "", core_root: str = "",
                          actor_id=None, execute: bool = False,
                          timeout: int = 15, http=requests,
                          pacote_canonico: bool = True,
-                         review_report: dict | None = None) -> dict:
+                         review_report: dict | None = None,
+                         permitir_pendente: bool = False) -> dict:
     """Dry-run por padrão; escreve só com execute=True. Fail-closed."""
     resumo = validate_intake(pkg)
     titulo = _titulo(markdown)
@@ -301,7 +365,7 @@ def criar_rascunho_intake(*, pkg: dict, markdown: str, media_dir=None,
         return recibo
 
     capa_id = (recibo["midias"].get("capa") or {}).get("media_id")
-    html = converter_markdown_para_html_comparacao(markdown)
+    html = markdown_para_html(markdown)
     pacote = None
     if pacote_canonico:
         try:
@@ -314,6 +378,27 @@ def criar_rascunho_intake(*, pkg: dict, markdown: str, media_dir=None,
             recibo.update({"acao": "bloqueado",
                            "motivo": f"pacote_canonico_invalido: {exc}"})
             return recibo
+    if pacote is not None and permitir_pendente:
+        diagnostico = diagnosticar_pacote(pacote, core_root)
+        if diagnostico.get("errors"):
+            recibo.update({
+                "acao": "bloqueado",
+                "motivo": "schema_invalido: "
+                          + "; ".join(diagnostico["errors"])[:800]})
+            return recibo
+        try:
+            pendente = _criar_rascunho_pendente(
+                http, base, auth, titulo=titulo, html=html,
+                slug=_slug(titulo, resumo["idempotency_key"]),
+                capa_id=capa_id, actor_id=actor_id, timeout=timeout)
+        except IntakeWordPressError as exc:
+            recibo.update({"acao": "falha", "motivo": str(exc)})
+            return recibo
+        recibo.update(pendente)
+        recibo["via"] = "wp_rest_pendente"
+        recibo["pendencias_humanas"] = list(diagnostico.get("blockers") or [])
+        recibo["canonico_bloqueado"] = True
+        return recibo
     estagiado = stage_rss_draft(
         title=titulo, content=html, source_url=fonte,
         wp_url=base, wp_user=wp_user, wp_password=wp_password,
@@ -349,6 +434,9 @@ def main(argv=None) -> int:
     parser.add_argument("--out")
     parser.add_argument("--review-report",
                         help="JSON do auditor para entrar em reviews[]")
+    parser.add_argument("--permitir-pendente", action="store_true",
+                        help="cria rascunho privado mesmo com pendências humanas "
+                             "(nunca publica)")
     parser.add_argument("--timeout", type=int, default=15)
     parser.add_argument("--core-root", default=os.getenv("CONEXO_CORE", ""))
     parser.add_argument("--actor-id", type=int,
@@ -365,7 +453,7 @@ def main(argv=None) -> int:
             wp_password=os.getenv("WP_APP_PASSWORD", ""),
             core_root=args.core_root, actor_id=args.actor_id,
             execute=args.execute, timeout=args.timeout,
-            review_report=review)
+            review_report=review, permitir_pendente=args.permitir_pendente)
     except (IntakeError, GenerationError, OSError) as exc:
         print(json.dumps({"error": str(exc)}, ensure_ascii=False))
         return 1
@@ -374,7 +462,8 @@ def main(argv=None) -> int:
         Path(args.out).write_text(payload + "\n", encoding="utf-8")
     print(payload)
     return 0 if recibo["acao"] in ("dry-run", "rascunho_criado",
-                                   "rascunho_reutilizado") else 1
+                                   "rascunho_reutilizado",
+                                   "rascunho_pendente_criado") else 1
 
 
 if __name__ == "__main__":
