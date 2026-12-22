@@ -23,7 +23,7 @@ from mkt_flow_p0.intake_generation import GenerationError, load_package, validat
 SCHEMA = "conexo-draft-review/1"
 PRICE_VALIDITY_DAYS = 7
 MAX_INTERNAL_LINKS = 3
-_PLACEHOLDER = re.compile(r"lorem ipsum|\[LINK AFILIADO\]|TODO|XXX|titulo aqui", re.I)
+_PLACEHOLDER = re.compile(r"lorem ipsum|\[LINK AFILIADO\]|\bTODO\b|\bXXX\b|titulo aqui", re.I)
 _URL = re.compile(r"https?://[^\s)\]\"'>]+")
 _INTERNAL = ("conexotech.com.br", "www.conexotech.com.br")
 
@@ -174,7 +174,6 @@ def lint_draft(markdown: str, pkg: dict, *, today: date | None = None,
                 "texto.limiar_sem_fonte", "BLOCKER", "rascunho",
                 line.strip()[:160],
                 "Citar claim [cN] que sustente o limiar ou remover o numero."))
-            break
 
     # 8a2. Fontes duplicadas e vocabulario interno (v3).
     if len(re.findall(r"^#{2,3}\s+Fontes", text, re.M)) > 1:
