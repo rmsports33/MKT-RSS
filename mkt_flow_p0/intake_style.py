@@ -12,6 +12,8 @@ import subprocess
 import urllib.parse
 import urllib.request
 
+from mkt_flow_p0.intake_text_hygiene import normalizar
+
 LANGUAGETOOL_URL = os.getenv("LANGUAGETOOL_URL", "http://127.0.0.1:8010/v2/check")
 VALE_BIN = os.getenv("VALE_BIN", "vale")
 
@@ -85,14 +87,17 @@ def checar_vale(caminho_md: str, timeout: int = 60,
 
 
 def checar_estilo(markdown: str, caminho_md: str | None = None) -> dict:
-    """Consolida as duas ferramentas; indisponivel nunca vira aprovado."""
-    lt = checar_languagetool(markdown)
+    """Consolida higiene, LanguageTool e Vale; indisponivel nunca aprova."""
+    texto, higiene = normalizar(markdown)
+    lt = checar_languagetool(texto)
     vale = (checar_vale(caminho_md) if caminho_md
             else {"ferramenta": "vale", "status": "skipped",
                   "motivo": "sem arquivo local", "achados": []})
     return {
         "schema": "conexo-style/1",
         "ferramentas": {"languagetool": lt, "vale": vale},
-        "total": len(lt["achados"]) + len(vale["achados"]),
+        "higiene": higiene,
+        "total": (len(lt["achados"]) + len(vale["achados"])
+                  + len(higiene["achados"])),
         "publication_authorized": False,
     }
