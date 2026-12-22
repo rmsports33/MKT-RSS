@@ -107,13 +107,14 @@ def main(argv=None) -> int:
     ap.add_argument("--out")
     args = ap.parse_args(argv)
     try:
-        result = run(args.intake, writer=args.writer, execute=args.execute)
+        result = run(args.intake, writer=args.writer, execute=args.execute,
+                     out_dir=args.out)
     except Exception as exc:  # fail-closed, nada aprovado
         print(f"pipeline parou fechado: {exc}", file=sys.stderr)
         return 2
     text = json.dumps(result, ensure_ascii=False, indent=1, default=str)
     if args.out:
-        Path(args.out).write_text(text, encoding="utf-8")
+        Path(args.out, "pipeline.json").write_text(text, encoding="utf-8")
     print(text)
     return 0 if result["gate_ready"] else 1
 

@@ -51,7 +51,7 @@ def correct(client, writer_provider, auditor_provider, markdown, pkg,
                   + "\n---\n" + current)
         result = client.chat(writer_provider,
                              [{"role": "user", "content": prompt}],
-                             model=model, temperature=0.0)
+                             model=model, temperature=0.0, max_tokens=8000)
         new = result.content
         validate_generated(new, pkg)  # fail-closed
         diff = "\n".join(difflib.unified_diff(
