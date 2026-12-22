@@ -141,8 +141,6 @@
  "gate_requirements": {
   "human_gate_required": true,
   "pending_items": [
-   "Verificar licença, marca/pessoa em destaque e baixar as fotos candidatas; gerar WebP e alt text final",
-   "Criar capa e diagramas próprios",
    "Escrever o rascunho fundido e passar pelo Gate humano; nada publica direto"
   ],
   "publish_directly": false
@@ -181,24 +179,36 @@
    "source_url": null
   },
   {
-   "alt_text": "Pessoa fotografando luzes à noite com smartphone",
-   "author": "Anton Uniqueton",
-   "credit_line": "Foto: Anton Uniqueton / Pexels",
+   "alt_text": "Pessoa fotografando prédio histórico à noite com celular",
+   "author": "Alesia Kozik",
+   "credit_line": "Foto: Alesia Kozik/Pexels",
    "kind": "stock_photo",
-   "license": "Pexels (conferir na página antes do Gate)",
-   "rights_status": "candidate_unverified",
+   "license": "Pexels License",
+   "rights_status": "verified",
    "slot": "foto_noturna",
-   "source_url": "https://www.pexels.com/photo/a-person-taking-photo-using-smartphone-6261094/"
+   "source_url": "https://www.pexels.com/photo/a-person-holding-smartphone-taking-photo-of-building-during-night-time-6128818/",
+   "verified_by": {
+    "name": "Reinaldo",
+    "role": "owner"
+   },
+   "verified_at": "2026-12-22",
+   "license_evidence_url": "https://www.pexels.com/photo/a-person-holding-smartphone-taking-photo-of-building-during-night-time-6128818/"
   },
   {
-   "alt_text": "Pessoa fotografando com smartphone vista por cima do ombro",
-   "author": "James Sutton",
-   "credit_line": "Foto: James Sutton / Wikimedia Commons (CC0)",
+   "alt_text": "Pessoa fotografando luzes festivas à noite com celular",
+   "author": "Anton Uniqueton",
+   "credit_line": "Foto: Anton Uniqueton/Pexels",
    "kind": "stock_photo",
-   "license": "CC0 1.0 (conferir na página antes do Gate)",
-   "rights_status": "candidate_unverified",
+   "license": "Pexels License",
+   "rights_status": "verified",
    "slot": "foto_uso_real",
-   "source_url": "https://commons.wikimedia.org/wiki/File:Smartphone_photographer_(Unsplash).jpg"
+   "source_url": "https://www.pexels.com/photo/a-person-taking-photo-using-smartphone-6261094/",
+   "verified_by": {
+    "name": "Reinaldo",
+    "role": "owner"
+   },
+   "verified_at": "2026-12-22",
+   "license_evidence_url": "https://www.pexels.com/photo/a-person-taking-photo-using-smartphone-6261094/"
   }
  ],
  "origin_kind": "EXTERNAL_RESEARCH",
