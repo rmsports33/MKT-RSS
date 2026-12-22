@@ -128,7 +128,10 @@ def _http_transport(url, payload, headers, timeout):
     request = urllib.request.Request(
         url,
         data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json", **headers},
+        # A Groq recusa com 403 o User-Agent padrao do urllib; identificar o
+        # cliente nao muda auth nem corpo, so evita o bloqueio do provedor.
+        headers={"Content-Type": "application/json",
+                 "User-Agent": "MKT-RSS/1.0", **headers},
         method="POST",
     )
     opener = urllib.request.build_opener(_NoRedirectHandler)
