@@ -81,6 +81,23 @@ def test_fluxo_gerar_lint_auditar_plano(_ambiente, monkeypatch):
     monkeypatch.setattr(m, "criar_rascunho_intake", fake_draft)
     plano = m.draft_plan(job_id)
     assert plano["acao"] == "dry-run"
+
+    monkeypatch.setattr(m, "checar_estilo", lambda md, path=None: {
+        "schema": "conexo-style/1", "total": 2,
+        "publication_authorized": False})
+    assert m.style_check(job_id)["total"] == 2
+
+    monkeypatch.setattr(m, "coletar_snapshot", lambda *a, **k: (
+        {"excerpt": {"raw": "x" * 70}},
+        {"caption": {"raw": "Arte: ConexoTech"}}))
+    monkeypatch.setattr(m, "avaliar_release",
+                        lambda post, capa, aceite, fp: {
+                            "fingerprint": fp, "passou": 2, "total": 4,
+                            "pronto_para_publicar": False,
+                            "publication_authorized": False})
+    release = m.release_status(job_id, 1, 2)
+    assert release["publication_authorized"] is False
+
     assert m.job_status(job_id)["status"] == "AUDITED"
 
 

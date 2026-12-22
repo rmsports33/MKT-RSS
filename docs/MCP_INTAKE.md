@@ -12,6 +12,8 @@ bot) acionarem o motor de conteúdos sem receber credenciais.
 | `generate_article` | gera o rascunho local (reaproveita se já existe) | não publica |
 | `lint_article` | roda o linter determinístico | não corrige |
 | `audit_article` | roda o auditor de IA (outro provedor é recomendado) | não aprova |
+| `style_check` | roda gramática/estilo (LanguageTool + Vale) | não corrige nem aprova |
+| `release_status` | checklist dos 4 itens do Gate (leitura) | não assina, não publica |
 | `draft_plan` | mostra o plano de rascunho WordPress (dry-run) | **nunca escreve no WordPress** |
 
 Não existe ferramenta de `publish`, `schedule`, `shell`, leitura livre de
@@ -31,6 +33,10 @@ arquivo ou acesso a segredo.
 ```bash
 pip install -r requirements/mcp.txt
 ```
+
+`style_check` é opcional: usa LanguageTool local (`LANGUAGETOOL_URL`,
+padrão `http://127.0.0.1:8010/v2/check`) e Vale (`VALE_BIN`). Ferramenta
+ausente vira `unavailable`, nunca PASS.
 
 ## Execução
 
