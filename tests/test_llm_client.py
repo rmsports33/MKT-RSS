@@ -127,8 +127,27 @@ def test_transporte_http_rejeita_redirect_sem_rede(monkeypatch):
     assert exc.value.status == 302
 
 
+def test_transporte_http_envia_user_agent(monkeypatch):
+    import urllib.error
+    import urllib.request
+
+    capturado = {}
+
+    class FakeOpener:
+        def open(self, request, timeout=None):
+            capturado["ua"] = request.headers.get("User-agent")
+            raise urllib.error.URLError("sem rede")
+
+    monkeypatch.setattr(urllib.request, "build_opener",
+                        lambda *handlers: FakeOpener())
+    with pytest.raises(ProviderUnavailable):
+        _http_transport("https://api.example.com/chat/completions", {}, {}, 5)
+    assert capturado["ua"] == "MKT-RSS/1.0"
+
+
 @pytest.mark.parametrize("status,kind", [
     (400, "invalid_request"), (404, "invalid_request"),
+    (413, "invalid_request"),
     (401, "config"), (403, "config"), (429, "rate_limited"),
     (500, "transient"), (503, "transient"),
 ])

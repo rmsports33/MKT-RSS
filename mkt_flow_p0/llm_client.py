@@ -106,7 +106,7 @@ def _prompt_hash(messages) -> str:
 
 
 def _kind_for_status(status: int) -> str:
-    if status in (400, 404, 422):
+    if status in (400, 404, 413, 422):
         return "invalid_request"
     if status in (401, 403):
         return "config"
@@ -128,7 +128,10 @@ def _http_transport(url, payload, headers, timeout):
     request = urllib.request.Request(
         url,
         data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json", **headers},
+        # A Groq recusa com 403 o User-Agent padrao do urllib; identificar o
+        # cliente nao muda auth nem corpo, so evita o bloqueio do provedor.
+        headers={"Content-Type": "application/json",
+                 "User-Agent": "MKT-RSS/1.0", **headers},
         method="POST",
     )
     opener = urllib.request.build_opener(_NoRedirectHandler)
@@ -183,13 +186,13 @@ class LLMClient:
             or config.get("default_model")
         )
 
-    def available(self, provider: str) -> bool:
+    def available(self, provider: str, model=None) -> bool:
         """Disponivel so com chave E modelo resolvivel."""
         config = self._providers.get(provider) if isinstance(provider, str) else None
         if not config:
             return False
         return bool(self._environ.get(config["api_key_env"])) and bool(
-            self._model_for(provider)
+            self._model_for(provider, model)
         )
 
     def chat(self, provider, messages, model=None, temperature=0.4,
