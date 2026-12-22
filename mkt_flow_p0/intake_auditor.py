@@ -30,7 +30,7 @@ Responda SOMENTE JSON: {"findings":[{"rule_id":"...","severity":"BLOCKER|WARN|IN
 Sem achados: {"findings":[]}. Nao inclua campo de aprovacao."""
 
 _TEXT_RULES = """Confira o rascunho contra o pacote:
-1. Fidelidade factual: afirmacao sem claim correspondente; numero, unidade ou condicao alterados.
+1. Fidelidade factual: afirmacao sem claim correspondente; numero, unidade ou condicao alterados. Antes de apontar um numero, confira o texto integral da claim citada [cN]: numero literal na claim nao e achado.
 2. Atribuicao: medicao de terceiro sem 'medido por [canal]'; spec oficial misturada com opiniao.
 3. Metodo: trecho que sugere teste em maos ou certeza que a evidencia nao sustenta.
 4. Coerencia: conclusao incompativel com nota, preco ou angulo da pauta.
