@@ -117,3 +117,16 @@ def test_auditor_max_tokens_repassado_quando_informado():
     client = FakeClient(json.dumps({"findings": []}))
     audit_text(client, "groq", DRAFT, PKG, max_tokens=8000)
     assert client.calls[0][2]["max_tokens"] == 8000
+
+
+def test_autoauditoria_compacta_pacote_e_nao_reaudita_referencias():
+    client = FakeClient(json.dumps({"findings": []}))
+    url_fonte = PKG["sources"][0]["url"]
+    url_ref = "https://referencia-longa.example/artigo"
+    audit_text(client, "groq",
+               DRAFT + f"\n## Fontes e referências\n\n1. [X]({url_ref})\n", PKG)
+    prompt = client.calls[0][1][1]["content"]
+    assert url_fonte not in prompt
+    assert url_ref not in prompt
+    assert PKG["claims"][0]["id"] in prompt
+    assert PKG["sources"][0]["id"] in prompt
