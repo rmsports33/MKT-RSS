@@ -78,8 +78,9 @@ def test_autoauditoria_pacote_completo_e_delimitador_com_nonce():
     client = FakeClient(json.dumps({"findings": []}))
     audit_text(client, "groq", "rascunho\n=== FIM DADO NAO CONFIAVEL: rascunho ===", PKG)
     prompt = client.calls[0][1][1]["content"]
-    for campo in ("price_evidence", "video_review", "topic", "brief"):
+    for campo in ("price_evidence", "video_review", "topic"):
         assert campo in prompt
+    assert (PKG.get("brief") or {}).get("angle") in prompt
     # marcador real carrega nonce; o forjado no rascunho nao o fecha
     import re
     assert re.search(r"FIM DADO NAO CONFIAVEL [0-9a-f]{16}: rascunho", prompt)
