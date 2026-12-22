@@ -20,6 +20,8 @@ from mkt_flow_p0.intake_auditor import audit_draft
 from mkt_flow_p0.intake_contract import validate_intake
 from mkt_flow_p0.intake_generation import generate_from_intake, load_package
 from mkt_flow_p0.intake_linter import lint_draft
+from mkt_flow_p0.intake_release import avaliar_release, coletar_snapshot
+from mkt_flow_p0.intake_style import checar_estilo
 from mkt_flow_p0.intake_wordpress import criar_rascunho_intake
 from mkt_flow_p0.llm_client import LLMClient
 
@@ -164,8 +166,35 @@ def draft_plan(job_id: str, media_dir: str = "") -> dict:
             "criaria": recibo.get("criaria")}
 
 
+def style_check(job_id: str) -> dict:
+    """Gramatica/estilo deterministico (LanguageTool + Vale) no rascunho."""
+    job, _intake, _pkg = _job_pacote(job_id)
+    if not job.get("draft_path") or not Path(job["draft_path"]).is_file():
+        raise ValueError("job sem rascunho gerado")
+    markdown = Path(job["draft_path"]).read_text(encoding="utf-8")
+    return {"job_id": job_id, **checar_estilo(markdown, job["draft_path"])}
+
+
+def release_status(job_id: str, post_id: int, media_id: int,
+                   aceite_path: str = "") -> dict:
+    """Checklist dos 4 itens do Gate; so le. Nunca assina o Gate."""
+    job, _intake, _pkg = _job_pacote(job_id)
+    relatorio = json.loads(job.get("linter_json") or "{}")
+    fingerprint = relatorio.get("fingerprint")
+    if not fingerprint:
+        raise ValueError("rode lint_article antes (fingerprint ausente)")
+    post, capa = coletar_snapshot(
+        post_id, media_id, os.getenv("WP_URL", ""),
+        os.getenv("WP_USER", ""), os.getenv("WP_APP_PASSWORD", ""))
+    aceite = (json.loads(_caminho(aceite_path).read_text(encoding="utf-8"))
+              if aceite_path else None)
+    return {"job_id": job_id,
+            **avaliar_release(post, capa, aceite, fingerprint)}
+
+
 for _ferramenta in (submit_package, job_status, generate_article,
-                    lint_article, audit_article, draft_plan):
+                    lint_article, audit_article, draft_plan, style_check,
+                    release_status):
     mcp.tool()(_ferramenta)
 
 
