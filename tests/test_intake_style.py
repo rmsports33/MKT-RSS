@@ -26,3 +26,12 @@ def test_vale_ausente_nao_e_pass():
     r = st.checar_vale("a.md", binario="binario-que-nao-existe")
     assert r["status"] == "unavailable"
     assert r["achados"] == []
+
+
+def test_estilo_inclui_higiene_textual(monkeypatch):
+    monkeypatch.setattr(st, "checar_languagetool", lambda texto: {
+        "ferramenta": "languagetool", "status": "ok", "achados": []})
+    r = st.checar_estilo("texto  com  espaco", None)
+    assert r["higiene"]["mudou"] is True
+    assert r["higiene"]["counts"]["WARN"] >= 1
+    assert r["publication_authorized"] is False
