@@ -14,6 +14,7 @@ bot) acionarem o motor de conteúdos sem receber credenciais.
 | `audit_article` | roda o auditor de IA (outro provedor é recomendado) | não aprova |
 | `style_check` | roda gramática/estilo (LanguageTool + Vale) | não corrige nem aprova |
 | `release_status` | checklist dos 4 itens do Gate (leitura) | não assina, não publica |
+| `grammar_fix` | propõe correções com LLM e aplica só as validadas (grava `.corrigido.md`) | não sobrescreve o rascunho, não aprova |
 | `draft_plan` | mostra o plano de rascunho WordPress (dry-run) | **nunca escreve no WordPress** |
 
 Não existe ferramenta de `publish`, `schedule`, `shell`, leitura livre de

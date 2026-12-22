@@ -19,6 +19,7 @@ from mkt_flow_p0 import intake_jobs
 from mkt_flow_p0.intake_auditor import audit_draft
 from mkt_flow_p0.intake_contract import validate_intake
 from mkt_flow_p0.intake_generation import generate_from_intake, load_package
+from mkt_flow_p0.intake_grammar import OpenCodeClient, corrigir
 from mkt_flow_p0.intake_linter import lint_draft
 from mkt_flow_p0.intake_release import avaliar_release, coletar_snapshot
 from mkt_flow_p0.intake_style import checar_estilo
@@ -192,9 +193,30 @@ def release_status(job_id: str, post_id: int, media_id: int,
             **avaliar_release(post, capa, aceite, fingerprint)}
 
 
+def grammar_fix(job_id: str, provider: str = "local", model: str = "") -> dict:
+    """Corrige gramatica (LLM propoe, codigo valida) e grava .corrigido.md."""
+    job, _intake, pkg = _job_pacote(job_id)
+    if not job.get("draft_path") or not Path(job["draft_path"]).is_file():
+        raise ValueError("job sem rascunho gerado")
+    markdown = Path(job["draft_path"]).read_text(encoding="utf-8")
+    cliente = OpenCodeClient() if provider == "local" else LLMClient()
+    nome = "opencode" if provider == "local" else provider
+    resultado = corrigir(markdown, cliente, nome, model=model or None, pkg=pkg)
+    destino = None
+    if resultado["aplicadas"] and not resultado["revertido"]:
+        destino = Path(job["draft_path"]).with_suffix(".corrigido.md")
+        destino.write_text(resultado["markdown"], encoding="utf-8")
+    return {"job_id": job_id, "aplicadas": len(resultado["aplicadas"]),
+            "descartadas": len(resultado["descartadas"]),
+            "revertido": resultado["revertido"],
+            "corrigido_path": str(destino) if destino else None,
+            "regras": [a["regra"] for a in resultado["aplicadas"]],
+            "publication_authorized": False}
+
+
 for _ferramenta in (submit_package, job_status, generate_article,
                     lint_article, audit_article, draft_plan, style_check,
-                    release_status):
+                    release_status, grammar_fix):
     mcp.tool()(_ferramenta)
 
 
