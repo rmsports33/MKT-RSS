@@ -67,6 +67,19 @@ def run(intake, writer="groq", execute=False, client=None, out_dir=None):
               "gate_ready": fixed["gate_ready"],
               "style_for_gate": fixed["style_for_gate"],
               "publication_authorized": False, "execute": execute}
+    # Midia versionada no repo (pautas/midia/<slug>/): arquivos .webp
+    # podem estar em base64 texto; materializa decodificando.
+    import base64 as _b64
+    midia = out / "midia"; midia.mkdir(parents=True, exist_ok=True)
+    for src in Path("pautas/midia").glob("*/*.webp"):
+        data = src.read_bytes()
+        try:
+            decoded = _b64.b64decode(data, validate=True)
+            if decoded[:4] == b"RIFF":
+                data = decoded
+        except Exception:
+            pass
+        (midia / src.name).write_bytes(data)
     if execute:
         # CLI do PR #163: mesmo caminho RSS, rascunho privado.
         import subprocess
@@ -94,13 +107,14 @@ def main(argv=None) -> int:
     ap.add_argument("--out")
     args = ap.parse_args(argv)
     try:
-        result = run(args.intake, writer=args.writer, execute=args.execute)
+        result = run(args.intake, writer=args.writer, execute=args.execute,
+                     out_dir=args.out)
     except Exception as exc:  # fail-closed, nada aprovado
         print(f"pipeline parou fechado: {exc}", file=sys.stderr)
         return 2
     text = json.dumps(result, ensure_ascii=False, indent=1, default=str)
     if args.out:
-        Path(args.out).write_text(text, encoding="utf-8")
+        Path(args.out, "pipeline.json").write_text(text, encoding="utf-8")
     print(text)
     return 0 if result["gate_ready"] else 1
 
