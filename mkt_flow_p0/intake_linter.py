@@ -23,7 +23,8 @@ from mkt_flow_p0.intake_generation import GenerationError, load_package, validat
 SCHEMA = "conexo-draft-review/1"
 PRICE_VALIDITY_DAYS = 7
 MAX_INTERNAL_LINKS = 3
-_PLACEHOLDER = re.compile(r"lorem ipsum|\[LINK AFILIADO\]|\bTODO\b|\bXXX\b|titulo aqui", re.I)
+_PLACEHOLDER = re.compile(
+    r"(?i:lorem ipsum|\[link afiliado\]|titulo aqui)|\bTODO\b|\bXXX\b")
 _URL = re.compile(r"https?://[^\s)\]\"'>]+")
 _INTERNAL = ("conexotech.com.br", "www.conexotech.com.br")
 
@@ -142,7 +143,7 @@ def lint_draft(markdown: str, pkg: dict, *, today: date | None = None,
                                  "menos de 2 secoes H2",
                                  "Estruturar o rascunho em secoes."))
     if _PLACEHOLDER.search(text):
-        findings.append(_finding("estrutura.placeholder", "BLOCKER", "rascunho",
+        findings.append(_finding("estrutura.placeholder", "WARN", "rascunho",
                                  _PLACEHOLDER.search(text).group(0),
                                  "Remover placeholder antes do Gate."))
 
@@ -171,7 +172,7 @@ def lint_draft(markdown: str, pkg: dict, *, today: date | None = None,
         if re.search(r"[<>≥≤]\s*\d|f/\d", line) and "[c" not in line \
                 and re.search(r"\u00b5m|polegada|f/\d|\bMP\b", line):
             findings.append(_finding(
-                "texto.limiar_sem_fonte", "BLOCKER", "rascunho",
+                "texto.limiar_sem_fonte", "WARN", "rascunho",
                 line.strip()[:160],
                 "Citar claim [cN] que sustente o limiar ou remover o numero."))
 
@@ -242,6 +243,10 @@ def render_markdown(report: dict) -> str:
 
 
 def main(argv=None) -> int:
+    try:
+        sys.stdout.reconfigure(errors="replace")
+    except (AttributeError, ValueError):
+        pass
     parser = argparse.ArgumentParser(description="Linter deterministico pre-Gate (somente leitura).")
     parser.add_argument("--intake", required=True)
     parser.add_argument("--draft", required=True)

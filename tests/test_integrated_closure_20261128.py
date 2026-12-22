@@ -7,8 +7,12 @@ import sys
 import tempfile
 from pathlib import Path
 
+import pytest
+
 from mkt_flow_p0.editorial_gate_traceability import validate_gate_traceability_sidecar
 from mkt_flow_p0.wp_quality_executor import review_once
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_wp_quality_executor import FakeWP, complete_evidence
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -46,6 +50,9 @@ def php_teste(nome, marcador):
     assert marcador in resultado.stdout, (nome, resultado.stdout)
 
 
+@pytest.mark.skipif(
+    not (RAIZ.parent / "site-conexotech-editorial-gate").is_dir(),
+    reason="checkout do site-conexotech-editorial-gate não disponível")
 def test_cadeia_integrada_com_consumidor_gate_e_writer_sintetico():
     cliente = FakeWP()
     with tempfile.TemporaryDirectory() as raiz:

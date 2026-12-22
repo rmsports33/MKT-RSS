@@ -96,9 +96,7 @@ def test_pipeline_passa_db_path_para_atualizar_handoff_revisao(tmp_path):
     def fake_rewrite(*a, **kw):
         return _make_rw()
 
-    def fake_atualizar(handoff, markdown_final, *, related_articles=None,
-                       featured_media_id=None, media_rights_confirmed=False,
-                       image_resource=None, db_path=None):
+    def fake_atualizar(handoff, markdown_final, *, db_path=None, **kwargs):
         chamadas["atualizar_db_path"] = db_path
         return handoff
 
