@@ -1,0 +1,66 @@
+"""Loop de correcao pre-Gate (Fase 3): teto de 2 ciclos, diff registrado.
+
+O auditor aponta, o motor corrige o trecho no Markdown local e para.
+Defeito de estilo nao regenera: vai para o Gate humano (regra de
+parada de 2026-12-22). Correcao nunca muda numero, preco, nota, fonte
+ou conclusao sem claim que sustente -- validate_generated barra.
+"""
+from __future__ import annotations
+
+import difflib
+import json
+
+from .intake_auditor import audit_draft
+from .intake_generation import validate_generated
+
+MAX_CYCLES = 2
+_FACTUAL = ("FIDE", "ATTRIB", "COHERENCE", "texto.", "estrutura.",
+            "referencias.", "midia.")
+
+
+def classify(findings):
+    factual = [f for f in findings if f["severity"] == "BLOCKER"
+               and not f["rule_id"].startswith("intake.")]
+    style = [f for f in findings if f not in factual
+             and not f["rule_id"].startswith("intake.")]
+    return factual, style
+
+
+def correct(client, writer_provider, auditor_provider, markdown, pkg,
+            model=None, allow_same=False):
+    if writer_provider == auditor_provider and not allow_same:
+        raise ValueError("auditor precisa ser provedor diferente do "
+                         "redator (ou dispensa registrada --allow-same)")
+    history = []
+    current = markdown
+    for cycle in range(1, MAX_CYCLES + 1):
+        report = audit_draft(client, auditor_provider, current, pkg,
+                             writer_provider=writer_provider)
+        factual, style = classify(report["findings"])
+        history.append({"cycle": cycle, "factual": len(factual),
+                        "style": len(style),
+                        "fingerprint": report["fingerprint"]})
+        if not factual:
+            return {"markdown": current, "cycles": cycle - 1,
+                    "history": history, "report": report,
+                    "gate_ready": True, "style_for_gate": style}
+        prompt = ("Corrija SOMENTE os problemas factuais listados, sem "
+                  "mudar numero, preco, nota ou conclusao sem base nas "
+                  "claims. Devolva o Markdown completo corrigido.\n"
+                  + json.dumps(factual, ensure_ascii=False)
+                  + "\n---\n" + current)
+        result = client.chat(writer_provider,
+                             [{"role": "user", "content": prompt}],
+                             model=model, temperature=0.0)
+        new = result.content
+        validate_generated(new, pkg)  # fail-closed
+        diff = "\n".join(difflib.unified_diff(
+            current.splitlines(), new.splitlines(), lineterm=""))
+        history[-1]["diff_lines"] = len(diff.splitlines())
+        current = new
+    report = audit_draft(client, auditor_provider, current, pkg,
+                         writer_provider=writer_provider)
+    factual, style = classify(report["findings"])
+    return {"markdown": current, "cycles": MAX_CYCLES, "history": history,
+            "report": report, "gate_ready": not factual,
+            "style_for_gate": style}
