@@ -23,16 +23,9 @@ from mkt_flow_p0.intake_generation import GenerationError, load_package, validat
 SCHEMA = "conexo-draft-review/1"
 PRICE_VALIDITY_DAYS = 7
 MAX_INTERNAL_LINKS = 3
-# "método" contém "todo": sem esta separação, todo rascunho em português
-# que fale em método documental ganhava BLOCKER falso de placeholder.
-_PLACEHOLDER = re.compile(
-    r"(?i:lorem ipsum|\[link afiliado\]|titulo aqui)|\bTODO\b|\bXXX\b"
-)
+_PLACEHOLDER = re.compile(r"lorem ipsum|\[LINK AFILIADO\]|TODO|XXX|titulo aqui", re.I)
 _URL = re.compile(r"https?://[^\s)\]\"'>]+")
 _INTERNAL = ("conexotech.com.br", "www.conexotech.com.br")
-# Limiar numerico em tabela/checklist precisa de citacao na mesma linha.
-_LIMIAR_SEM_FONTE = re.compile(r"[<>≥≤]\s*\d|\bf/\d", re.I)
-_REF_NA_LINHA = re.compile(r"\[[cs]\d+\]")
 
 
 def _finding(rule_id, severity, where, evidence, suggested_fix):
@@ -152,14 +145,6 @@ def lint_draft(markdown: str, pkg: dict, *, today: date | None = None,
         findings.append(_finding("estrutura.placeholder", "BLOCKER", "rascunho",
                                  _PLACEHOLDER.search(text).group(0),
                                  "Remover placeholder antes do Gate."))
-    for linha in text.splitlines():
-        if (linha.lstrip().startswith("|")
-                and _LIMIAR_SEM_FONTE.search(linha)
-                and not _REF_NA_LINHA.search(linha)):
-            findings.append(_finding(
-                "checklist.limiar_sem_fonte", "WARN", "rascunho",
-                linha.strip()[:200],
-                "Citar a claim/fonte do limiar ou remover o numero."))
 
     # 8. Midia do pacote: capa presente com alt e credito.
     media = pkg.get("media") or []
@@ -179,6 +164,27 @@ def lint_draft(markdown: str, pkg: dict, *, today: date | None = None,
             findings.append(_finding("midia.sem_credito", "WARN",
                                      f"pacote.media[{m.get('slot')}]",
                                      "credit_line vazio", "Registrar o credito."))
+
+    # 8a. Limiar numerico sem citacao na linha (checklist da v1/v2
+    # trouxe f/1,8-2,0 e pixel <1 um sem claim, apesar do prompt).
+    for line in text.splitlines():
+        if re.search(r"[<>≥≤]\s*\d|f/\d", line) and "[c" not in line \
+                and re.search(r"\u00b5m|polegada|f/\d|\bMP\b", line):
+            findings.append(_finding(
+                "texto.limiar_sem_fonte", "BLOCKER", "rascunho",
+                line.strip()[:160],
+                "Citar claim [cN] que sustente o limiar ou remover o numero."))
+            break
+
+    # 8a2. Fontes duplicadas e vocabulario interno (v3).
+    if len(re.findall(r"^#{2,3}\s+Fontes", text, re.M)) > 1:
+        findings.append(_finding("texto.fontes_duplicadas", "BLOCKER",
+            "rascunho", "duas secoes de fontes",
+            "Remover a secao manual; o bloco automatico basta."))
+    if re.search(r"\bclaims?\b", text, re.I):
+        findings.append(_finding("texto.vocabulario_interno", "BLOCKER",
+            "rascunho", "palavra claim no texto",
+            "Escrever para o leitor, sem vocabulario do pacote."))
 
     # 8b. Metadado interno vazado para o artigo (primeira geracao real).
     if "bloqueadores do gate" in text.casefold():
