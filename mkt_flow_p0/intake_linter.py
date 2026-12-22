@@ -165,6 +165,17 @@ def lint_draft(markdown: str, pkg: dict, *, today: date | None = None,
                                      f"pacote.media[{m.get('slot')}]",
                                      "credit_line vazio", "Registrar o credito."))
 
+    # 8a. Limiar numerico sem citacao na linha (checklist da v1/v2
+    # trouxe f/1,8-2,0 e pixel <1 um sem claim, apesar do prompt).
+    for line in text.splitlines():
+        if re.search(r"[<>≥≤]\s*\d|f/\d", line) and "[c" not in line \
+                and re.search(r"\u00b5m|polegada|f/\d|\bMP\b", line):
+            findings.append(_finding(
+                "texto.limiar_sem_fonte", "BLOCKER", "rascunho",
+                line.strip()[:160],
+                "Citar claim [cN] que sustente o limiar ou remover o numero."))
+            break
+
     # 8b. Metadado interno vazado para o artigo (primeira geracao real).
     if "bloqueadores do gate" in text.casefold():
         findings.append(_finding(
