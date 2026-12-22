@@ -30,6 +30,9 @@ _PLACEHOLDER = re.compile(
 )
 _URL = re.compile(r"https?://[^\s)\]\"'>]+")
 _INTERNAL = ("conexotech.com.br", "www.conexotech.com.br")
+# Limiar numerico em tabela/checklist precisa de citacao na mesma linha.
+_LIMIAR_SEM_FONTE = re.compile(r"[<>≥≤]\s*\d|\bf/\d", re.I)
+_REF_NA_LINHA = re.compile(r"\[[cs]\d+\]")
 
 
 def _finding(rule_id, severity, where, evidence, suggested_fix):
@@ -149,6 +152,14 @@ def lint_draft(markdown: str, pkg: dict, *, today: date | None = None,
         findings.append(_finding("estrutura.placeholder", "BLOCKER", "rascunho",
                                  _PLACEHOLDER.search(text).group(0),
                                  "Remover placeholder antes do Gate."))
+    for linha in text.splitlines():
+        if (linha.lstrip().startswith("|")
+                and _LIMIAR_SEM_FONTE.search(linha)
+                and not _REF_NA_LINHA.search(linha)):
+            findings.append(_finding(
+                "checklist.limiar_sem_fonte", "WARN", "rascunho",
+                linha.strip()[:200],
+                "Citar a claim/fonte do limiar ou remover o numero."))
 
     # 8. Midia do pacote: capa presente com alt e credito.
     media = pkg.get("media") or []

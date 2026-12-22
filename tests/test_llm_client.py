@@ -147,6 +147,7 @@ def test_transporte_http_envia_user_agent(monkeypatch):
 
 @pytest.mark.parametrize("status,kind", [
     (400, "invalid_request"), (404, "invalid_request"),
+    (413, "invalid_request"),
     (401, "config"), (403, "config"), (429, "rate_limited"),
     (500, "transient"), (503, "transient"),
 ])

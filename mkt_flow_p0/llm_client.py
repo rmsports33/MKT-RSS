@@ -106,7 +106,7 @@ def _prompt_hash(messages) -> str:
 
 
 def _kind_for_status(status: int) -> str:
-    if status in (400, 404, 422):
+    if status in (400, 404, 413, 422):
         return "invalid_request"
     if status in (401, 403):
         return "config"

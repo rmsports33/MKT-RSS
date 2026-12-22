@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import secrets
 import sys
 from pathlib import Path
@@ -99,20 +100,48 @@ def _delimited(label: str, data) -> str:
             f"=== FIM DADO NAO CONFIAVEL {nonce}: {label} ===")
 
 
+def _compact_package(pkg: dict) -> dict:
+    """So o que as regras conferem: claims em texto curto e fontes id/veiculo.
+
+    O pacote completo estourava o limite de requisicao da camada free.
+    """
+    brief = pkg.get("brief") or {}
+    return {
+        "genre": pkg.get("genre"),
+        "topic": pkg.get("topic"),
+        "brief": {k: brief.get(k) for k in ("angle", "audience")
+                  if brief.get(k)},
+        "claims": [
+            {"id": c.get("id"), "text": c.get("text"),
+             "evidence_type": c.get("evidence_type"),
+             "source_ids": c.get("source_ids"), "caveat": c.get("caveat")}
+            for c in pkg.get("claims") or [] if isinstance(c, dict)
+        ],
+        "sources": [
+            {"id": s.get("id"), "publisher": s.get("publisher")}
+            for s in pkg.get("sources") or [] if isinstance(s, dict)
+        ],
+        "price_evidence": pkg.get("price_evidence"),
+        "video_review": pkg.get("video_review"),
+        "honest_limits": pkg.get("honest_limits"),
+    }
+
+
+def _without_references(markdown: str) -> str:
+    """O bloco de referencias ja foi conferido pelo linter; nao reauditar."""
+    corte = re.split(r"^##\s+Fontes e refer[êe]ncias\s*$", markdown,
+                     maxsplit=1, flags=re.MULTILINE)
+    return corte[0].rstrip() + "\n"
+
+
 def _audit_text_full(client, provider, markdown, pkg, model=None, max_tokens=None):
-    # Pacote completo relevante: sem preco, video, topico e brief o
-    # auditor nao tem como conferir coerencia nota/preco/angulo nem a
-    # atribuicao "medido por [canal]" que as regras mandam conferir.
+    # Pacote so com o que as regras conferem (claims, fontes por id/veiculo,
+    # preco, video, topico, brief) e rascunho sem o bloco de referencias:
+    # o prompt completo estourava o limite de requisicao da camada free.
     messages = [
         {"role": "system", "content": _SYSTEM + "\n" + _TEXT_RULES},
-        {"role": "user", "content": _delimited("pacote", {
-            "genre": pkg.get("genre"), "topic": pkg.get("topic"),
-            "brief": pkg.get("brief"), "claims": pkg.get("claims"),
-            "sources": pkg.get("sources"),
-            "price_evidence": pkg.get("price_evidence"),
-            "video_review": pkg.get("video_review"),
-            "honest_limits": pkg.get("honest_limits")})
-         + "\n" + _delimited("rascunho", markdown)},
+        {"role": "user", "content": _delimited("pacote", _compact_package(pkg))
+         + "\n" + _delimited("rascunho", _without_references(markdown))},
     ]
     result = client.chat(provider, messages, model=model,
                          temperature=0.0, response_json=True,
