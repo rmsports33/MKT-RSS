@@ -1,4 +1,5 @@
 """Ligacao intake -> WordPress: dry-run, idempotencia, direitos e fail-closed."""
+import hashlib
 import json
 from pathlib import Path
 from unittest.mock import patch
@@ -17,7 +18,7 @@ MARKDOWN = ("# " + TITULO + "\n\n"
 HTML = converter_markdown_para_html_comparacao(MARKDOWN)
 CRED = {"wp_url": "https://conexotech.com.br", "wp_user": "user",
         "wp_password": "synthetic-private-password", "core_root": "/fake/core",
-        "actor_id": 4}
+        "actor_id": 4, "pacote_canonico": False}
 
 
 class Resp:
@@ -155,3 +156,42 @@ def test_capa_declarada_sem_arquivo_bloqueia(tmp_path, monkeypatch):
         execute=True, **CRED)
     assert r["acao"] == "bloqueado"
     assert r["motivo"] == "capa_ausente_no_media_dir"
+
+
+def _core(base):
+    base.mkdir(parents=True, exist_ok=True)
+    (base / "docs").mkdir(exist_ok=True)
+    (base / "AGENTS.md").write_text("diretriz", encoding="utf-8")
+    (base / "docs" / "EDITORIAL_DNA_V1.md").write_text("dna", encoding="utf-8")
+    (base / "docs" / "EDITORIAL_WORKFLOW.md").write_text("workflow", encoding="utf-8")
+    return base
+
+
+def test_pacote_canonico_intake_valido(tmp_path, monkeypatch):
+    core = _core(tmp_path / "core")
+    http = FakeHTTP()
+    _links(monkeypatch, http)
+    with patch("mkt_flow_p0.editorial_transport.publish_package") as mock_pub:
+        mock_pub.return_value = {"post_id": 9752, "status": "draft",
+                                 "link": "https://conexotech.com.br/?p=9752"}
+        r = mod.criar_rascunho_intake(
+            pkg=PKG, markdown=MARKDOWN, media_dir=_media_dir(tmp_path),
+            execute=True, **{**CRED, "core_root": str(core),
+                             "pacote_canonico": True})
+    assert r["acao"] == "rascunho_criado"
+    pacote = mock_pub.call_args[0][0]
+    assert pacote["schema_version"] == "editorial-workflow/2"
+    assert pacote["stage"] == "draft"
+    payload = pacote["payload"]
+    assert payload["author"] == "bot-editor"
+    assert payload["genre"] == PKG["genre"]
+    assert payload["durability"] in ("news", "evergreen")
+    assert payload["audience"]
+    assert payload["disclosure"].startswith("Artigo documental")
+    assert len(payload["sources"]) == len(PKG["sources"])
+    assert payload["sources"][0]["url"] == PKG["sources"][0]["url"]
+    assert payload["images"]
+    esperado = hashlib.sha256(json.dumps(
+        payload, ensure_ascii=False, sort_keys=True,
+        separators=(",", ":")).encode()).hexdigest()
+    assert pacote["version_sha256"] == esperado
