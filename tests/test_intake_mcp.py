@@ -98,6 +98,13 @@ def test_fluxo_gerar_lint_auditar_plano(_ambiente, monkeypatch):
     release = m.release_status(job_id, 1, 2)
     assert release["publication_authorized"] is False
 
+    monkeypatch.setattr(m, "corrigir", lambda md, cli, prov, model=None, pkg=None: {
+        "markdown": md, "aplicadas": [{"regra": "acentuacao"}],
+        "descartadas": [], "revertido": ""})
+    gramatica = m.grammar_fix(job_id, provider="groq")
+    assert gramatica["aplicadas"] == 1
+    assert gramatica["publication_authorized"] is False
+
     assert m.job_status(job_id)["status"] == "AUDITED"
 
 
