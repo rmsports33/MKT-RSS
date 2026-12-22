@@ -90,7 +90,8 @@ def stage_rss_draft(*, title, content, source_url, wp_url, wp_user, wp_password,
                     featured_media_id=None, media_rights_confirmed=False,
                     timeout=15, request_client=requests, excerpt=None, author_id=None,
                     core_root=None, actor_id=None, trace_run_id=None,
-                    db_path=None, operator_identity=None, origin_kind="RSS_LIVE"):
+                    db_path=None, operator_identity=None, origin_kind="RSS_LIVE",
+                    slug_key=None):
     """Create or reuse a draft by deterministic source slug, after readback.
 
     On network uncertainty, never issue a second create request automatically.
@@ -120,7 +121,7 @@ def stage_rss_draft(*, title, content, source_url, wp_url, wp_user, wp_password,
     if not actor_id or type(actor_id) is not int or actor_id <= 0:
         return {"acao": "bloqueado", "motivo": "actor_id_invalido", "escreveu": False}
 
-    slug = _slug(title, source_url)
+    slug = _slug(title, slug_key or source_url)
     article_id = f"rss_{slug}"
     content_sha256 = hashlib.sha256(content.encode("utf-8")).hexdigest()
     version_sha256 = hashlib.sha256(f"{article_id}:{content}:{slug}".encode("utf-8")).hexdigest()
@@ -130,7 +131,8 @@ def stage_rss_draft(*, title, content, source_url, wp_url, wp_user, wp_password,
     endpoint = (wp_url or "").rstrip("/") + "/wp-json/wp/v2/posts"
     try:
         matches = []
-        for candidate in dict.fromkeys((slug, _legacy_slug(title, source_url))):
+        slugs = {slug} if slug_key else {slug, _legacy_slug(title, source_url)}
+        for candidate in dict.fromkeys(slugs):
             existing = requests.get(
                 endpoint, params={"slug": candidate, "context": "edit",
                                    "status": ["draft", "pending", "publish", "future", "private"]},
@@ -156,7 +158,7 @@ def stage_rss_draft(*, title, content, source_url, wp_url, wp_user, wp_password,
                                     params={"context": "edit"}, auth=(wp_user, wp_password),
                                     timeout=timeout, allow_redirects=False)
             current = verified.json() if verified.status_code == 200 else {}
-            if not _matches_expected(current, title, content, {slug, _legacy_slug(title, source_url)},
+            if not _matches_expected(current, title, content, slugs,
                                      featured_media_id, excerpt, author_id):
                 return {"acao": "bloqueado", "motivo": "versao_rascunho_divergente",
                         "post_id": post_id, "escreveu": False, "retry_automatic": False}
