@@ -48,6 +48,7 @@ Regras invioláveis:
 - Nao escreva secao de fontes/referencias: o motor anexa o bloco
   automatico. Nao use a palavra "claim" no texto: cite [cN] e escreva
   para o leitor, sem vocabulario interno do pacote.
+- Checklist de compra nao traz limiar numerico nenhum, nem com citacao.
 - Limiar numerico so se o numero estiver literal no texto da claim
   citada; citacao na linha nao sustenta limiar inventado.
 - Protocolos ou versoes diferentes nunca sao "o mesmo protocolo":
