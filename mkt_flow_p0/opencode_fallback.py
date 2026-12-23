@@ -216,7 +216,7 @@ def _tentar_modelo(provider_id, model_id, prompt, timeout):
 
 
 def chamar_via_opencode(*, messages, max_tokens=0, timeout=TIMEOUT_PADRAO,
-                        modelo=None, budget=None):
+                        modelo=None, budget=None, deadline=None):
     """Geracao via OpenCode server com cascata de modelos.
 
     Catalogos mudam (ModelNotFoundError) e o servico local pode falhar de
@@ -224,14 +224,26 @@ def chamar_via_opencode(*, messages, max_tokens=0, timeout=TIMEOUT_PADRAO,
     candidato. O erro original da Groq e preservado pelo chamador quando
     toda a cascata falha. Tokens do fallback NAO entram no budget local: a
     janela TPM protege a quota da Groq, e o gasto aqui e de outro provedor.
+
+    `deadline` (time.monotonic) limita o tempo TOTAL da cascata; sem ele o
+    comportamento antigo (um timeout por candidato) e preservado.
     """
     prompt = _montar_prompt(messages)
     if not prompt.strip():
         return {"erro": "Fallback OpenCode: mensagens vazias.", "error_code": "PROVIDER_REQUEST"}
     candidatos = [tuple(modelo)] if modelo else modelos_candidatos()
+    timeout_base = max(30, int(timeout or TIMEOUT_PADRAO))
     ultimo = None
     for provider_id, model_id in candidatos:
-        resultado = _tentar_modelo(provider_id, model_id, prompt, timeout)
+        restante = timeout_base
+        if deadline is not None:
+            restante = int(deadline - time.monotonic())
+            if restante <= 0:
+                ultimo = {"erro": "Fallback OpenCode: tempo total esgotado.",
+                          "error_code": "PROVIDER_TIMEOUT"}
+                break
+        resultado = _tentar_modelo(provider_id, model_id, prompt,
+                                   min(timeout_base, restante))
         if resultado.get("modelo_ausente"):
             logger.warning("Fallback: modelo ausente no catalogo (%s); proximo candidato.",
                            model_id)
