@@ -853,16 +853,111 @@ def _opencode_attempt(payload, *, timeout) -> dict:
     return _sdk_response_to_dict(resposta["response"])
 
 
+# ---------------------------------------------------------------------------
+# Telemetria Langfuse best-effort (sem conteudo, sem segredo, nunca quebra)
+# ---------------------------------------------------------------------------
+_LANGFUSE_CLIENT = None
+_LANGFUSE_TENTADO = False
+
+
+def _get_langfuse():
+    """Cliente Langfuse opcional; None quando nao configurado/instalado."""
+    global _LANGFUSE_CLIENT, _LANGFUSE_TENTADO
+    if _LANGFUSE_TENTADO:
+        return _LANGFUSE_CLIENT
+    _LANGFUSE_TENTADO = True
+    public = os.getenv("LANGFUSE_PUBLIC_KEY", "")
+    secret = os.getenv("LANGFUSE_SECRET_KEY", "")
+    if not public or not secret:
+        return None
+    try:
+        from langfuse import Langfuse
+        _LANGFUSE_CLIENT = Langfuse(
+            public_key=public, secret_key=secret,
+            host=os.getenv("LANGFUSE_HOST", "http://127.0.0.1:3100"))
+    except Exception:
+        _LANGFUSE_CLIENT = None
+    return _LANGFUSE_CLIENT
+
+
+def _registrar_langfuse(*, modelo, provedor="groq", n_mensagens=0, prompt_chars=0,
+                        tokens_entrada=0, tokens_saida=0, latencia_ms=0,
+                        custo_usd=None, erro=None):
+    """Telemetria best-effort: nunca quebra a geracao, nunca envia conteudo.
+
+    Registra apenas contagens (mensagens, caracteres, tokens, latencia, custo)
+    e codigos de erro - nenhum prompt ou resposta sai do processo.
+    """
+    try:
+        cliente = _get_langfuse()
+    except Exception:
+        return
+    if cliente is None:
+        return
+    try:
+        entrada = {"mensagens": int(n_mensagens or 0),
+                   "prompt_chars": int(prompt_chars or 0)}
+        metadata = {"provedor": provedor, "erro": erro or ""}
+        nivel = "ERROR" if erro else "DEFAULT"
+        uso = {"input": int(tokens_entrada or 0),
+               "output": int(tokens_saida or 0)}
+        custo = None if custo_usd is None else {"total": float(custo_usd)}
+        if hasattr(cliente, "start_observation"):
+            opcoes = dict(
+                name="chamar_json", as_type="generation",
+                model=str(modelo or ""), input=entrada,
+                usage_details=uso, metadata=metadata, level=nivel)
+            if custo is not None:
+                opcoes["cost_details"] = custo
+            geracao = cliente.start_observation(**opcoes)
+        else:
+            geracao = cliente.start_generation(
+                name="chamar_json", model=str(modelo or ""), input=entrada,
+                usage={**uso, "unit": "TOKENS"}, metadata=metadata,
+                level=nivel)
+        saida = {"tokens_total": uso["input"] + uso["output"],
+                 "latencia_ms": int(latencia_ms or 0)}
+        # SDK v5: update()+end(); SDK antigo: end(output=...). Best-effort.
+        if hasattr(geracao, "update"):
+            try:
+                geracao.update(output=saida)
+            except Exception:
+                pass
+        try:
+            geracao.end()
+        except TypeError:
+            geracao.end(output=saida)
+        cliente.flush()
+    except Exception:
+        return
+
+
+def _contagens_do_pedido(messages):
+    """(n_mensagens, chars_do_prompt) sem guardar nem expor o conteudo."""
+    try:
+        itens = list(messages or [])
+    except TypeError:
+        return 0, 0
+    chars = sum(len(str(m.get("content", "")))
+                for m in itens if isinstance(m, dict))
+    return len(itens), chars
+
+
 def chamar_json(client, *, model, messages, temperature, max_tokens, timeout,
                 budget=None, retry_json_fallback=True, provider=None):
     """Contrato legado sobre o executor unico: {"response": ...} ou {"erro": ...}.
 
     Aceita o cliente nativo (`LLMClient`) ou a fachada SDK-shaped
     (`CompatClient`). Nao tem laco proprio: orcamento, retentativa, 429 por
-    escopo, reparo de JSON e fallback local vem de `execute`.
+    escopo, reparo de JSON e fallback local vem de `execute`. A telemetria
+    Langfuse (apenas contagens, sem conteudo) e registrada aqui, uma unica
+    vez por chamada.
     """
+    inicio = time.monotonic()
+    n_mensagens, prompt_chars = _contagens_do_pedido(messages)
     caixa = {}
     nome_provedor = provider or getattr(client, "provider", "llm")
+    provedor_label = nome_provedor or "llm"
 
     def attempt(payload):
         if client is None:
@@ -918,6 +1013,11 @@ def chamar_json(client, *, model, messages, temperature, max_tokens, timeout,
         resultado = execute(request, attempt, provider_label=request.provider,
                             fallback=fallback)
     except ProviderUnavailable as exc:
+        _registrar_langfuse(
+            modelo=model, provedor=provedor_label, n_mensagens=n_mensagens,
+            prompt_chars=prompt_chars,
+            latencia_ms=int((time.monotonic() - inicio) * 1000),
+            erro=exc.error_code or "PROVIDER_EXCEPTION")
         return {
             "erro": str(exc),
             "error_code": exc.error_code or "PROVIDER_EXCEPTION",
@@ -933,4 +1033,11 @@ def chamar_json(client, *, model, messages, temperature, max_tokens, timeout,
     })}
     if resultado.fallback:
         saida["fallback"] = resultado.fallback
+    _registrar_langfuse(
+        modelo=resultado.model or model, provedor=resultado.provider,
+        n_mensagens=n_mensagens, prompt_chars=prompt_chars,
+        tokens_entrada=resultado.prompt_tokens,
+        tokens_saida=resultado.completion_tokens,
+        latencia_ms=int((time.monotonic() - inicio) * 1000),
+        custo_usd=resultado.cost_usd)
     return saida
