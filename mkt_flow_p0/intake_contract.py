@@ -66,7 +66,9 @@ OPTIONAL_FIELDS = frozenset(
     {"draft_markdown", "price_evidence", "video_review", "subjects", "requested_provider"}
 )
 # Campos permitidos em cada objeto aninhado (additionalProperties: false).
-BRIEF_FIELDS = frozenset({"angle", "audience", "structure", "keywords", "honest_limits"})
+BRIEF_FIELDS = frozenset({"angle", "audience", "structure", "keywords",
+                         "honest_limits", "question", "contribution",
+                         "brazil_context"})
 CLAIM_FIELDS = frozenset(
     {"id", "text", "source_ids", "evidence_type", "caveat", "evidence_excerpt", "locator"}
 )
@@ -335,6 +337,11 @@ def validate_intake(pkg) -> dict:
             errors.append("brief.angle ausente, curto ou longo demais")
         if not _text(brief.get("audience"), 5, 500):
             errors.append("brief.audience ausente ou curto")
+        for campo, teto in (("question", 500), ("contribution", 1000),
+                            ("brazil_context", 1000)):
+            valor = brief.get(campo)
+            if valor is not None and not _text(valor, 3, teto):
+                errors.append(f"brief.{campo} deve ser texto de 3 a {teto}")
         structure = brief.get("structure")
         if (
             not isinstance(structure, list) or not structure or len(structure) > 50

@@ -402,3 +402,15 @@ def test_ai_generated_como_foto_oficial_rejeita(pacote):
     }]
     with pytest.raises(IntakeError):
         validate_intake(pacote)
+
+
+def test_brief_campos_do_dna_sao_opcionais_e_validados(pacote):
+    pacote["brief"].update({
+        "question": "Qual celular tem a melhor camera?",
+        "contribution": "Compara sensores com fontes.",
+        "brazil_context": "Precos em reais no Brasil.",
+    })
+    assert validate_intake(pacote)["idempotency_key"]
+    pacote["brief"]["question"] = "x"
+    with pytest.raises(IntakeError):
+        validate_intake(pacote)
