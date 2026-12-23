@@ -1,9 +1,13 @@
 """Regressions for live provider failures; no real requests or waits."""
+import sys
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 import pytest
 from mkt_flow_p0 import rewriter
 from tools.produce_bank_article import minute_quota_delay, ObservedModules
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_generation_brief_required import brief
 
 
