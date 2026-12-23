@@ -5,6 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from mkt_flow_p0 import intake_wordpress as mod
+from mkt_flow_p0.conexo_receipt import verificar
 from mkt_flow_p0.format import markdown_para_html
 from mkt_flow_p0.wp_draft_staging import _slug
 
@@ -18,7 +19,7 @@ MARKDOWN = ("# " + TITULO + "\n\n"
 HTML = markdown_para_html(MARKDOWN)
 CRED = {"wp_url": "https://conexotech.com.br", "wp_user": "user",
         "wp_password": "synthetic-private-password", "core_root": "/fake/core",
-        "actor_id": 4, "pacote_canonico": False}
+        "actor_id": 4, "pacote_canonico": False, "gate_key": "k" * 40}
 
 
 class Resp:
@@ -62,6 +63,8 @@ class FakeHTTP:
             return Resp(200, {"id": 501})
         if url.endswith("/wp/v2/posts"):
             return Resp(201, {"id": 9752})
+        if "/wp/v2/posts/" in url:
+            return Resp(200, {"id": 9752})
         return Resp(404, {})
 
 
@@ -181,6 +184,10 @@ def test_pacote_canonico_intake_valido(tmp_path, monkeypatch):
             execute=True, **{**CRED, "core_root": str(core),
                              "pacote_canonico": True})
     assert r["acao"] == "rascunho_criado"
+    assert r["recibo_meta"] == "gravado"
+    chamada = [kw for url, kw in http.posts if url.endswith("/wp/v2/posts/9752")][0]
+    assert verificar(json.loads(
+        chamada["json"]["meta"]["_cxeg_signed_receipt"]), "k" * 40) is True
     pacote = mock_pub.call_args[0][0]
     assert pacote["schema_version"] == "editorial-workflow/2"
     assert pacote["stage"] == "draft"
@@ -217,6 +224,10 @@ def test_modo_pendente_cria_rascunho_privado_e_registra_pendencias(tmp_path, mon
     assert r["post_id"] == 9752 and r["escreveu"] is True
     assert r["pendencias_humanas"] == pend
     assert r["publication_authorized"] is False
+    assert r["recibo_meta"] == "gravado"
+    chamada = [kw for url, kw in http.posts if url.endswith("/wp/v2/posts/9752")][0]
+    meta = json.loads(chamada["json"]["meta"]["_cxeg_signed_receipt"])
+    assert verificar(meta, "k" * 40) is True
     criacao = [kw for url, kw in http.posts if url.endswith("/wp/v2/posts")]
     assert criacao and criacao[0]["json"]["status"] == "draft"
 
