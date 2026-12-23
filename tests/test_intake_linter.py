@@ -95,3 +95,23 @@ def test_render_markdown_legivel():
     md = render_markdown(lint_draft(DRAFT, PKG, today=date(2026, 12, 21)))
     assert "Publicacao autorizada: **nao**" in md
     assert "BLOCKER" in md
+
+
+def test_contrato_de_forma_avisa_sem_bloquear():
+    texto = ("# Metodo documental do celular\n\n## Um\n\nMetodo documental. [c1]\n\n"
+             + "- item sem fonte\n" * 16)
+    r = lint_draft(texto, PKG, today=date(2026, 12, 21))
+    regras = rules(r)
+    assert "estilo.titulo_com_metodo" in regras
+    assert "estilo.metodologia" in regras
+    assert "estilo.listas_demais" in regras
+    assert all(f["severity"] == "WARN" for f in r["findings"]
+               if f["rule_id"].startswith("estilo."))
+
+
+def test_h2_sem_prosa_so_em_texto_longo():
+    texto = "# Titulo longo o suficiente\n\n" + "".join(
+        f"## Secao {i}\n\nTexto de prosa [c1].\n\n" for i in range(4)
+    ) + "## Secao final\n\n- so lista\n"
+    r = lint_draft(texto, PKG, today=date(2026, 12, 21))
+    assert "estilo.h2_sem_prosa" in rules(r)
