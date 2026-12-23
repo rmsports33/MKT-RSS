@@ -1,5 +1,8 @@
 # Auditor pré-Gate — Fase 2 (texto e visão)
 
+> **Fonte:** `mkt_flow_p0/intake_auditor.py` · **Teste:** `tests/test_intake_auditor.py`
+> Este documento é a intenção; o código é a autoridade. Se divergirem, vale o código.
+
 Data: 21/12/2026. Status: implementado localmente, somente leitura.
 
 Segunda camada do pré-revisor: agente de IA confere o rascunho
