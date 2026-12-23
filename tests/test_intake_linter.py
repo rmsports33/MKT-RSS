@@ -85,10 +85,10 @@ def test_metodo_documental_nao_e_placeholder():
 def test_limiar_em_tabela_sem_citacao_avisa():
     r = lint_draft(DRAFT + "\n| Baixa luz | pixel <1 µm | OIS |\n", PKG,
                    today=date(2026, 12, 21))
-    assert "checklist.limiar_sem_fonte" in rules(r)
+    assert "texto.limiar_sem_fonte" in rules(r)
     ok = lint_draft(DRAFT + "\n| Baixa luz | pixel <1 µm [c1] | OIS |\n",
                     PKG, today=date(2026, 12, 21))
-    assert "checklist.limiar_sem_fonte" not in rules(ok)
+    assert "texto.limiar_sem_fonte" not in rules(ok)
 
 
 def test_render_markdown_legivel():

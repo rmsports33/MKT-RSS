@@ -32,6 +32,7 @@ HANDOFF = {
 }
 
 
+@pytest.mark.skipif(not CORE_OK, reason="núcleo conexo-os não disponível")
 def test_monta_pacote_com_registros_honestos():
     pacote = montar_pacote_canonico(HANDOFF, core_root=CORE_ROOT)
     assert pacote["schema_version"] == "editorial-workflow/2"
