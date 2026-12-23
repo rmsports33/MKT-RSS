@@ -249,7 +249,7 @@ def _criar_rascunho_pendente(http, base: str, auth: dict, *, titulo: str,
     """
     endpoint = base + "/wp-json/wp/v2/posts"
     consulta = http.get(endpoint, params={"slug": slug, "context": "edit",
-                                         "status": ["draft", "pending"]},
+                                         "status": "draft,pending"},
                         headers=auth, timeout=timeout, allow_redirects=False)
     if consulta.status_code != 200:
         raise IntakeWordPressError("consulta do rascunho indisponivel")
