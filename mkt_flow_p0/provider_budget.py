@@ -233,39 +233,6 @@ def modelo_disponivel(client, preferido=None):
     return preferido or (catalogo[0] if catalogo else MODELOS_FALLBACK[0])
 
 
-def _resolucao_429(escopo, exc, *, messages, max_tokens, timeout, budget,
-                   permitir_fallback=True):
-    """Cota esgotada -> fallback OpenCode se ativo; senao erro sanitizado.
-
-    Diaria (TPD/RPD): espera local nao resolve, fallback direto. Por minuto
-    (TPM/RPM): o chamador so invoca aqui apos a retentativa falhar, pois
-    esperar costuma resolver sem gastar cota de outro provedor.
-    """
-    if permitir_fallback:
-        try:
-            from mkt_flow_p0.opencode_fallback import (
-                fallback_ativo, chamar_via_opencode)
-            if fallback_ativo():
-                # O timeout da Groq (curto) nao vale para o CLI fallback;
-                # geracao local pode levar mais tempo sem estourar 60s.
-                alternativa = chamar_via_opencode(
-                    messages=messages, max_tokens=max_tokens,
-                    timeout=max(600, int(timeout or 0)), budget=budget)
-                if "response" in alternativa:
-                    alternativa["fallback"] = "opencode"
-                    return alternativa
-                logger.info("Fallback OpenCode nao respondeu: %s",
-                            alternativa.get("error_code", "desconhecido"))
-        except Exception as exc_fallback:
-            # fallback nunca mascara o erro original, mas o motivo sanitizado
-            # fica registrado para diagnostico.
-            logger.warning("Fallback OpenCode indisponivel: %s",
-                           type(exc_fallback).__name__)
-    return {"erro": "Limite Groq atingido (429); preservar insumos e respeitar a quota gratuita.",
-            "error_code": "PROVIDER_RATE_LIMIT", "limit_scope": escopo,
-            "retry_after_seconds": retry_after_exportado(exc)}
-
-
 def _fallback_opencode(messages, max_tokens, timeout):
     """Tenta o fallback OpenCode se ativo; retorna {"response", ...} ou None."""
     try:
