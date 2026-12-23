@@ -34,9 +34,26 @@ def test_auditor_igual_redator_bloqueia():
 
 def test_loop_corrige_e_para():
     out = correct(Fake(), "groq", "deepseek", DRAFT, PKG)
-    assert out["gate_ready"] and out["cycles"] == 1
+    assert out["cycles"] == 1
+    assert "Corrigido" in out["markdown"]
+    assert isinstance(out["gate_blockers"], list)
 
 
 def test_estilo_vai_para_gate():
-    factual, style = classify([{"rule_id": "ESTILO", "severity": "WARN"}])
-    assert not factual and len(style) == 1
+    factual, style, intake = classify([{"rule_id": "ESTILO", "severity": "WARN"}])
+    assert not factual and len(style) == 1 and not intake
+
+
+def test_bloqueador_de_intake_nao_vira_gate_ready():
+    class FakeIntake(Fake):
+        def chat(self, provider, messages, **kw):
+            if kw.get("response_json"):
+                return R(json.dumps({"findings": [
+                    {"rule_id": "intake.gate_blocker", "severity": "BLOCKER",
+                     "where": "pacote", "evidence": "e",
+                     "suggested_fix": "f", "confidence": 1.0}]}))
+            return R(DRAFT)
+
+    out = correct(FakeIntake(), "groq", "deepseek", DRAFT, PKG)
+    assert out["gate_ready"] is False
+    assert out["gate_blockers"]
