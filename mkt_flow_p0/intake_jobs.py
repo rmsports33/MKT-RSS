@@ -27,8 +27,11 @@ def _agora() -> str:
 def caminho_db(db_path=None) -> Path:
     if db_path:
         return Path(db_path)
+    # Raiz do repositorio, nao o cwd: cada ferramenta iniciada em outro
+    # diretorio enxergava outra fila.
+    raiz = Path(__file__).resolve().parents[1]
     return Path(os.getenv("CONEXO_INTAKE_DB")
-                or Path("intake-pipeline-out") / "intake_jobs.db")
+                or raiz / "intake-pipeline-out" / "intake_jobs.db")
 
 
 def package_sha256(pkg: dict) -> str:
@@ -40,8 +43,10 @@ def package_sha256(pkg: dict) -> str:
 def conectar(db_path=None) -> sqlite3.Connection:
     caminho = caminho_db(db_path)
     caminho.parent.mkdir(parents=True, exist_ok=True)
-    con = sqlite3.connect(caminho)
+    con = sqlite3.connect(caminho, timeout=10)
     con.row_factory = sqlite3.Row
+    con.execute("PRAGMA journal_mode=WAL")
+    con.execute("PRAGMA busy_timeout=5000")
     con.execute("""CREATE TABLE IF NOT EXISTS jobs (
         id TEXT PRIMARY KEY,
         idempotency_key TEXT NOT NULL UNIQUE,
@@ -65,21 +70,20 @@ def criar_job(*, intake_path, pkg: dict, idempotency_key: str,
     """Cria o job ou devolve o existente para a mesma idempotency_key."""
     con = conectar(db_path)
     try:
-        existente = con.execute(
-            "SELECT * FROM jobs WHERE idempotency_key=?",
-            (idempotency_key,)).fetchone()
-        if existente:
-            return dict(existente)
         job_id = "job_" + secrets.token_hex(8)
         agora = _agora()
+        # Uma transacao IMMEDIATE: dois clientes simultaneos nao duplicam job
+        # nem estouram o UNIQUE da idempotency_key.
+        con.execute("BEGIN IMMEDIATE")
         con.execute(
-            "INSERT INTO jobs (id, idempotency_key, intake_path, package_sha256,"
-            " status, created_at, updated_at) VALUES (?,?,?,?,?,?,?)",
+            "INSERT OR IGNORE INTO jobs (id, idempotency_key, intake_path,"
+            " package_sha256, status, created_at, updated_at)"
+            " VALUES (?,?,?,?,?,?,?)",
             (job_id, idempotency_key, str(intake_path), package_sha256(pkg),
              "VALIDATED", agora, agora))
         con.commit()
-        return dict(con.execute("SELECT * FROM jobs WHERE id=?",
-                                (job_id,)).fetchone())
+        return dict(con.execute("SELECT * FROM jobs WHERE idempotency_key=?",
+                                (idempotency_key,)).fetchone())
     finally:
         con.close()
 

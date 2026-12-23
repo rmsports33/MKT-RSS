@@ -27,11 +27,21 @@ def test_quatro_itens_e_nunca_autoriza():
     assert r["publication_authorized"] is False
 
 
-def test_arte_propria_e_avisada_mas_gate_nao_aceita():
+def test_arte_propria_documentada_e_aceita():
     r = rel.avaliar_release(POST, CAPA_PROPRIA, ACEITE, FP)
-    assert r["itens"]["imagem_origem"]["ok"] is False
+    assert r["itens"]["imagem_origem"]["ok"] is True
     assert r["itens"]["imagem_origem"]["detalhe"]["obra_propria_declarada"] is True
-    assert r["pronto_para_publicar"] is False
+    assert r["pronto_para_publicar"] is True
+
+
+def test_fabricante_nominativo_aceito():
+    capa = {"caption": {"raw": "Imagem: Samsung/Divulgacao"},
+            "description": {"raw": "Origem: https://www.samsung.com/br/monitors/"
+                                  "viewfinity-s5-ls34c500galmzd/ Uso editorial "
+                                  "nominativo. Credito: Samsung"}}
+    r = rel.avaliar_release(POST, capa, ACEITE, FP)
+    assert r["itens"]["imagem_origem"]["ok"] is True
+    assert r["itens"]["imagem_origem"]["detalhe"]["fabricante_nominativo"] is True
 
 
 def test_sem_aceite_ou_seo_curto_nao_pronto():
