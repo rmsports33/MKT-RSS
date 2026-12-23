@@ -1,5 +1,8 @@
 # Corretor pré-Gate e regra de parada (22/12/2026)
 
+> **Fonte:** `mkt_flow_p0/intake_corrector.py` · **Teste:** `tests/test_intake_corrector.py`
+> Este documento é a intenção; o código é a autoridade. Se divergirem, vale o código.
+
 Causa do ciclo de correções do evergreen: auditor era a mesma IA do
 redator, apontava sem corrigir, e cada achado virava PR + regeneração.
 
