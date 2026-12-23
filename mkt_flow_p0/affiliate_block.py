@@ -2,7 +2,7 @@
 """Gerador do bloco final de indicacao afiliada pelo motor MKT-RSS.
 
 O texto NAO e escrito pelo agente: vem da Groq pela mesma pilha do redator
-(rewriter._get_client + provider_budget.chamar_json), com modelo, hash do
+(rewriter._get_client + llm_client.chamar_json), com modelo, hash do
 prompt e orcamento registrados. Falha de provedor ou validacao => bloqueio,
 nunca texto inventado e nunca PASS.
 
@@ -18,6 +18,10 @@ import re
 import unicodedata
 from typing import Any
 from urllib.parse import urlsplit
+
+# Adaptador unico direto: este consumidor nao passa mais pela fachada
+# provider_budget (mesmos objetos que ela reexportava).
+from mkt_flow_p0.llm_client import BUDGET, chamar_json, modelo_disponivel
 
 
 TITULO_SECAO = "Onde comprar"
@@ -139,8 +143,6 @@ def gerar_bloco(*, titulo: str, briefing: dict, limits: str,
                 link_afiliado_curto: str = "") -> dict:
     """Chama a Groq pela pilha do motor. Nunca inventa texto se falhar."""
     from mkt_flow_p0.rewriter import _get_client, _modelo
-    from mkt_flow_p0.provider_budget import (BUDGET, chamar_json,
-                                             modelo_disponivel)
 
     link = (link_afiliado_curto or "").strip()
     prompt = montar_prompt_bloco(titulo=titulo, briefing=briefing, limits=limits,
