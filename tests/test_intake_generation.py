@@ -169,3 +169,17 @@ def test_prompt_sem_bloqueadores_e_referencias_automaticas(tmp_path):
     prompt = build_prompt(pkg, validate_intake(pkg))[1]["content"]
     assert "declarados ao final" not in prompt
     assert "Nao inclua bloqueadores" in prompt
+
+
+def test_prompt_inclui_dna_editorial_e_regras_anti_invencao():
+    from mkt_flow_p0.intake_generation import SYSTEM_PROMPT
+
+    assert "Você integra a redação do ConexoTech" in SYSTEM_PROMPT
+    assert "Não invente especificação" in SYSTEM_PROMPT
+    assert "ED14" in SYSTEM_PROMPT
+    assert "Contrato de forma" in SYSTEM_PROMPT
+    assert "no maximo 2 listas" in SYSTEM_PROMPT
+    assert "claim, pacote, gate, intake" in SYSTEM_PROMPT
+    pkg = load_package(EXAMPLE)
+    mensagens = build_prompt(pkg, validate_intake(pkg))
+    assert "DNA editorial ConexoTech" in mensagens[0]["content"]

@@ -35,4 +35,7 @@ infra/searxng/settings.yml
 infra/langfuse/.env
 MKTFLOW/site/.vercel
 MKTFLOW/site/node_modules
+intake-pipeline-out/
+primeira-geracao-local/
+primeira-geracao-local-*/
 

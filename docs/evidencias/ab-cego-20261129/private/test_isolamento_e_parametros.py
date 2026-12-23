@@ -1,11 +1,13 @@
 """Testes locais: parâmetros control, rascunho comum e segregação de arquivos."""
+import os
 import sys
 from pathlib import Path
 
 import pytest
 
 BASE = Path(__file__).resolve().parent.parent
-CUSTODIA = Path(r"C:\Users\LIVE2PC\AppData\Local\Temp\opencode\ab-cego-20261129-custodia")
+CUSTODIA = Path(os.getenv("AB_CUSTODIA_DIR")
+                or BASE.parents[3] / "ab-cego-20261129-custodia")
 sys.path.insert(0, str(BASE))
 
 from private.adaptador_generos import ler_briefing_congelado, para_brief_motor

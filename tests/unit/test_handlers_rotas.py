@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "admin"))
 
 import os  # noqa: E402
-for _p in (ROOT / ".env", Path(r"C:\Users\LIVE2PC\Desktop\site do projeto\.env")):
+for _p in (ROOT / ".env",):
     if _p.exists():
         for _ln in _p.read_text(encoding="utf-8", errors="replace").splitlines():
             _ln = _ln.strip()

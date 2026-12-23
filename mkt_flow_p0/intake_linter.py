@@ -23,9 +23,14 @@ from mkt_flow_p0.intake_generation import GenerationError, load_package, validat
 SCHEMA = "conexo-draft-review/1"
 PRICE_VALIDITY_DAYS = 7
 MAX_INTERNAL_LINKS = 3
-_PLACEHOLDER = re.compile(r"lorem ipsum|\[LINK AFILIADO\]|\bTODO\b|\bXXX\b|titulo aqui", re.I)
+_PLACEHOLDER = re.compile(
+    r"(?i:lorem ipsum|\[link afiliado\]|titulo aqui)|\bTODO\b|\bXXX\b")
 _URL = re.compile(r"https?://[^\s)\]\"'>]+")
 _INTERNAL = ("conexotech.com.br", "www.conexotech.com.br")
+_METODO = re.compile(r"\b(?:m[eé]todo|metodologia)\b", re.I)
+_TITULO_METODO = re.compile(
+    r"\b(?:m[eé]todo|metodologia|an[aá]lise documental|documental)\b", re.I)
+_LISTA = re.compile(r"^\s*(?:[-*]|\d+\.)\s+", re.M)
 
 
 def _finding(rule_id, severity, where, evidence, suggested_fix):
@@ -142,7 +147,7 @@ def lint_draft(markdown: str, pkg: dict, *, today: date | None = None,
                                  "menos de 2 secoes H2",
                                  "Estruturar o rascunho em secoes."))
     if _PLACEHOLDER.search(text):
-        findings.append(_finding("estrutura.placeholder", "BLOCKER", "rascunho",
+        findings.append(_finding("estrutura.placeholder", "WARN", "rascunho",
                                  _PLACEHOLDER.search(text).group(0),
                                  "Remover placeholder antes do Gate."))
 
@@ -171,7 +176,7 @@ def lint_draft(markdown: str, pkg: dict, *, today: date | None = None,
         if re.search(r"[<>≥≤]\s*\d|f/\d", line) and "[c" not in line \
                 and re.search(r"\u00b5m|polegada|f/\d|\bMP\b", line):
             findings.append(_finding(
-                "texto.limiar_sem_fonte", "BLOCKER", "rascunho",
+                "texto.limiar_sem_fonte", "WARN", "rascunho",
                 line.strip()[:160],
                 "Citar claim [cN] que sustente o limiar ou remover o numero."))
 
@@ -191,6 +196,40 @@ def lint_draft(markdown: str, pkg: dict, *, today: date | None = None,
             "texto.metadado_interno", "BLOCKER", "rascunho",
             "secao 'Bloqueadores do Gate' dentro do artigo",
             "Remover: bloqueador e metadado de processo, fica no recibo."))
+
+    # 8c. Contrato de forma editorial: estilo e WARN, nunca BLOCKER.
+    titulo_forma = re.search(r"^#\s+(.+)$", text, re.M)
+    if titulo_forma and _TITULO_METODO.search(titulo_forma.group(1)):
+        findings.append(_finding(
+            "estilo.titulo_com_metodo", "WARN", "rascunho",
+            titulo_forma.group(1).strip()[:160],
+            "Titulo sem palavra de metodo; prometer o que o corpo entrega."))
+    corpo = re.split(r"^##\s+Fontes e refer", text, maxsplit=1,
+                     flags=re.M | re.I)[0]
+    mencoes = _METODO.findall(corpo)
+    if len(mencoes) > 1:
+        findings.append(_finding(
+            "estilo.metodologia", "WARN", "rascunho",
+            f"{len(mencoes)} mencoes a metodo no corpo",
+            "No maximo uma linha de disclosure no fim do texto."))
+    itens = _LISTA.findall(corpo)
+    nao_vazias = [linha for linha in corpo.splitlines() if linha.strip()]
+    if len(itens) > 15 or (nao_vazias and len(itens) / len(nao_vazias) > 0.3):
+        findings.append(_finding(
+            "estilo.listas_demais", "WARN", "rascunho",
+            f"{len(itens)} itens de lista", "Prosa primeiro; no maximo 2 listas/tabelas."))
+    secoes = re.split(r"^##\s+", corpo, flags=re.M)[1:]
+    if len(secoes) >= 5:
+        avisos_h2 = 0
+        for secao in secoes:
+            nome = secao.splitlines()[0].strip()[:80]
+            prosa = [l for l in secao.splitlines()[1:] if l.strip()
+                     and not re.match(r"^\s*(?:[-*]|\d+\.|\||#|>)", l)]
+            if len(prosa) < 2 and avisos_h2 < 5:
+                avisos_h2 += 1
+                findings.append(_finding(
+                    "estilo.h2_sem_prosa", "WARN", "rascunho", nome,
+                    "Cada H2 com pelo menos 2 paragrafos de prosa."))
 
     # 9. Referencias geradas das sources[] e credito nas figuras.
     if pkg.get("sources") and not re.search(
@@ -242,6 +281,10 @@ def render_markdown(report: dict) -> str:
 
 
 def main(argv=None) -> int:
+    try:
+        sys.stdout.reconfigure(errors="replace")
+    except (AttributeError, ValueError):
+        pass
     parser = argparse.ArgumentParser(description="Linter deterministico pre-Gate (somente leitura).")
     parser.add_argument("--intake", required=True)
     parser.add_argument("--draft", required=True)

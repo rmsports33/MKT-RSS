@@ -7,7 +7,7 @@ manifesto com a origem/fontes da imagem e assina via binario c2patool
 Saidas em output/c2pa_piloto/ (ignorado pelo git): imagem assinada,
 manifesto, resumo de verificacao e hashes. Chave privada NUNCA versionar.
 """
-import sys, os, json, hashlib, subprocess, shutil
+import sys, os, json, hashlib, subprocess, shutil, tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -16,9 +16,11 @@ if hasattr(sys.stdout, "reconfigure"):
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "output" / "c2pa_piloto"
 OUT.mkdir(parents=True, exist_ok=True)
+# Insumos do piloto ficam fora do repo; base portavel e configuravel.
+C2PA_DIR = Path(os.getenv("C2PA_DIR", Path(tempfile.gettempdir()) / "opencode"))
 
-FONTE = Path(r"C:\Users\LIVE2PC\AppData\Local\Temp\opencode\9960-celular-notebook.jpg")
-EXE = Path(os.getenv("C2PATOOL_EXE", r"C:\Users\LIVE2PC\AppData\Local\Temp\opencode\c2patool\c2patool.exe"))
+FONTE = Path(os.getenv("C2PA_FONTE", C2PA_DIR / "9960-celular-notebook.jpg"))
+EXE = Path(os.getenv("C2PATOOL_EXE", C2PA_DIR / "c2patool" / "c2patool.exe"))
 
 if not FONTE.exists():
     print("Imagem-fonte nao encontrada:", FONTE)
@@ -96,7 +98,7 @@ settings = OUT / "settings.toml"
 _ALG = "ps256"
 signer_inicial = "cadeia propria OpenSSL (raiz+folha de piloto)"
 if not (chave.exists() and cert.exists()):
-    _pkg = Path(r"C:\Users\LIVE2PC\AppData\Local\Temp\opencode\c2patool_pkg\c2patool\sample")
+    _pkg = C2PA_DIR / "c2patool_pkg" / "c2patool" / "sample"
     if not (_pkg / "es256_certs.pem").exists():
         import io as _io, zipfile as _zip, requests as _rq
         _rel = _rq.get("https://api.github.com/repos/contentauth/c2pa-rs/releases/tags/c2patool-v0.27.23",
@@ -105,7 +107,7 @@ if not (chave.exists() and cert.exists()):
         _blob = _rq.get(_asset["browser_download_url"], timeout=300,
                         headers={"User-Agent": "ConexoTech-C2PA-Pilot"}).content
         _zip.ZipFile(_io.BytesIO(_blob)).extractall(
-            r"C:\Users\LIVE2PC\AppData\Local\Temp\opencode\c2patool_pkg")
+            str(C2PA_DIR / "c2patool_pkg"))
     chave = _pkg / "es256_private.key"
     cert = _pkg / "es256_certs.pem"
     _ALG = "es256"
@@ -133,7 +135,7 @@ signer_usado = signer_inicial
 if "claimSignature.mismatch" in (ver.stdout + ver.stderr):
     # Fallback documentado: par de amostra oficial do c2patool (teste, nao confiavel).
     print("AVISO: cadeia propria falhou claimSignature.mismatch; tentando par de amostra oficial...")
-    pkg = Path(r"C:\Users\LIVE2PC\AppData\Local\Temp\opencode\c2patool_pkg\c2patool\sample")
+    pkg = C2PA_DIR / "c2patool_pkg" / "c2patool" / "sample"
     if not (pkg / "es256_certs.pem").exists():
         import io as _io, zipfile as _zip, requests as _rq
         _rel = _rq.get("https://api.github.com/repos/contentauth/c2pa-rs/releases/tags/c2patool-v0.27.23",
@@ -142,7 +144,7 @@ if "claimSignature.mismatch" in (ver.stdout + ver.stderr):
         _blob = _rq.get(_asset["browser_download_url"], timeout=300,
                         headers={"User-Agent": "ConexoTech-C2PA-Pilot"}).content
         _zip.ZipFile(_io.BytesIO(_blob)).extractall(
-            r"C:\Users\LIVE2PC\AppData\Local\Temp\opencode\c2patool_pkg")
+            str(C2PA_DIR / "c2patool_pkg"))
     settings.write_text(
         "version = 1\n[signer.local]\n"
         f"private_key = {json.dumps((pkg / 'es256_private.key').read_text(encoding='utf-8'))}\n"

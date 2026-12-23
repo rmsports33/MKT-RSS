@@ -20,6 +20,7 @@ from pathlib import Path
 
 import requests
 
+from mkt_flow_p0.conexo_receipt import ReceiptError, assinar
 from mkt_flow_p0.format import markdown_para_html
 from mkt_flow_p0.intake_contract import IntakeError, validate_intake
 from mkt_flow_p0.intake_generation import GenerationError, load_package
@@ -80,7 +81,8 @@ def _handoff_intake(pkg: dict, markdown: str, html: str, titulo: str,
                  "review_status": "UNKNOWN"}
                 for c in pkg.get("claims") or [] if isinstance(c, dict)
             ],
-            "origin": {"producer": "mkt_rss", "kind": "RSS_LIVE",
+            "origin": {"producer": "mkt_rss",
+                       "kind": str(pkg.get("origin_kind") or "RSS_LIVE"),
                        "evidence": {"generation_status": "PASS",
                                     "content_sha256": html_sha}},
         },
@@ -247,7 +249,7 @@ def _criar_rascunho_pendente(http, base: str, auth: dict, *, titulo: str,
     """
     endpoint = base + "/wp-json/wp/v2/posts"
     consulta = http.get(endpoint, params={"slug": slug, "context": "edit",
-                                         "status": ["draft", "pending"]},
+                                         "status": "draft,pending"},
                         headers=auth, timeout=timeout, allow_redirects=False)
     if consulta.status_code != 200:
         raise IntakeWordPressError("consulta do rascunho indisponivel")
@@ -287,6 +289,46 @@ def _criar_rascunho_pendente(http, base: str, auth: dict, *, titulo: str,
             "reutilizado": False, "escreveu": True}
 
 
+def _montar_recibo_assinado(recibo: dict, pkg: dict, review_report,
+                            gate_key) -> dict:
+    if not gate_key:
+        raise ReceiptError("chave do Gate ausente no ambiente")
+    auditoria = ""
+    if isinstance(review_report, dict):
+        auditoria = hashlib.sha256(json.dumps(
+            review_report, sort_keys=True, ensure_ascii=False)
+            .encode("utf-8")).hexdigest()
+    pendencias = list(recibo.get("pendencias_humanas") or [])
+    if not pendencias and isinstance(review_report, dict):
+        pendencias = [str(f.get("rule_id")) for f in review_report.get("findings") or []
+                      if isinstance(f, dict) and f.get("severity") == "BLOCKER"]
+    midias = sorted({int(v["media_id"]) for v in recibo["midias"].values()
+                     if isinstance(v, dict) and type(v.get("media_id")) is int})
+    return assinar({
+        "idempotency_key": recibo["idempotency_key"],
+        "version_sha256": recibo["fingerprint"],
+        "package_sha256": hashlib.sha256(json.dumps(
+            pkg, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest(),
+        "auditoria_sha256": auditoria,
+        "media_ids": midias,
+        "pendencias": pendencias,
+    }, gate_key)
+
+
+def _gravar_recibo_meta(http, base: str, auth: dict, post_id: int,
+                        assinado: dict, timeout: int) -> str:
+    resposta = http.post(
+        f"{base}/wp-json/wp/v2/posts/{post_id}",
+        headers={**auth, "Content-Type": "application/json"},
+        json={"meta": {"_cxeg_signed_receipt": json.dumps(
+            assinado, ensure_ascii=False)}},
+        timeout=timeout, allow_redirects=False)
+    if resposta.status_code != 200:
+        raise IntakeWordPressError(
+            f"meta do recibo nao gravada: HTTP {resposta.status_code}")
+    return "gravado"
+
+
 def criar_rascunho_intake(*, pkg: dict, markdown: str, media_dir=None,
                          wp_url: str = "", wp_user: str = "",
                          wp_password: str = "", core_root: str = "",
@@ -294,7 +336,8 @@ def criar_rascunho_intake(*, pkg: dict, markdown: str, media_dir=None,
                          timeout: int = 15, http=requests,
                          pacote_canonico: bool = True,
                          review_report: dict | None = None,
-                         permitir_pendente: bool = False) -> dict:
+                         permitir_pendente: bool = False,
+                         gate_key: str | None = None) -> dict:
     """Dry-run por padrão; escreve só com execute=True. Fail-closed."""
     resumo = validate_intake(pkg)
     titulo = _titulo(markdown)
@@ -398,6 +441,13 @@ def criar_rascunho_intake(*, pkg: dict, markdown: str, media_dir=None,
         recibo["via"] = "wp_rest_pendente"
         recibo["pendencias_humanas"] = list(diagnostico.get("blockers") or [])
         recibo["canonico_bloqueado"] = True
+        try:
+            assinado = _montar_recibo_assinado(recibo, pkg, review_report,
+                                               gate_key)
+            recibo["recibo_meta"] = _gravar_recibo_meta(
+                http, base, auth, recibo["post_id"], assinado, timeout)
+        except (ReceiptError, IntakeWordPressError) as exc:
+            recibo["recibo_meta"] = f"falhou: {exc}"
         return recibo
     estagiado = stage_rss_draft(
         title=titulo, content=html, source_url=fonte,
@@ -419,10 +469,22 @@ def criar_rascunho_intake(*, pkg: dict, markdown: str, media_dir=None,
     else:
         recibo["acao"] = estagiado.get("acao", "falha")
         recibo["motivo"] = estagiado.get("motivo")
+    if recibo.get("post_id"):
+        try:
+            assinado = _montar_recibo_assinado(recibo, pkg, review_report,
+                                               gate_key)
+            recibo["recibo_meta"] = _gravar_recibo_meta(
+                http, base, auth, recibo["post_id"], assinado, timeout)
+        except (ReceiptError, IntakeWordPressError) as exc:
+            recibo["recibo_meta"] = f"falhou: {exc}"
     return recibo
 
 
 def main(argv=None) -> int:
+    try:
+        sys.stdout.reconfigure(errors="replace")
+    except (AttributeError, ValueError):
+        pass
     parser = argparse.ArgumentParser(
         description="Cria rascunho privado no WordPress a partir do intake "
                     "(somente leitura por padrao).")
@@ -453,7 +515,8 @@ def main(argv=None) -> int:
             wp_password=os.getenv("WP_APP_PASSWORD", ""),
             core_root=args.core_root, actor_id=args.actor_id,
             execute=args.execute, timeout=args.timeout,
-            review_report=review, permitir_pendente=args.permitir_pendente)
+            review_report=review, permitir_pendente=args.permitir_pendente,
+            gate_key=os.getenv("CONEXO_EDITORIAL_GATE_KEY"))
     except (IntakeError, GenerationError, OSError) as exc:
         print(json.dumps({"error": str(exc)}, ensure_ascii=False))
         return 1

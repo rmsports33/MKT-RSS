@@ -14,16 +14,14 @@ from .intake_auditor import audit_draft
 from .intake_generation import validate_generated
 
 MAX_CYCLES = 2
-_FACTUAL = ("FIDE", "ATTRIB", "COHERENCE", "texto.", "estrutura.",
-            "referencias.", "midia.")
 
 
 def classify(findings):
     factual = [f for f in findings if f["severity"] == "BLOCKER"
                and not f["rule_id"].startswith("intake.")]
-    style = [f for f in findings if f not in factual
-             and not f["rule_id"].startswith("intake.")]
-    return factual, style
+    intake = [f for f in findings if f["rule_id"].startswith("intake.")]
+    style = [f for f in findings if f not in factual and f not in intake]
+    return factual, style, intake
 
 
 def correct(client, writer_provider, auditor_provider, markdown, pkg,
@@ -36,14 +34,15 @@ def correct(client, writer_provider, auditor_provider, markdown, pkg,
     for cycle in range(1, MAX_CYCLES + 1):
         report = audit_draft(client, auditor_provider, current, pkg,
                              writer_provider=writer_provider)
-        factual, style = classify(report["findings"])
+        factual, style, intake = classify(report["findings"])
         history.append({"cycle": cycle, "factual": len(factual),
-                        "style": len(style),
+                        "style": len(style), "intake": len(intake),
                         "fingerprint": report["fingerprint"]})
         if not factual:
             return {"markdown": current, "cycles": cycle - 1,
                     "history": history, "report": report,
-                    "gate_ready": True, "style_for_gate": style}
+                    "gate_ready": not intake, "style_for_gate": style,
+                    "gate_blockers": intake}
         prompt = ("Corrija SOMENTE os problemas factuais listados, sem "
                   "mudar numero, preco, nota ou conclusao sem base nas "
                   "claims. Devolva o Markdown completo corrigido.\n"
@@ -60,7 +59,7 @@ def correct(client, writer_provider, auditor_provider, markdown, pkg,
         current = new
     report = audit_draft(client, auditor_provider, current, pkg,
                          writer_provider=writer_provider)
-    factual, style = classify(report["findings"])
+    factual, style, intake = classify(report["findings"])
     return {"markdown": current, "cycles": MAX_CYCLES, "history": history,
-            "report": report, "gate_ready": not factual,
-            "style_for_gate": style}
+            "report": report, "gate_ready": not factual and not intake,
+            "style_for_gate": style, "gate_blockers": intake}
