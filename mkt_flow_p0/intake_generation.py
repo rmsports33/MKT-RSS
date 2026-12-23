@@ -82,6 +82,14 @@ SYSTEM_PROMPT += (
     + "; sha256: " + DNA_PROMPT_SHA256 + "):\n" + EDITORIAL_DNA
     + "\n\nFormato de saida: Markdown do artigo em portugues brasileiro, "
       "sem JSON, sem cercas de codigo e sem comentarios de processo."
+    + "\n\nContrato de forma (prevalece sobre o DNA):\n"
+      "- Nao escreva secao ou paragrafo sobre metodo, fontes, limites do pacote ou processo; "
+      "no maximo UMA linha de disclosure no fim do texto.\n"
+      "- Titulo sem palavra de metodo (guia, metodo, analise documental) e sem prometer o que o corpo nao entrega.\n"
+      "- Prosa primeiro: no maximo 2 listas ou tabelas no artigo inteiro; cada H2 com pelo menos 2 paragrafos.\n"
+      "- Cada H2 e um movimento do argumento, nunca rotulo (Introducao, Conclusao, Veredito, Metodo).\n"
+      "- Sem vocabulario interno: claim, pacote, gate, intake.\n"
+      "- Nao repita o mesmo numero em tabela e texto sem necessidade; explique a consequencia."
 )
 
 
