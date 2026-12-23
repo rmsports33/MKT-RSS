@@ -24,8 +24,13 @@ _LICENCAS = re.compile(
     r"(?:creativecommons\.org/licenses/|creativecommons\.org/publicdomain/|"
     r"unsplash\.com/license|pexels\.com/license|pixabay\.com/service/license-summary/)",
     re.I)
-_CREDITO = re.compile(r"(?:autor|foto|credit|cr[eé]dito)", re.I)
-_PROPRIO = re.compile(r"(?:obra pr[oó]pria|own_work|arte:?\s*conexotech)", re.I)
+_CREDITO = re.compile(r"(?:autor|foto|credit|cr[eé]dito|arte)", re.I)
+_PROPRIO_MARCA = re.compile(r"(?:obra pr[oó]pria|own[_ -]?work)", re.I)
+_PROPRIO_AUTOR = re.compile(r"ConexoTech", re.I)
+_ARTE = re.compile(r"(?:arte|imagem|ilustra[cç][aã]o|foto|design)", re.I)
+_FABRICANTE = re.compile(
+    r"https://(?:www\.)?samsung\.com/br/monitors/[^\s]*ls\d{2}", re.I)
+_NOMINATIVO = re.compile(r"uso editorial nominativo", re.I)
 
 
 def verificar_aceite(aceite, fingerprint: str) -> tuple:
@@ -48,12 +53,18 @@ def _origem(capa: dict) -> dict:
     descricao = str((capa.get("description") or {}).get("raw")
                     if isinstance(capa.get("description"), dict)
                     else capa.get("description") or "")
+    junto = legenda + " " + descricao
     documentado = bool(_FONTES.search(descricao) and _LICENCAS.search(descricao)
-                       and _CREDITO.search(legenda + " " + descricao))
-    proprio = bool(_PROPRIO.search(legenda + " " + descricao))
-    return {"documentado": documentado, "obra_propria_declarada": proprio,
-            # O plugin atual do Gate nao tem caminho own_work.
-            "gate_aceita": documentado}
+                       and _CREDITO.search(junto))
+    proprio = bool(_PROPRIO_MARCA.search(junto) and _PROPRIO_AUTOR.search(junto)
+                   and _ARTE.search(junto))
+    fabricante = bool(_FABRICANTE.search(descricao)
+                      and _NOMINATIVO.search(descricao)
+                      and _CREDITO.search(junto))
+    return {"documentado": documentado,
+            "obra_propria_declarada": proprio,
+            "fabricante_nominativo": fabricante,
+            "gate_aceita": documentado or fabricante or proprio}
 
 
 def avaliar_release(post: dict, capa: dict, aceite, fingerprint: str) -> dict:
@@ -71,8 +82,8 @@ def avaliar_release(post: dict, capa: dict, aceite, fingerprint: str) -> dict:
                            "detalhe": f"legenda {len(legenda)} chars"},
         "imagem_origem": {"ok": origem["gate_aceita"],
                           "detalhe": origem,
-                          "aviso": ("arte propria declarada, mas o Gate atual "
-                                    "nao aceita own_work" if origem["obra_propria_declarada"]
+                          "aviso": ("arte propria declarada, mas falta credito "
+                                    "ou autor no texto" if origem["obra_propria_declarada"]
                                     and not origem["gate_aceita"] else "")},
         "aceite_humano": {"ok": aceite_ok, "detalhe": aceite_motivo},
     }

@@ -51,3 +51,10 @@ def test_hash_do_pacote_e_deterministico():
     pkg = {"b": 2, "a": 1}
     assert jobs.package_sha256(pkg) == jobs.package_sha256({"a": 1, "b": 2})
     assert jobs.package_sha256(pkg) != jobs.package_sha256({"a": 1, "b": 3})
+
+
+def test_caminho_padrao_do_banco_e_na_raiz_do_repo(monkeypatch):
+    monkeypatch.delenv("CONEXO_INTAKE_DB", raising=False)
+    caminho = jobs.caminho_db()
+    assert caminho.is_absolute()
+    assert "intake-pipeline-out" in str(caminho).replace("\\", "/")
