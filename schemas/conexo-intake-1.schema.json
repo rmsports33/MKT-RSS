@@ -547,6 +547,21 @@
           "minLength": 5,
           "maxLength": 500
         },
+        "question": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 500
+        },
+        "contribution": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 1000
+        },
+        "brazil_context": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 1000
+        },
         "structure": {
           "type": "array",
           "minItems": 1,

@@ -80,7 +80,8 @@ def _handoff_intake(pkg: dict, markdown: str, html: str, titulo: str,
                  "review_status": "UNKNOWN"}
                 for c in pkg.get("claims") or [] if isinstance(c, dict)
             ],
-            "origin": {"producer": "mkt_rss", "kind": "RSS_LIVE",
+            "origin": {"producer": "mkt_rss",
+                       "kind": str(pkg.get("origin_kind") or "RSS_LIVE"),
                        "evidence": {"generation_status": "PASS",
                                     "content_sha256": html_sha}},
         },
