@@ -334,6 +334,10 @@ def generate_from_intake(pkg_path, client, provider, out_dir, ledger_path,
 
 
 def main(argv=None) -> int:
+    try:
+        sys.stdout.reconfigure(errors="replace")
+    except (AttributeError, ValueError):
+        pass
     parser = argparse.ArgumentParser(
         description="Gera artigo local a partir de pacote conexo-intake/1 "
                     "e para em PENDING_HUMAN_REVIEW (sem publicar)."

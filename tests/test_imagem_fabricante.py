@@ -16,7 +16,7 @@ def _resource(**over):
         "author": "Samsung",
         "license": LICENCA_FABRICANTE_NOMINATIVO,
         "license_url": PAGINA,
-        "checked_at": "2026-12-11T00:00:00+00:00",
+        "checked_at": "2026-12-11",
         "alt": "Monitor Samsung ViewFinity S5 34 polegadas de frente",
         "caption": "Imagem: Samsung/Divulgação — monitor em foto oficial do produto.",
         "credit": credito_padrao_fabricante("Samsung"),

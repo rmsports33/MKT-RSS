@@ -423,6 +423,10 @@ def criar_rascunho_intake(*, pkg: dict, markdown: str, media_dir=None,
 
 
 def main(argv=None) -> int:
+    try:
+        sys.stdout.reconfigure(errors="replace")
+    except (AttributeError, ValueError):
+        pass
     parser = argparse.ArgumentParser(
         description="Cria rascunho privado no WordPress a partir do intake "
                     "(somente leitura por padrao).")

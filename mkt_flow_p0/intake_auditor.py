@@ -99,7 +99,7 @@ def _delimited(label: str, data) -> str:
             f"=== FIM DADO NAO CONFIAVEL {nonce}: {label} ===")
 
 
-def _audit_text_full(client, provider, markdown, pkg, model=None):
+def _audit_text_full(client, provider, markdown, pkg, model=None, max_tokens=None):
     # Pacote completo relevante: sem preco, video, topico e brief o
     # auditor nao tem como conferir coerencia nota/preco/angulo nem a
     # atribuicao "medido por [canal]" que as regras mandam conferir.
@@ -128,16 +128,20 @@ def _audit_text_full(client, provider, markdown, pkg, model=None):
          + "\n" + _delimited("rascunho", draft)},
     ]
     result = client.chat(provider, messages, model=model,
-                         temperature=0.0, response_json=True, max_tokens=8000)
+                         temperature=0.0, response_json=True,
+                         max_tokens=max_tokens or 8000)
     return _parse(result.content), getattr(result, "model", None) or model
 
 
 def audit_text(client, provider: str, markdown: str, pkg: dict,
-               model: str | None = None) -> list:
-    return _audit_text_full(client, provider, markdown, pkg, model)[0]
+               model: str | None = None,
+               max_tokens: int | None = None) -> list:
+    return _audit_text_full(client, provider, markdown, pkg, model,
+                            max_tokens)[0]
 
 
-def _audit_images_full(client, provider, pkg, image_urls, model=None):
+def _audit_images_full(client, provider, pkg, image_urls, model=None,
+                       max_tokens=None):
     """image_urls: {slot: url https}. Slot precisa existir no manifesto
     e, quando o manifesto declara a URL da imagem, ela precisa ser a
     mesma auditada -- visao sobre outra imagem nao vale para a capa."""
@@ -160,28 +164,33 @@ def _audit_images_full(client, provider, pkg, image_urls, model=None):
         {"role": "user", "content": parts},
     ]
     result = client.chat(provider, messages, model=model,
-                         temperature=0.0, response_json=True, max_tokens=8000)
+                         temperature=0.0, response_json=True,
+                         max_tokens=max_tokens or 8000)
     return _parse(result.content), getattr(result, "model", None) or model
 
 
 def audit_images(client, provider: str, pkg: dict,
-                 image_urls: dict, model: str | None = None) -> list:
-    return _audit_images_full(client, provider, pkg, image_urls, model)[0]
+                 image_urls: dict, model: str | None = None,
+                 max_tokens: int | None = None) -> list:
+    return _audit_images_full(client, provider, pkg, image_urls, model,
+                              max_tokens)[0]
 
 
 def audit_draft(client, provider: str, markdown: str, pkg: dict, *,
                 image_urls: dict | None = None, model: str | None = None,
-                writer_provider: str | None = None) -> dict:
+                writer_provider: str | None = None,
+                max_tokens: int | None = None) -> dict:
     """Relatorio consolidado: linter deterministico + auditor IA."""
     report = lint_draft(markdown, pkg)
     findings = list(report["findings"])
     text_findings, text_model = _audit_text_full(
-        client, provider, markdown, pkg, model=model)
+        client, provider, markdown, pkg, model=model, max_tokens=max_tokens)
     findings += text_findings
     vision_model = None
     if image_urls:
         vision_findings, vision_model = _audit_images_full(
-            client, provider, pkg, image_urls, model=model)
+            client, provider, pkg, image_urls, model=model,
+            max_tokens=max_tokens)
         findings += vision_findings
     elif pkg.get("media"):
         # Visao pulada nao pode parecer visao limpa no relatorio.
@@ -214,12 +223,17 @@ def audit_draft(client, provider: str, markdown: str, pkg: dict, *,
 
 
 def main(argv=None) -> int:
+    try:
+        sys.stdout.reconfigure(errors="replace")
+    except (AttributeError, ValueError):
+        pass
     parser = argparse.ArgumentParser(
         description="Auditor pre-Gate Fase 2 (texto e visao, somente leitura).")
     parser.add_argument("--intake", required=True)
     parser.add_argument("--draft", required=True)
     parser.add_argument("--provider", required=True)
     parser.add_argument("--model")
+    parser.add_argument("--max-tokens", type=int, default=None)
     parser.add_argument("--writer-provider")
     parser.add_argument("--image", action="append", default=[],
                         help="slot=https://... (repetivel)")
@@ -236,14 +250,15 @@ def main(argv=None) -> int:
             parser.error(f"--image repetido para o slot {slot}")
         image_urls[slot] = url
     client = LLMClient()
-    if not client.available(args.provider):
+    if not client.available(args.provider, model=args.model):
         print(f"provedor {args.provider} indisponivel (chave/modelo no "
               "ambiente); auditor nao rodou, nada aprovado", file=sys.stderr)
         return 2
     try:
         report = audit_draft(client, args.provider, markdown, pkg,
                              image_urls=image_urls or None, model=args.model,
-                             writer_provider=args.writer_provider)
+                             writer_provider=args.writer_provider,
+                             max_tokens=args.max_tokens)
     except (AuditError, ProviderUnavailable) as exc:
         print(f"auditoria falhou fechada: {exc}", file=sys.stderr)
         return 2
