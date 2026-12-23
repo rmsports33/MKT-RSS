@@ -74,9 +74,17 @@ Correção separada necessária para a coleta da suíte completa:
 absoluto de outro checkout; agora deriva a raiz do próprio arquivo. Sem isso, os
 testes de `tests/` importavam outra cópia de `mkt_flow_p0` e falhavam na coleta.
 
+## Teste real com provedor (23/12/2026)
+
+Uma chamada supervisionada com credencial de ambiente (nunca exibida): PASS.
+Provedor groq, modelo real `openai/gpt-oss-120b`, 77 tokens de prompt e 45 de
+resposta; custo `null` (o adaptador não tem tabela de preço). Uma primeira
+tentativa com teto de 20 tokens foi truncada (`finish_reason=length`) e
+recusada corretamente pelo adaptador.
+
 ## Limite honesto
 
 O único caminho de chamada do núcleo de produção passa pelo executor único;
 os adaptadores legados (`chamar_json`, `CompatClient`) não têm transporte,
-orçamento ou retentativa próprios. Sem credenciais reais, a verificação foi
-feita com transportes falsos: nenhum PASS foi inventado para chamada de rede.
+orçamento ou retentativa próprios. A verificação automatizada usa transportes
+falsos; a única chamada real foi a registrada acima.
