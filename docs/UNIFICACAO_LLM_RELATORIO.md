@@ -55,9 +55,11 @@ e `redator-artigo-blogs/src/evergreen.py` ainda criam clientes SDK próprios
 
 ## Suíte
 
-`python -m pytest -q` no worktree: **2368 passed, 12 skipped, 72 subtests
-passed, 7 failed**. As 7 falhas são pré-existentes na base `9b8685c` (mesma
-lista antes de qualquer mudança):
+`python -m pytest -q` no worktree: **2416 passed, 14 skipped, 72 subtests
+passed, 0 failed** apos o merge com `origin/master` (`ad67697`).
+
+As 7 falhas que existiam na base original `9b8685c` foram corrigidas no proprio
+master depois dela; estao registradas aqui por transparencia historica:
 
 1. `tests/test_imagem_fabricante.py::test_imagem_fabricante_valida`
 2. `tests/test_intake_auditor.py::test_autoauditoria_pacote_completo_e_delimitador_com_nonce`
