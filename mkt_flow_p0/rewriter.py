@@ -66,19 +66,17 @@ SYSTEM_PROMPT = DNA_EDITORIAL_PROMPT
 
 def _get_client():
     _ensure_env()
-    try:
-        from groq import Groq
-    except ImportError:
-        return None, "groq não instalado — rode: pip install groq"
     api_key = (os.getenv("GROQ_API_KEY") or "").strip()
     if not api_key:
         return None, "GROQ_API_KEY ausente no .env — obtenha em https://console.groq.com"
     try:
+        # Um unico adaptador: a fachada SDK-shaped usa o transporte HTTP unico.
+        from mkt_flow_p0.llm_client import CompatClient
         # Evita que o SDK imprima "HTTP Request: POST ... 429" no console do
         # operador; os códigos sanitizados já vão no manifesto.
         logging.getLogger("httpx").setLevel(logging.WARNING)
-        return Groq(api_key=api_key, max_retries=0), ""
-    except Exception as e:
+        return CompatClient(provider="groq"), ""
+    except Exception:
         return None, "Falha ao inicializar Groq (detalhes privados omitidos)"
 
 
