@@ -11,7 +11,6 @@ import json
 import sys
 from pathlib import Path
 
-from .editorial_render import figure_markdown
 from .intake_contract import validate_intake
 from .intake_corrector import correct
 from .intake_generation import generate_from_intake, load_package
@@ -26,25 +25,6 @@ def pick_auditor(client, writer):
         if p != writer and client.available(p):
             return p
     return None
-
-
-def insert_figures(markdown, pkg, media_urls):
-    """Insere figura apos a secao declarada em media.position."""
-    out = markdown
-    for m in pkg.get("media") or []:
-        slot, pos = m.get("slot"), m.get("position")
-        if slot == "capa" or not pos or slot not in media_urls:
-            continue
-        fig = figure_markdown(m, media_urls[slot])
-        marker = f"## {pos}"
-        if marker in out:
-            head, _, tail = out.partition(marker)
-            end = tail.find("\n## ")
-            if end == -1:
-                out = head + marker + tail + "\n\n" + fig + "\n"
-            else:
-                out = head + marker + tail[:end] + "\n\n" + fig + tail[end:]
-    return out
 
 
 def run(intake, writer="groq", execute=False, client=None, out_dir=None):
