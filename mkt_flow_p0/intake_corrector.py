@@ -14,8 +14,6 @@ from .intake_auditor import audit_draft
 from .intake_generation import validate_generated
 
 MAX_CYCLES = 2
-_FACTUAL = ("FIDE", "ATTRIB", "COHERENCE", "texto.", "estrutura.",
-            "referencias.", "midia.")
 
 
 def classify(findings):
