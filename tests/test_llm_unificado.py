@@ -141,3 +141,23 @@ def test_sucesso_registra_provedor_modelo_tokens_e_custo():
     assert result.cost_usd is None  # sem tabela de preco no adaptador
     assert result.prompt_sha256
     assert result.attempts == [{"provider": "groq", "result": "success"}]
+
+
+def test_chamar_json_aceita_cliente_nativo_sem_fachada():
+    from mkt_flow_p0.llm_client import chamar_json
+
+    chamadas = []
+
+    def transport(url, payload, headers, timeout):
+        chamadas.append(payload)
+        return _ok()
+
+    resultado = chamar_json(
+        _client(transport), model="modelo", messages=MESSAGES,
+        temperature=0.2, max_tokens=100, timeout=5,
+        budget=ProviderBudget(sleep=lambda s: None), provider="groq")
+    assert "response" in resultado
+    assert resultado["response"].choices[0].message.content == "Texto gerado."
+    assert chamadas[0]["temperature"] == 0.2
+    assert chamadas[0]["max_tokens"] == 100
+    assert chamadas[0]["response_format"] == {"type": "json_object"}

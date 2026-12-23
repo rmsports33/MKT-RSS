@@ -188,3 +188,57 @@ def test_json_invalido_tenta_um_unico_reparo(monkeypatch):
     assert "erro" not in r
     assert len(chamadas) == 2
     assert chamadas[1]["temperature"] == 0
+
+
+def test_rewriter_nao_usa_fachada_compatclient():
+    src = (Path(__file__).resolve().parents[2]
+           / "mkt_flow_p0" / "rewriter.py").read_text(encoding="utf-8")
+    assert "CompatClient" not in src
+
+
+def test_get_client_devolve_llmclient_nativo(monkeypatch):
+    import mkt_flow_p0.rewriter as R
+    from mkt_flow_p0.llm_client import LLMClient
+
+    monkeypatch.setenv("GROQ_API_KEY", "chave-de-teste")
+    cliente, erro = R._get_client()
+    assert erro == ""
+    assert isinstance(cliente, LLMClient)
+
+
+def test_reescreve_com_llmclient_nativo_sem_fachada(monkeypatch):
+    import mkt_flow_p0.rewriter as R
+    from mkt_flow_p0.llm_client import LLMClient
+
+    resposta = {
+        "titulo_seo": "Titulo SEO de teste com palavra chave",
+        "meta_description": "d" * 150,
+        "slug": "titulo-seo-teste",
+        "tags": ["tech"],
+        "texto_markdown": "conteudo reescrito " * 120,
+    }
+    chamadas = []
+
+    def transport(url, payload, headers, timeout):
+        chamadas.append(payload)
+        return {
+            "model": payload.get("model"),
+            "choices": [{"message": {"content": json.dumps(resposta)},
+                         "finish_reason": "stop"}],
+            "usage": {"prompt_tokens": 100, "completion_tokens": 200},
+        }
+
+    client = LLMClient(
+        transport=transport,
+        environ={"GROQ_API_KEY": "chave", "GROQ_MODEL": "modelo"},
+        get_transport=lambda url, headers, timeout: {"data": [{"id": "modelo"}]},
+    )
+    monkeypatch.setattr(R, "_get_client", lambda: (client, ""))
+    monkeypatch.setattr(R, "_modelo", lambda: "modelo")
+    r = R.reescrever_materia("Original", "palavra " * 150,
+                             editorial_brief=TEST_EDITORIAL_BRIEF)
+    assert "erro" not in r
+    assert r["modelo"] == "modelo"
+    assert r["uso_tokens"]["total"] == 300
+    assert chamadas[0]["model"] == "modelo"
+    assert chamadas[0]["response_format"] == {"type": "json_object"}
