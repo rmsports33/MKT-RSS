@@ -133,7 +133,7 @@ def stage_rss_draft(*, title, content, source_url, wp_url, wp_user, wp_password,
         matches = []
         slugs = {slug} if slug_key else {slug, _legacy_slug(title, source_url)}
         for candidate in dict.fromkeys(slugs):
-            existing = requests.get(
+            existing = request_client.get(
                 endpoint, params={"slug": candidate, "context": "edit",
                                    "status": ["draft", "pending", "publish", "future", "private"]},
                 auth=(wp_user, wp_password), timeout=timeout, allow_redirects=False)
@@ -154,8 +154,8 @@ def stage_rss_draft(*, title, content, source_url, wp_url, wp_user, wp_password,
             if type(post_id) is not int or post_id <= 0:
                 return {"acao": "bloqueado", "motivo": "resposta_wp_invalida", "escreveu": False,
                         "retry_automatic": False}
-            verified = requests.get(endpoint + "/" + str(post_id),
-                                    params={"context": "edit"}, auth=(wp_user, wp_password),
+            verified = request_client.get(endpoint + "/" + str(post_id),
+                                          params={"context": "edit"}, auth=(wp_user, wp_password),
                                     timeout=timeout, allow_redirects=False)
             current = verified.json() if verified.status_code == 200 else {}
             if not _matches_expected(current, title, content, slugs,
@@ -168,7 +168,7 @@ def stage_rss_draft(*, title, content, source_url, wp_url, wp_user, wp_password,
 
         # Media validation (read-only)
         if featured_media_id is not None:
-            media = requests.get(
+            media = request_client.get(
                 (wp_url or "").rstrip("/") + "/wp-json/wp/v2/media/" + str(featured_media_id),
                 params={"context": "edit", "_fields": "id,media_type,mime_type,alt_text"},
                 auth=(wp_user, wp_password), timeout=timeout, allow_redirects=False)
@@ -264,7 +264,7 @@ def stage_rss_draft(*, title, content, source_url, wp_url, wp_user, wp_password,
 
         # Readback to confirm draft
         try:
-            verified = requests.get(
+            verified = request_client.get(
                 endpoint + "/" + str(post_id),
                 params={"context": "edit"}, auth=(wp_user, wp_password),
                 timeout=timeout, allow_redirects=False)
@@ -276,7 +276,8 @@ def stage_rss_draft(*, title, content, source_url, wp_url, wp_user, wp_password,
                 return {"acao": "falha", "motivo": "readback_nao_confirmou_draft",
                         "post_id": post_id, "escreveu": True, "retry_automatic": False}
         except Exception:
-            pass  # Readback falhou mas a publicação pode ter sucedido
+            return {"acao": "falha", "motivo": "readback_wp_indisponivel_inspecionar",
+                    "post_id": post_id, "escreveu": True, "retry_automatic": False}
 
         remediation = _post_persist_remediation(post_id)
         return {"acao": "publicado_rascunho", "post_id": post_id, "status": "draft",

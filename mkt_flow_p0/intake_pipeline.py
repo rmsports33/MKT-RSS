@@ -11,7 +11,6 @@ import json
 import sys
 from pathlib import Path
 
-from .editorial_render import figure_markdown
 from .intake_contract import validate_intake
 from .intake_corrector import correct
 from .intake_generation import generate_from_intake, load_package
@@ -26,25 +25,6 @@ def pick_auditor(client, writer):
         if p != writer and client.available(p):
             return p
     return None
-
-
-def insert_figures(markdown, pkg, media_urls):
-    """Insere figura apos a secao declarada em media.position."""
-    out = markdown
-    for m in pkg.get("media") or []:
-        slot, pos = m.get("slot"), m.get("position")
-        if slot == "capa" or not pos or slot not in media_urls:
-            continue
-        fig = figure_markdown(m, media_urls[slot])
-        marker = f"## {pos}"
-        if marker in out:
-            head, _, tail = out.partition(marker)
-            end = tail.find("\n## ")
-            if end == -1:
-                out = head + marker + tail + "\n\n" + fig + "\n"
-            else:
-                out = head + marker + tail[:end] + "\n\n" + fig + tail[end:]
-    return out
 
 
 def run(intake, writer="groq", execute=False, client=None, out_dir=None):
@@ -92,6 +72,7 @@ def run(intake, writer="groq", execute=False, client=None, out_dir=None):
              "--out", str(out / "wordpress.json")],
             capture_output=True, text=True)
         result["wordpress_exit"] = proc.returncode
+        result["wordpress_ok"] = proc.returncode == 0
         result["wordpress_stdout"] = proc.stdout[-2000:]
         if proc.returncode != 0:
             result["wordpress_stderr"] = proc.stderr[-2000:]
@@ -99,6 +80,10 @@ def run(intake, writer="groq", execute=False, client=None, out_dir=None):
 
 
 def main(argv=None) -> int:
+    try:
+        sys.stdout.reconfigure(errors="replace")
+    except (AttributeError, ValueError):
+        pass
     ap = argparse.ArgumentParser(description="Pipeline unico do intake.")
     ap.add_argument("--intake", required=True)
     ap.add_argument("--writer", default="groq")
@@ -114,9 +99,11 @@ def main(argv=None) -> int:
         return 2
     text = json.dumps(result, ensure_ascii=False, indent=1, default=str)
     if args.out:
+        Path(args.out).mkdir(parents=True, exist_ok=True)
         Path(args.out, "pipeline.json").write_text(text, encoding="utf-8")
     print(text)
-    return 0 if result["gate_ready"] else 1
+    return 0 if (result["gate_ready"]
+                 and (not args.execute or result.get("wordpress_ok"))) else 1
 
 
 if __name__ == "__main__":

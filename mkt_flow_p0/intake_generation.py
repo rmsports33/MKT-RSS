@@ -21,6 +21,11 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from mkt_flow_p0.editorial_identity import (
+    DNA_EDITORIAL_PROMPT,
+    DNA_PROMPT_SHA256,
+    DNA_REFERENCE,
+)
 from mkt_flow_p0.intake_contract import IntakeError, validate_intake
 from mkt_flow_p0.llm_client import LLMClient, ProviderUnavailable
 
@@ -59,6 +64,33 @@ Regras invioláveis:
 - Você não publica nada: o texto para em revisão humana (Gate). Nunca
   escreva publish_directly true nem afirme aprovação editorial.
 - Sem ferramentas: responda somente com o Markdown do artigo."""
+
+# Mesmo DNA que o caminho RSS usa (mkt_flow_p0.editorial_identity), sem a
+# instrucao final de JSON do rewriter: aqui a saida e Markdown de artigo.
+_DNA_BASE = DNA_EDITORIAL_PROMPT.split("Responda SOMENTE JSON")[0].strip()
+_DNA_COMPLEMENTO = (
+    "Aplique tambem, conforme o genero e o risco: FAQ, tabelas e schema so quando "
+    "pertinentes e verdadeiros (ED14); links internos somente publicados, "
+    "contextualmente uteis e verificados (ED12/ED28); comprimento proporcional a "
+    "pergunta e as evidencias, sem enchimento (ED12); titulo especifico e honesto, "
+    "cuja promessa o corpo entrega (ED13); veredito fundamentado nas evidencias, "
+    "distinguindo fato, inferencia e recomendacao (ED01-ED05)."
+)
+EDITORIAL_DNA = _DNA_BASE + "\n" + _DNA_COMPLEMENTO
+SYSTEM_PROMPT += (
+    "\n\nDNA editorial ConexoTech (referencia: " + DNA_REFERENCE
+    + "; sha256: " + DNA_PROMPT_SHA256 + "):\n" + EDITORIAL_DNA
+    + "\n\nFormato de saida: Markdown do artigo em portugues brasileiro, "
+      "sem JSON, sem cercas de codigo e sem comentarios de processo."
+    + "\n\nContrato de forma (prevalece sobre o DNA):\n"
+      "- Nao escreva secao ou paragrafo sobre metodo, fontes, limites do pacote ou processo; "
+      "no maximo UMA linha de disclosure no fim do texto.\n"
+      "- Titulo sem palavra de metodo (guia, metodo, analise documental) e sem prometer o que o corpo nao entrega.\n"
+      "- Prosa primeiro: no maximo 2 listas ou tabelas no artigo inteiro; cada H2 com pelo menos 2 paragrafos.\n"
+      "- Cada H2 e um movimento do argumento, nunca rotulo (Introducao, Conclusao, Veredito, Metodo).\n"
+      "- Sem vocabulario interno: claim, pacote, gate, intake.\n"
+      "- Nao repita o mesmo numero em tabela e texto sem necessidade; explique a consequencia."
+)
 
 
 class GenerationError(RuntimeError):
@@ -334,6 +366,10 @@ def generate_from_intake(pkg_path, client, provider, out_dir, ledger_path,
 
 
 def main(argv=None) -> int:
+    try:
+        sys.stdout.reconfigure(errors="replace")
+    except (AttributeError, ValueError):
+        pass
     parser = argparse.ArgumentParser(
         description="Gera artigo local a partir de pacote conexo-intake/1 "
                     "e para em PENDING_HUMAN_REVIEW (sem publicar)."
