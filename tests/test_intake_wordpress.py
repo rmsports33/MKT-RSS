@@ -192,6 +192,7 @@ def test_pacote_canonico_intake_valido(tmp_path, monkeypatch):
     assert payload["disclosure"].startswith("Artigo documental")
     assert len(payload["sources"]) == len(PKG["sources"])
     assert payload["sources"][0]["url"] == PKG["sources"][0]["url"]
+    assert payload["origin"]["kind"] == PKG["origin_kind"]
     assert payload["images"]
     esperado = hashlib.sha256(json.dumps(
         payload, ensure_ascii=False, sort_keys=True,
