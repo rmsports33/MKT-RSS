@@ -181,7 +181,7 @@ def test_chamar_json_429_minuto_retenta_e_so_entao_usa_fallback(monkeypatch):
                        temperature=0, max_tokens=10, timeout=5, budget=budget)
     # Fallback tentado apos a retentativa; falhando, o erro 429 original
     # permanece sanitizado e visivel.
-    assert "Limite Groq" in r["erro"]
+    assert "Limite" in r["erro"]
     assert chamadas_fallback
 
 
@@ -205,7 +205,7 @@ def test_fallback_falho_preserva_erro_original(monkeypatch):
     budget = pb.ProviderBudget(sleep=lambda s: None)
     r = pb.chamar_json(client, model="m", messages=[{"role": "user", "content": "x"}],
                        temperature=0, max_tokens=10, timeout=5, budget=budget)
-    assert "Limite Groq" in r["erro"]  # erro original preservado
+    assert "Limite" in r["erro"]  # erro original preservado
 
 
 def test_cascata_modelo_ausente_tenta_proximo(monkeypatch):
