@@ -1,5 +1,8 @@
 # Linter determinístico pré-Gate — Fase 1
 
+> **Fonte:** `mkt_flow_p0/intake_linter.py` · **Teste:** `tests/test_intake_linter.py`
+> Este documento é a intenção; o código é a autoridade. Se divergirem, vale o código.
+
 Data: 21/12/2026. Status: implementado localmente, somente leitura.
 
 Revisor aponta, nunca aprova. O linter roda sobre rascunho Markdown
