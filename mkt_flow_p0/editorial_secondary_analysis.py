@@ -345,7 +345,7 @@ def analisar_com_provedor_editorial_existente(prompt: str) -> dict:
         raise ValueError("ASVE_PROMPT_INVALID")
     try:
         from mkt_flow_p0.rewriter import _get_client, _modelo, _parse_json_resposta
-        from mkt_flow_p0.provider_budget import BUDGET, chamar_json, modelo_disponivel
+        from mkt_flow_p0.llm_client import BUDGET, chamar_json, modelo_disponivel
         client, error = _get_client()
         if error:
             raise ValueError("ASVE_PROVIDER_UNAVAILABLE")
