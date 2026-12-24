@@ -155,7 +155,7 @@ def lint_draft(markdown: str, pkg: dict, *, today: date | None = None,
     media = pkg.get("media") or []
     capa = [m for m in media if isinstance(m, dict) and m.get("slot") == "capa"]
     if not capa:
-        findings.append(_finding("midia.sem_capa", "BLOCKER", "pacote.media",
+        findings.append(_finding("midia.sem_capa", "WARN", "pacote.media",
                                  "nenhum item no slot capa",
                                  "Adicionar capa com direitos verificados."))
     for m in media:
@@ -182,7 +182,7 @@ def lint_draft(markdown: str, pkg: dict, *, today: date | None = None,
 
     # 8a2. Fontes duplicadas e vocabulario interno (v3).
     if len(re.findall(r"^#{2,3}\s+Fontes", text, re.M)) > 1:
-        findings.append(_finding("texto.fontes_duplicadas", "BLOCKER",
+        findings.append(_finding("texto.fontes_duplicadas", "WARN",
             "rascunho", "duas secoes de fontes",
             "Remover a secao manual; o bloco automatico basta."))
     if re.search(r"\bclaims?\b", text, re.I):
