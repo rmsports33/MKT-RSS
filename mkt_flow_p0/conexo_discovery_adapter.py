@@ -25,8 +25,12 @@ def _listar_sem_escrita(limite, db_path):
         if not path.is_file():
             raise FileNotFoundError("Banco RSS nao inicializado: " + str(path))
         # URI read-only impede CREATE/UPDATE, inclusive se houver regressao.
-        with sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True) as con:
+        # Fechar explicitamente: o context manager do sqlite3 nao fecha a conexao.
+        con = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
+        try:
             rows = con.execute(QUERY, ("DESCOBERTA", limite)).fetchall()
+        finally:
+            con.close()
     return [dict(zip(("id", "fonte", "url", "titulo", "estado", "pontuacao"), row))
             for row in rows]
 
