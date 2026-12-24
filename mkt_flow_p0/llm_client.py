@@ -741,64 +741,6 @@ class LLMClient:
         ]
 
 
-class _CompatCompletions:
-    def __init__(self, owner: LLMClient, provider: str):
-        self._owner = owner
-        self._provider = provider
-
-    def create(self, **kwargs):
-        """Uma unica tentativa HTTP/SDK; a resiliencia fica no executor."""
-        timeout = kwargs.pop("timeout", None)
-        max_tokens = kwargs.get("max_tokens") or DEFAULT_MAX_TOKENS
-        config, api_key = self._owner._validated(self._provider, max_tokens)
-        token_param = config.get("token_limit_parameter", "max_tokens")
-        payload = {
-            "messages": kwargs.get("messages"),
-            "temperature": kwargs.get("temperature", 0.4),
-            token_param: max_tokens,
-        }
-        if kwargs.get("model"):
-            payload["model"] = kwargs["model"]
-        if "response_format" in kwargs:
-            payload["response_format"] = kwargs["response_format"]
-        if config.get("kind") == "local":
-            data = _opencode_attempt(payload, timeout=timeout or self._owner._timeout)
-        else:
-            url = config["base_url"].rstrip("/") + "/chat/completions"
-            data = self._owner._transport(
-                url, payload, {"Authorization": f"Bearer {api_key}"},
-                timeout or self._owner._timeout)
-        return _ResponseShim(data)
-
-
-class _CompatModels:
-    def __init__(self, owner: LLMClient, provider: str):
-        self._owner = owner
-        self._provider = provider
-
-    def list(self):
-        return SimpleNamespace(data=[
-            SimpleNamespace(id=model)
-            for model in self._owner.list_models(self._provider)
-        ])
-
-
-class CompatClient:
-    """Forma SDK (`chat.completions.create`, `models.list`) sobre o adaptador.
-
-    Existe para os consumidores legados que injetam um cliente; nao e um
-    segundo caminho: `create` faz exatamente uma tentativa pelo transporte
-    unico e o executor (`chamar_json`) aplica orcamento/retentativa/fallback.
-    """
-
-    def __init__(self, client: LLMClient | None = None, provider: str = "groq"):
-        self._llm = client or LLMClient()
-        self.provider = provider
-        self.chat = SimpleNamespace(
-            completions=_CompatCompletions(self._llm, provider))
-        self.models = _CompatModels(self._llm, provider)
-
-
 def modelo_disponivel(client, preferido=None, provider="groq"):
     """Usa o modelo pedido se existir; senao escolhe um livre atual.
 
@@ -947,9 +889,9 @@ def chamar_json(client, *, model, messages, temperature, max_tokens, timeout,
                 budget=None, retry_json_fallback=True, provider=None):
     """Contrato legado sobre o executor unico: {"response": ...} ou {"erro": ...}.
 
-    Aceita o cliente nativo (`LLMClient`) ou a fachada SDK-shaped
-    (`CompatClient`). Nao tem laco proprio: orcamento, retentativa, 429 por
-    escopo, reparo de JSON e fallback local vem de `execute`. A telemetria
+    Aceita o cliente nativo (`LLMClient`) ou cliente SDK-shaped equivalente
+    (duck typing de testes). Nao tem laco proprio: orcamento, retentativa, 429
+    por escopo, reparo de JSON e fallback local vem de `execute`. A telemetria
     Langfuse (apenas contagens, sem conteudo) e registrada aqui, uma unica
     vez por chamada.
     """
