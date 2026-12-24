@@ -70,12 +70,12 @@ def _get_client():
     if not api_key:
         return None, "GROQ_API_KEY ausente no .env — obtenha em https://console.groq.com"
     try:
-        # Um unico adaptador: a fachada SDK-shaped usa o transporte HTTP unico.
-        from mkt_flow_p0.llm_client import CompatClient
+        # Cliente nativo do adaptador unico: sem fachada SDK-shaped.
+        from mkt_flow_p0.llm_client import LLMClient
         # Evita que o SDK imprima "HTTP Request: POST ... 429" no console do
         # operador; os códigos sanitizados já vão no manifesto.
         logging.getLogger("httpx").setLevel(logging.WARNING)
-        return CompatClient(provider="groq"), ""
+        return LLMClient(), ""
     except Exception:
         return None, "Falha ao inicializar Groq (detalhes privados omitidos)"
 
@@ -257,7 +257,7 @@ def reescrever_materia(
     ).encode("utf-8")).hexdigest()
     chamada = chamar_json(client, model=modelo, messages=messages,
                           temperature=temperature, max_tokens=max_tokens,
-                          timeout=timeout, budget=BUDGET)
+                          timeout=timeout, budget=BUDGET, provider="groq")
     if "response" not in chamada:
         return {**chamada, "modelo": modelo}
     resp = chamada["response"]
@@ -283,7 +283,8 @@ def reescrever_materia(
                      "A resposta anterior não é um JSON válido. Responda novamente "
                      "somente com o objeto JSON completo, sem cercas de código e sem texto extra."},
                 ],
-                temperature=0, max_tokens=max_tokens, timeout=timeout, budget=BUDGET)
+                temperature=0, max_tokens=max_tokens, timeout=timeout, budget=BUDGET,
+                provider="groq")
             if "response" not in reparo:
                 return {**reparo, "modelo": modelo}
             resp = reparo["response"]

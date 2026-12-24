@@ -799,12 +799,20 @@ class CompatClient:
         self.models = _CompatModels(self._llm, provider)
 
 
-def modelo_disponivel(client, preferido=None):
-    """Usa o modelo pedido se existir; senao escolhe um livre atual."""
+def modelo_disponivel(client, preferido=None, provider="groq"):
+    """Usa o modelo pedido se existir; senao escolhe um livre atual.
+
+    Aceita o cliente nativo (`LLMClient.list_models`) ou a fachada SDK-shaped
+    (`client.models.list()`); `provider` so importa no cliente nativo.
+    """
     preferido = (preferido or os.getenv("GROQ_MODEL", "") or "").strip()
     try:
-        catalogo = [getattr(m, "id", None) or (m.get("id") if isinstance(m, dict) else None)
-                    for m in client.models.list().data]
+        listar = getattr(client, "list_models", None)
+        if callable(listar):
+            catalogo = listar(provider)
+        else:
+            catalogo = [getattr(m, "id", None) or (m.get("id") if isinstance(m, dict) else None)
+                        for m in client.models.list().data]
         catalogo = [m for m in catalogo if isinstance(m, str) and m]
     except Exception:
         return preferido or MODELOS_FALLBACK[0]
@@ -846,15 +854,29 @@ def _opencode_attempt(payload, *, timeout) -> dict:
 
 
 def chamar_json(client, *, model, messages, temperature, max_tokens, timeout,
-                budget=None, retry_json_fallback=True):
+                budget=None, retry_json_fallback=True, provider=None):
     """Contrato legado sobre o executor unico: {"response": ...} ou {"erro": ...}.
 
-    Nao tem laco proprio: orcamento, retentativa, 429 por escopo, reparo de
-    JSON e fallback local vem de `execute`.
+    Aceita o cliente nativo (`LLMClient`) ou a fachada SDK-shaped
+    (`CompatClient`). Nao tem laco proprio: orcamento, retentativa, 429 por
+    escopo, reparo de JSON e fallback local vem de `execute`.
     """
     caixa = {}
+    nome_provedor = provider or getattr(client, "provider", "llm")
 
     def attempt(payload):
+        if client is None:
+            raise ProviderUnavailable("cliente ausente", kind="config")
+        if isinstance(client, LLMClient):
+            # Cliente nativo: exatamente uma tentativa pelo transporte unico;
+            # orcamento/retentativa/fallback continuam no `execute` abaixo.
+            # Mesmo contrato legado: teto ausente/zero vira o padrao.
+            corpo = dict(payload)
+            corpo["max_tokens"] = corpo.get("max_tokens") or DEFAULT_MAX_TOKENS
+            client._validated(nome_provedor, corpo["max_tokens"])
+            data = client._attempt_for(nome_provedor, timeout)(corpo)
+            caixa["resposta"] = _ResponseShim(data)
+            return data
         kwargs = {
             "model": payload.get("model"),
             "messages": payload["messages"],
@@ -864,8 +886,6 @@ def chamar_json(client, *, model, messages, temperature, max_tokens, timeout,
         }
         if "response_format" in payload:
             kwargs["response_format"] = payload["response_format"]
-        if client is None:
-            raise ProviderUnavailable("cliente ausente", kind="config")
         resposta = client.chat.completions.create(**kwargs)
         caixa["resposta"] = resposta
         return _sdk_response_to_dict(resposta)
@@ -887,7 +907,7 @@ def chamar_json(client, *, model, messages, temperature, max_tokens, timeout,
         return _sdk_response_to_dict(resposta["response"])
 
     request = LLMRequest(
-        messages=messages, provider=getattr(client, "provider", "llm"),
+        messages=messages, provider=nome_provedor,
         model=model, max_tokens=max_tokens, temperature=temperature,
         response_json=True, timeout=timeout, attempts=3,
         retry_json_fallback=retry_json_fallback,
