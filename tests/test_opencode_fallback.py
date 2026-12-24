@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "mkt_flow_p0"))
 
-from mkt_flow_p0 import provider_budget as pb
+from mkt_flow_p0 import llm_client as pb
 from mkt_flow_p0 import opencode_fallback as oc
 
 

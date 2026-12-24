@@ -34,8 +34,8 @@ def _editorial_test_identity(monkeypatch):
 def _isolated_provider_budget():
     """O BUDGET é singleton de processo; sem reset, tokens acumulados de um
     teste fazem o seguinte dormir de verdade na janela de TPM."""
-    from mkt_flow_p0 import provider_budget
-    budget = provider_budget.BUDGET
+    from mkt_flow_p0 import llm_client
+    budget = llm_client.BUDGET
     with budget._lock:
         budget._inicio, budget._usados = None, 0
         budget.espera_total = 0.0

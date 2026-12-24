@@ -58,8 +58,8 @@ def _criteria_com_sentence_id(parafraseado=False):
 def test_sentence_id_mapeia_para_trecho_literal():
     criteria, trecho_original = _criteria_com_sentence_id(parafraseado=True)
     with patch("mkt_flow_p0.rewriter._get_client", return_value=(object(), "")), \
-         patch("mkt_flow_p0.provider_budget.modelo_disponivel", return_value="modelo-teste"), \
-         patch("mkt_flow_p0.provider_budget.chamar_json", return_value=_resposta_provider(criteria)):
+         patch("mkt_flow_p0.llm_client.modelo_disponivel", return_value="modelo-teste"), \
+         patch("mkt_flow_p0.llm_client.chamar_json", return_value=_resposta_provider(criteria)):
         review = dev.review_with_provider(MARKDOWN, BRIEF)
     for nome in CRITERIA:
         excerpt = review["criteria"][nome]["excerpt"]
@@ -73,8 +73,8 @@ def test_sentence_id_invalido_continua_rejeitado():
     for item in criteria.values():
         item["sentence_id"] = "S999"
     with patch("mkt_flow_p0.rewriter._get_client", return_value=(object(), "")), \
-         patch("mkt_flow_p0.provider_budget.modelo_disponivel", return_value="modelo-teste"), \
-         patch("mkt_flow_p0.provider_budget.chamar_json", return_value=_resposta_provider(criteria)):
+         patch("mkt_flow_p0.llm_client.modelo_disponivel", return_value="modelo-teste"), \
+         patch("mkt_flow_p0.llm_client.chamar_json", return_value=_resposta_provider(criteria)):
         with pytest.raises(dev.ReviewProviderFailure):
             dev.review_with_provider(MARKDOWN, BRIEF)
 

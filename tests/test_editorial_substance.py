@@ -384,7 +384,7 @@ def test_provider_critic_emits_only_safe_failure_category(monkeypatch, failure_k
     )
     if failure_kind == "rate_limit":
         # Sem espera real: o teste verifica o código seguro, não o backoff.
-        monkeypatch.setattr("mkt_flow_p0.provider_budget.time.sleep", lambda _s: None)
+        monkeypatch.setattr("mkt_flow_p0.llm_client.time.sleep", lambda _s: None)
     class ProviderError(Exception):
         status_code = 429
     def create(**kwargs):
