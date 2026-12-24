@@ -136,7 +136,6 @@ def test_gerar_bloco_substitui_marcador_pelo_link_verificado(monkeypatch):
     import json
     from types import SimpleNamespace
     import mkt_flow_p0.affiliate_block as A
-    import mkt_flow_p0.provider_budget as PB
     import mkt_flow_p0.rewriter as R
 
     texto_modelo = ("## Onde comprar\n\n"
@@ -146,8 +145,8 @@ def test_gerar_bloco_substitui_marcador_pelo_link_verificado(monkeypatch):
         message=SimpleNamespace(content=json.dumps(
             {"titulo_secao": "Onde comprar", "texto_markdown": texto_modelo})))])
     monkeypatch.setattr(R, "_get_client", lambda: (object(), ""))
-    monkeypatch.setattr(PB, "modelo_disponivel", lambda client, pref=None: "fake/modelo")
-    monkeypatch.setattr(PB, "chamar_json", lambda client, **kw: {"response": resp})
+    monkeypatch.setattr(A, "modelo_disponivel", lambda client, pref=None: "fake/modelo")
+    monkeypatch.setattr(A, "chamar_json", lambda client, **kw: {"response": resp})
     brief = {
         "genre": "noticia",
         "reader": "Leitores que precisam interpretar documentação técnica disponível.",
@@ -167,7 +166,6 @@ def test_gerar_bloco_repara_uma_vez_quando_provedor_falha(monkeypatch):
     import json
     from types import SimpleNamespace
     import mkt_flow_p0.affiliate_block as A
-    import mkt_flow_p0.provider_budget as PB
     import mkt_flow_p0.rewriter as R
 
     def _resp(texto):
@@ -186,8 +184,8 @@ def test_gerar_bloco_repara_uma_vez_quando_provedor_falha(monkeypatch):
                      "A ConexoTech pode receber comissão se você comprar por este link.\n")
 
     monkeypatch.setattr(R, "_get_client", lambda: (object(), ""))
-    monkeypatch.setattr(PB, "modelo_disponivel", lambda client, pref=None: "fake/modelo")
-    monkeypatch.setattr(PB, "chamar_json", _chamar)
+    monkeypatch.setattr(A, "modelo_disponivel", lambda client, pref=None: "fake/modelo")
+    monkeypatch.setattr(A, "chamar_json", _chamar)
     brief = {
         "genre": "noticia",
         "reader": "Leitores que precisam interpretar documentação técnica disponível.",
@@ -216,3 +214,37 @@ def test_flag_e_opcional_e_desligada_por_padrao():
         "link_afiliado_curto"].default == ""
     assert inspect.signature(P.processar_item).parameters[
         "link_afiliado_curto"].default == ""
+
+
+def test_usa_llm_client_direto_sem_fachada():
+    """O consumidor importa do adaptador unico, nao da fachada provider_budget."""
+    import inspect
+    import mkt_flow_p0.affiliate_block as A
+    import mkt_flow_p0.llm_client as LC
+
+    assert A.BUDGET is LC.BUDGET
+    assert A.chamar_json is LC.chamar_json
+    assert A.modelo_disponivel is LC.modelo_disponivel
+    assert "provider_budget import" not in inspect.getsource(A)
+
+
+def test_gerar_bloco_preserva_erro_do_provedor(monkeypatch):
+    import mkt_flow_p0.affiliate_block as A
+    import mkt_flow_p0.rewriter as R
+
+    monkeypatch.setattr(R, "_get_client", lambda: (object(), ""))
+    monkeypatch.setattr(A, "modelo_disponivel", lambda client, pref=None: "fake/modelo")
+    monkeypatch.setattr(A, "chamar_json", lambda client, **kw: {
+        "erro": "Limite de quota do provedor atingido (429); preservar insumos.",
+        "error_code": "PROVIDER_RATE_LIMIT",
+        "limit_scope": "requests_per_day",
+    })
+    brief = {"genre": "noticia", "reader": "Leitor", "need": "Entender a oferta",
+             "angle": "Documentar", "contribution": "Contexto",
+             "limits": "Nao inventar preco."}
+    r = A.gerar_bloco(titulo="Titulo", briefing=brief, limits=brief["limits"])
+    assert r["status"] == "BLOQUEADO"
+    assert r["erro"].startswith("Limite de quota")
+    assert r["error_code"] == "PROVIDER_RATE_LIMIT"
+    assert r["prompt_sha256"]
+    assert "texto_markdown" not in r
