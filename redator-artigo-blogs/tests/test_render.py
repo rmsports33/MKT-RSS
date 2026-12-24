@@ -457,7 +457,11 @@ def test_jsonld_usa_imagem_com_credito_quando_fornecida():
 def test_grafico_carrega_chart_com_defer_e_inicializa_no_dom():
     hist = {"Fone A": [{"data": "2026-09-01", "preco": 10}]}
     pag = montar_pagina("t", "d", _modelos(), "audio", "<p>x</p>", price_history=hist)
-    assert 'chart.js" defer' in pag and "DOMContentLoaded" in pag
+    assert "chart.js@4." in pag
+    assert 'integrity="sha384-' in pag
+    assert 'crossorigin="anonymous"' in pag
+    assert "defer" in pag
+    assert "DOMContentLoaded" in pag
 
 
 def test_rotulos_de_novas_categorias():

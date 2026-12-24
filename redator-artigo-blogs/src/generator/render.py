@@ -813,7 +813,7 @@ def montar_pagina(titulo: str, descricao: str, modelos: list, categoria: str,
       <h2>Histórico de preço</h2>
       <canvas id="priceChart" width="600" height="300"></canvas>
       {_precos_em_texto(price_history)}
-      <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+      <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js" integrity="sha384-b0GXujLkk9eYYSmcSfoyZbfyElGAQnDyY0skCHSG6w3JgTMFnz11ggrTAr7seu9f" crossorigin="anonymous" defer></script>
       <script>
         document.addEventListener('DOMContentLoaded', function () {{
           const hist = {hist_json};
