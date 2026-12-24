@@ -8,7 +8,7 @@ import pytest
 import pipeline_rss
 from mkt_flow_p0 import editorial_import
 from mkt_flow_p0.editorial_development import ReviewProviderFailure
-from mkt_flow_p0.provider_budget import (
+from mkt_flow_p0.llm_client import (
     ProviderBudget, chamar_json, escopo_do_limite, estimar_tokens,
     modelo_disponivel, retry_after_exportado,
 )

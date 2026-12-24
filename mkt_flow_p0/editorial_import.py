@@ -12,7 +12,7 @@ from pathlib import Path
 from mkt_flow_p0.editorial_identity import (
     criar_handoff_chatgpt, salvar_handoff_chatgpt, validar_handoff_chatgpt,
 )
-from mkt_flow_p0.provider_budget import BUDGET
+from mkt_flow_p0.llm_client import BUDGET
 
 
 def _preparar_handoff(payload, *, producer="external", origin_kind="EXTERNAL_CONTENT",

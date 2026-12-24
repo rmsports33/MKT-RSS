@@ -243,7 +243,7 @@ def reescrever_materia(
     if erro:
         return {"erro": erro}
 
-    from mkt_flow_p0.provider_budget import BUDGET, chamar_json, modelo_disponivel
+    from mkt_flow_p0.llm_client import BUDGET, chamar_json, modelo_disponivel
     modelo = modelo_disponivel(client, _modelo())
     # Fingerprint exactly the canonical messages sent to the provider, not
     # an approximation of the prompt. Never store raw prompt in telemetry.
