@@ -23,7 +23,7 @@ def plan_brief_with_provider(title, source_text, *, genre="noticia", research=No
         raise ValueError("insumo ou gênero inválido para briefing")
     try:
         from mkt_flow_p0.rewriter import _get_client, _modelo, _parse_json_resposta
-        from mkt_flow_p0.provider_budget import BUDGET, chamar_json, modelo_disponivel
+        from mkt_flow_p0.llm_client import BUDGET, chamar_json, modelo_disponivel
         client, error = _get_client()
         if error:
             raise ValueError("provedor indisponível")
@@ -115,7 +115,7 @@ def _review_uma_tentativa(markdown, brief):
     brief = normalize_brief(brief)
     try:
         from mkt_flow_p0.rewriter import _get_client, _modelo, _parse_json_resposta
-        from mkt_flow_p0.provider_budget import BUDGET, chamar_json, modelo_disponivel
+        from mkt_flow_p0.llm_client import BUDGET, chamar_json, modelo_disponivel
         client, error = _get_client()
         if error:
             raise ReviewProviderFailure("CLIENT_UNAVAILABLE")
