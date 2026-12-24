@@ -21,6 +21,10 @@ def rules(report):
     return {f["rule_id"] for f in report["findings"]}
 
 
+def severities(report):
+    return {f["rule_id"]: f["severity"] for f in report["findings"]}
+
+
 def test_relatorio_nunca_autoriza_publicacao():
     r = lint_draft(DRAFT, PKG, today=date(2026, 12, 21))
     assert r["schema"] == "conexo-draft-review/1"
@@ -52,7 +56,7 @@ def test_review_sem_declaracao_documental_bloqueia():
     pkg = copy.deepcopy(PKG)
     pkg["genre"] = "review"
     r = lint_draft(DRAFT, pkg, today=date(2026, 12, 21))
-    assert "metodo.declaracao_ausente" in rules(r)
+    assert severities(r)["metodo.declaracao_ausente"] == "BLOCKER"
     ok = lint_draft(DRAFT + "\nEste produto não foi testado em mãos pela "
                     "ConexoTech; brilho medido por Canal X.\n", pkg,
                     today=date(2026, 12, 21))
@@ -62,15 +66,21 @@ def test_review_sem_declaracao_documental_bloqueia():
 def test_nota_divergente_bloqueia():
     r = lint_draft(DRAFT + "\nNota final: 9,2/10.\n", PKG,
                    today=date(2026, 12, 21), expected_score=7.9)
-    assert "nota.divergente" in rules(r)
+    assert severities(r)["nota.divergente"] == "BLOCKER"
 
 
-def test_sem_capa_bloqueia_e_placeholder_bloqueia():
+def test_sem_capa_e_placeholder_avisam():
     pkg = copy.deepcopy(PKG)
     pkg["media"] = []
     r = lint_draft(DRAFT + "\n[LINK AFILIADO]\n", pkg, today=date(2026, 12, 21))
-    assert "midia.sem_capa" in rules(r)
-    assert "estrutura.placeholder" in rules(r)
+    assert severities(r)["midia.sem_capa"] == "WARN"
+    assert severities(r)["estrutura.placeholder"] == "WARN"
+
+
+def test_fontes_duplicadas_avisa_sem_bloquear():
+    texto = DRAFT + "\n## Fontes\n\nmanual\n\n## Fontes e referencias\n\n[c1] [s1]\n"
+    r = lint_draft(texto, PKG, today=date(2026, 12, 21))
+    assert severities(r)["texto.fontes_duplicadas"] == "WARN"
 
 
 def test_metodo_documental_nao_e_placeholder():
