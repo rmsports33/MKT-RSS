@@ -1,7 +1,11 @@
 # Checklist de revisão — 5 min por rascunho (obrigatório antes de publicar)
 
 O pipeline faz o trabalho pesado, mas a decisão final é sempre humana.
-Só clique em **Publicar** depois destes 6 itens:
+Só clique em **Publicar** depois destes 7 itens.
+
+> A assinatura vale para a **versão exata** revisada. Qualquer edição depois
+> da revisão invalida a aprovação e exige novo Gate.
+> Política completa: `docs/POLITICA_DESBUROCRATIZACAO.md`.
 
 ## 1. Fatos fortes (2 min — o mais importante)
 - [ ] Os 2–3 fatos centrais (nomes, números, datas, recursos) conferem com a fonte original linkada?
@@ -31,6 +35,13 @@ Só clique em **Publicar** depois destes 6 itens:
 - [ ] Nada de aposta/adulto/violência que o filtro possa ter deixado passar?
 - [ ] Tom de rumor claramente separado de fato confirmado?
 - [ ] Aviso de afiliados do tema continua no rodapé (não remover)?
+
+## 7. Avisos do linter (WARN)
+O linter só bloqueia invenção, metadado interno e fonte ausente. Os demais
+achados vêm como WARN e são decisão humana:
+- [ ] Cada WARN foi corrigido ou **aceito com justificativa registrada** (motivo curto no recibo do Gate)?
+- [ ] Nenhum WARN de placeholder ficou no texto publicado?
+- [ ] Nenhum WARN de estilo foi "resolvido" por regeneração automática (a correção é edição declarada)?
 
 **Regra de ouro:** na dúvida entre publicar e segurar, segure. Um rascunho
 espera; um post errado indexa.

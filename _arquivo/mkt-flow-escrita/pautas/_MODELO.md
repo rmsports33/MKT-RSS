@@ -21,4 +21,16 @@ PALAVRA-CHAVE:
 | Peça | Status | Link/ID |
 |---|---|---|
 | review | rascunho | |
+
+## GATE DE VALOR (regra 14 — preencha antes de dizer "publicar")
+O artigo só existe com ≥1 destes marcados. Sem nenhum, a entrega é **item de
+digest** (título + veículo + link), não artigo.
+- [ ] preço brasileiro com data de captura
+- [ ] link de fonte primária oficial (de onde o fato nasceu, não a matéria de terceiro)
+- [ ] medição própria ou vídeo transcrito
+- [ ] cruzamento de 2+ fontes com critério de pontuação explícito
+
+**DADO PRÓPRIO (delta):** o que este artigo tem que nenhuma fonte tem?
+(número, data do post original, nome correto do estudo, recorte diferente)
+Se a resposta for "nada", a pauta é link de digest, não artigo.
 ```
