@@ -112,7 +112,7 @@ def _registrar_langfuse(*, modelo, n_mensagens=0, prompt_chars=0,
 
 
 def chamar_json(client, *, model, messages, temperature, max_tokens, timeout,
-                budget=None, retry_json_fallback=True):
+                budget=None, retry_json_fallback=True, provider=None):
     """Chamada com orcamento/retentativa/fallback pelo executor unico.
 
     Mantem o contrato legado ({"response": ...} ou {"erro": ...}) e a
@@ -124,7 +124,7 @@ def chamar_json(client, *, model, messages, temperature, max_tokens, timeout,
     resultado = _chamar_json_unificado(
         client, model=model, messages=messages, temperature=temperature,
         max_tokens=max_tokens, timeout=timeout, budget=budget,
-        retry_json_fallback=retry_json_fallback)
+        retry_json_fallback=retry_json_fallback, provider=provider)
     uso = getattr(resultado.get("response"), "usage", None)
     _registrar_langfuse(
         modelo=model, n_mensagens=len(messages), prompt_chars=prompt_chars,
