@@ -48,3 +48,18 @@ def _isolated_pipeline_db(tmp_path, monkeypatch):
     """Testes nunca escrevem no mkt_flow_p0.db real do workspace."""
     import pipeline_rss
     monkeypatch.setattr(pipeline_rss, "DB_PATH", tmp_path / "pipeline.db")
+
+
+@pytest.fixture(autouse=True)
+def _wp_destination_test_env(monkeypatch):
+    """Destino WordPress sintético SOMENTE DE TESTE.
+
+    `resolve()` é fail-closed em produção e exige WP_OPERATION_MODE=production
+    e credenciais completas. Testes que simulam ausência/invalidez sobrescrevem
+    ou removem estas variáveis explicitamente.
+    """
+    monkeypatch.setenv("WP_OPERATION_MODE", "production")
+    monkeypatch.setenv("WP_URL", "https://conexotech.com.br")
+    monkeypatch.setenv("WP_USER", "synthetic-test-user")
+    monkeypatch.setenv("WP_APP_PASSWORD", "synthetic-test-password")
+    monkeypatch.setenv("GITHUB_ENVIRONMENT", "")
