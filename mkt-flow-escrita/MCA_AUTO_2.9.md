@@ -274,6 +274,11 @@ Pergunta obrigatória antes de cortar algo:
 
 Se sim, preserve.
 
+Teto e estilo (política de desburocratização, 22/12/2026):
+
+- no máximo 2 rodadas de correção por peça; se o problema persistir, entregue ao Gate humano com o limite declarado em vez de abrir uma terceira rodada;
+- sem regeneração por defeito de estilo: se o achado é só estilo/tom, faça edição declarada (diga o que mudou) em vez de reescrever a peça inteira.
+
 ---
 
 # 11. AUDITORIA DE CONFORMIDADE (antes de publicar)
@@ -289,6 +294,10 @@ Antes de entregar uma peça como finalizada, verifique:
 7. (peças de blog) a estrutura de SEO/AEO da seção 9 foi aplicada — hierarquia de cabeçalhos, resposta direta abaixo dos H2, densidade natural sem stuffing?
 8. **drift semântico:** compare cada claim final com a redação original aprovada — um limite virou afirmação absoluta (ex.: "até 4,4 GHz" virou "processador de 4,4 GHz")? um dado neutro ganhou adjetivo valorativo não aprovado (ex.: "256 GB" virou "armazenamento amplo de 256 GB")? Se sim, corrija para a redação original antes de publicar.
 9. dado volátil (seção 5) está dentro do prazo de validade informado pelo usuário, ou precisa de revalidação?
+
+Este é um passe único de auditoria (política de desburocratização, 22/12/2026): não repita a auditoria inteira depois de cada correção; reaudite apenas o ponto corrigido. Quando a operação tiver um auditor de provedor diferente, é esse auditor que assina o passe — o mesmo modelo que escreveu não conta como verificação independente.
+
+Ao entregar, use relatório curto: resultado, limite honesto, próximo passo. Sem folha de confronto para artigo comum.
 
 ## Escala de severidade para revisão humana
 

@@ -182,3 +182,18 @@ Qualquer exceção a esta cláusula requer comunicação prévia e expressa ao p
 **Identidade editorial:** O objetivo é fazer do ConexoTech uma publicação que não apenas acompanha os acontecimentos tecnológicos, mas ajuda o leitor a compreender como eles se conectam.
 **Contrato canônico:** `conexo-os/docs/EDITORIAL_QUALITY_CONTRACT.md` / `conexo-os/contracts/editorial-quality-v1.json`. Fontes por afirmação; domínio/TLD não prova fato. Temas globais: panorama mundial, diferenças regionais relevantes e implicações brasileiras sustentadas. H1/H2/H3 específicos, abertura com problema e narrativa fluida. Links internos apenas quando acrescentam contexto, sem quota mínima ou máxima. **ASVE:** segunda leitura independente, até cinco apontamentos P0/P1/P2, zero permitido, sem reescrita, sem links inventados e sem autorização de publicação. A nota assistida é diagnóstica; Gate e aceite humano continuam separados.
 <!-- CONEXO_QUALITY_CONTRACT:END -->
+
+## Regra permanente
+Sempre que for trabalhar neste projeto, verificar na internet quais outras
+ferramentas online parecidas existem, com funções que o nosso projeto ainda
+não tem, que possam agregar valor ao projeto. Registrar as descobertas e
+avaliar se vale incorporar.
+
+## Política de trabalho editorial
+Seguir `docs/POLITICA_DESBUROCRATIZACAO.md` (22/12/2026): linter bloqueia só
+invenção, metadado interno e fonte ausente (estilo/limiar/placeholder = WARN);
+um PR por entrega; auditoria única de provedor diferente com teto de 2
+correções; Gate com assinatura na versão exata; preço datado e revalidado;
+relatório curto (resultado, limite honesto, próximo passo). Antes de criar
+qualquer trava: que dano ao leitor ela evita e quanto custa em tempo? Dano
+hipotético + custo real = não criar.
