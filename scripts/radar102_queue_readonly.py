@@ -8,16 +8,16 @@ import re
 from mkt_flow_p0.live_queue_demand import connection_context, readonly_execute
 
 CANDIDATES = {
-    "motorola-signature-27": (r"\\bmotorola\\s+signature\\s*27\\b",),
-    "galaxy-s26-fe": (r"\\bgalaxy\\s+s26\\s*fe\\b",),
-    "hisense-qd6sf": (r"\\bhisense\\s+qd6sf\\b",),
-    "tcl-c6k": (r"\\btcl\\s+c6k\\b",),
-    "galaxy-book4": (r"\\bgalaxy\\s+book\\s*4\\b",),
-    "moto-buds-2-ultra": (r"\\bmoto\\s+buds\\s*2\\s*ultra\\b",),
-    "amazfit-bip-6": (r"\\bamazfit\\s+bip\\s*6\\b",),
-    "viewfinity-s7": (r"\\bviewfinity\\s+s7\\b",),
-    "galaxy-tab-s10-fe": (r"\\bgalaxy\\s+tab\\s+s10\\s*fe\\b",),
-    "ps5-slim-digital": (r"\\b(?:ps5|playstation\\s*5)\\s+slim\\s+digital\\b",),
+    "motorola-signature-27": (re.compile(r"\bmotorola\s+signature\s*27\b", re.I),),
+    "galaxy-s26-fe": (re.compile(r"\bgalaxy\s+s26\s*fe\b", re.I),),
+    "hisense-qd6sf": (re.compile(r"\bhisense\s+qd6sf\b", re.I),),
+    "tcl-c6k": (re.compile(r"\btcl\s+c6k\b", re.I),),
+    "galaxy-book4": (re.compile(r"\bgalaxy\s+book\s*4\b", re.I),),
+    "moto-buds-2-ultra": (re.compile(r"\bmoto\s+buds\s*2\s*ultra\b", re.I),),
+    "amazfit-bip-6": (re.compile(r"\bamazfit\s+bip\s*6\b", re.I),),
+    "viewfinity-s7": (re.compile(r"\bviewfinity\s+s7\b", re.I),),
+    "galaxy-tab-s10-fe": (re.compile(r"\bgalaxy\s+tab\s+s10\s*fe\b", re.I),),
+    "ps5-slim-digital": (re.compile(r"\b(?:ps5|playstation\s*5)\s+slim\s+digital\b", re.I),),
 }
 PAGE_SIZE = 200
 MAX_PAGES = 100
@@ -26,6 +26,8 @@ MAX_PAGES = 100
 def scan(execute=readonly_execute):
     connection_context()  # no local SQLite fallback
     check = execute("SELECT name FROM sqlite_master WHERE type=? AND name=?", ("table", "rss_pautas"))
+    if not isinstance(check, dict) or "erro" in check:
+        raise ValueError("DAILY_QUEUE_SCHEMA_READ_FAILED")
     if check.get("rows") != [["rss_pautas"]]:
         raise ValueError("DAILY_QUEUE_TABLE_NOT_FOUND")
     hits = {key: {"count": 0, "states": {}} for key in CANDIDATES}
@@ -44,7 +46,7 @@ def scan(execute=readonly_execute):
                 raise ValueError("DAILY_QUEUE_INVALID_ROW")
             count += 1
             for key, patterns in CANDIDATES.items():
-                if any(re.search(pattern, row[0], re.I) for pattern in patterns):
+                if any(pattern.search(row[0]) for pattern in patterns):
                     hits[key]["count"] += 1
                     state = str(row[1])
                     hits[key]["states"][state] = hits[key]["states"].get(state, 0) + 1
