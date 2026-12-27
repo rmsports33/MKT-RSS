@@ -193,16 +193,30 @@ necessário.
 
 ### O que mudou (PR 1+3: código; PR 2: contrato)
 
-- **Auditoria obrigatória em qualquer escrita** (`intake_wordpress.py`):
-  `execute=True` sem relatório de auditoria válido ⇒ `bloqueado
-  auditoria_ausente` / `auditoria_invalida_sem_provedor`, antes de qualquer
-  side effect. Auditoria **reprovada não bloqueia mais a escrita**: vira
-  candidato com `audit_status=failed` e pendência declarada no recibo assinado
-  (o contrato `conexo-receipt/1` é fixo e verificado pelo plugin do Gate;
-  `audit_status` fica no recibo local + ledger, não no corpo assinado).
-- **Chave do Gate checada antes da escrita** (`gate_key_ausente`): corrige o
-  padrão do #10034 (rascunho gravado, assinatura falhou depois, post sem
-  recibo).
+- **Auditoria obrigatória e validada em qualquer escrita** (`intake_wordpress.py`):
+  `execute=True` sem relatório válido ⇒ bloqueado antes de qualquer side
+  effect (`auditoria_ausente`, `auditoria_schema_invalido`,
+  `auditoria_invalida_sem_provedor`, `auditoria_mesmo_provedor`,
+  `auditoria_counts_invalido`/`auditoria_counts_divergentes`,
+  `auditoria_findings_invalido`, `auditoria_fingerprint_invalido`/
+  `auditoria_fingerprint_divergente`, `auditoria_gate_eligible_invalido`).
+  O relatório precisa ter schema `conexo-draft-review/1`, `counts` coerentes
+  com `findings`, fingerprint igual ao da versão atual (`lint_draft(markdown,
+  pkg)`) e provedor diferente do redator (`writer_provider` /
+  `auditor_equals_writer`). Auditoria **reprovada não bloqueia mais a
+  escrita**: vira candidato com `audit_status=failed` e pendência declarada
+  como PRIMEIRA pendência do recibo assinado (o contrato `conexo-receipt/1`
+  é fixo e verificado pelo plugin do Gate; `audit_status` fica no recibo
+  local + ledger, não no corpo assinado).
+- **Chave do Gate validada (≥32 bytes) e recibo assinado ANTES do post**:
+  `gate_key_ausente` / `gate_key_curta` bloqueiam antes de qualquer HTTP, e o
+  recibo (cujos campos não dependem de `post_id`) é assinado antes de criar
+  o rascunho. Corrige o padrão do #10034 (post gravado, assinatura falhou
+  depois, post sem recibo). Se a gravação da meta falhar depois do post, a
+  ação vira `falha_recibo` (exit ≠ 0) e o ledger registra
+  `CANDIDATO_RECIBO_FALHOU`/`CANONICO_RECIBO_FALHOU` com o `post_id` — nunca
+  sucesso silencioso. Falha de readback do candidato registra
+  `CANDIDATO_FALHA` com o `post_id` criado.
 - **Rota de candidato auditada** (ex-`--permitir-pendente`): pacote estrutural
   válido + pendências de processo ⇒ rascunho privado com recibo assinado
   (`auditoria_sha256` sempre preenchido), `via=wp_rest_pendente`,
@@ -218,16 +232,25 @@ necessário.
   `--review-report`, `--ledger` e `--permitir-pendente`. Exit 0 = fluxo
   completo rodou; `gate_ready`/`audit_status` são dados, não código de saída
   (candidato entregue com pendências é sucesso operacional — o Gate humano
-  decide o resto).
-- **Preflight de ambiente antes de gastar token** (PR 3): `WP_URL`, `WP_USER`,
-  `WP_APP_PASSWORD`, `CONEXO_CORE` (diretório válido), `CONEXO_ACTOR_ID`,
-  `CONEXO_EDITORIAL_GATE_KEY` (≥32) — falta alguma, o pipeline para com
-  mensagem clara. Corrige a deriva entre sessões (chave presente numa, ausente
-  noutra).
+  decide o resto). Se `correct()` falhar (provedor indisponível etc.), o
+  ledger registra `AUDIT_MISSING` com `markdown_path` e `wp_write=false`, o
+  rascunho gerado permanece preservado localmente e NADA é escrito no
+  WordPress: sem relatório real, a variante B não grava; repetir a auditoria
+  depois, nunca transformar falha em PASS.
+- **Preflight de ambiente antes de gastar token** (PR 3):
+  `WP_URL` (allowlist do WordPress), `WP_USER`, `WP_APP_PASSWORD`,
+  `CONEXO_CORE` (diretório com TODOS os arquivos do
+  `editorial_core.lock.json` presentes e com hash correto),
+  `CONEXO_ACTOR_ID`, `CONEXO_EDITORIAL_GATE_KEY` (≥32 bytes) — falta ou
+  diverge alguma coisa, o pipeline para com mensagem clara. Corrige a deriva
+  entre sessões (chave presente numa, ausente noutra). As CLIs carregam o
+  `.env` local (cofre central + raiz do repo) com `override=False`, sem
+  sobrescrever o ambiente exportado.
 - **Auditoria não finge revisão separada**: o relatório pre-Gate não entra mais
   em `reviews[]` do pacote canônico (não é a revisão de 10 critérios do núcleo;
-  anexá-la virava PASS genérico disfarçado). Ela vive no recibo, no ledger e
-  no `auditor.json`.
+  anexá-la virava PASS genérico disfarçado). O recibo assinado leva o hash
+  (`auditoria_sha256`); o relatório completo fica no `auditor.json` e no
+  ledger locais — não é enviado como conteúdo para o WordPress.
 - **MCP**: `audit_article` registra `AUDITED_PASSED`/`AUDITED_FAILED` (WIP,
   preservado); `intake_jobs.STATUS` atualizado.
 - **Contrato com o núcleo pinado** (PR 2, `tests/test_intake_contrato_nucleo.py`):
@@ -241,17 +264,23 @@ necessário.
 ### Testes
 
 - `tests/test_intake_wordpress.py` + `tests/test_intake_pipeline.py` +
-  `tests/test_intake_contrato_nucleo.py`: 26 passed.
-- Suíte intake completa (11 arquivos): 124 passed.
+  `tests/test_intake_contrato_nucleo.py`: 38 passed (inclui regressões de
+  chave curta, relatório sem schema/fingerprint/provedor diferente, falha de
+  assinatura antes do post, falha de meta como `falha_recibo`, ledger de
+  falha com `post_id` e preflight de lock do núcleo).
+- Suíte intake completa (14 arquivos): 162 passed.
 - Transporte/recibo/staging (`test_conexo_receipt`, `test_editorial_transport`,
-  `test_wp_draft_staging`, broker, assessment, seo safety): 50 passed, 1 skip.
+  `test_wp_draft_staging`, broker, assessment, seo safety, pacote canônico):
+  52 passed, 3 skip.
 - Smoke CLI dry-run do pacote do incidente: exit 0, `publication_authorized=false`.
 
-### Ainda pendente (não cobre este PR)
+### Ainda pendente / limites honestos (não cobre este PR)
 
 1. **Plugin do Gate** (repo `-site-conexotech`): painel não pode mostrar
    "recibo válido" em verde com `auditoria_sha256` vazio ou pendências
-   bloqueadoras; deve exibir todas as pendências (25, não 8). Fora deste repo.
+   bloqueadoras; deve exibir todas as pendências (não truncar em 8, inclusive
+   a primeira pendência de auditoria reprovada) e permitir ler o relatório
+   completo em `auditor.json`/ledger. Fora deste repo.
 2. **Reprocessar #10027 e #10034** pelo fluxo corrigido (rascunhos atuais
    permanecem inválidos para aprovação; nada foi publicado).
 3. **MISMATCH de origem conhecido**: o contrato intake aceita
@@ -259,17 +288,27 @@ necessário.
    RSS_LIVE/QUEUED_RSS/ORIGINAL_TOPIC/PRODUCT_DATA (Cláusula Pétrea). Isso
    reforça que intake nunca passa pelo canônico — decisão sobre o kind é do
    proprietário; o transporte não foi alterado.
-4. Push/merge deste branch: aguarda decisão do proprietário.
-## Correções aplicadas neste repo (2026-12-26)
+4. **Rota candidata é a via real do intake**: o núcleo pinado bloqueia o
+   staging canônico de um pacote intake honesto (exige registros de processo
+   que o intake não pode fabricar), então `--permitir-pendente` é o caminho
+   padrão na prática. A rota REST crua grava o rascunho privado com o recibo
+   assinado (`_cxeg_signed_receipt`, contendo `auditoria_sha256` e
+   `package_sha256`), mas não envia ao post a metadata `producer=mkt_rss` /
+   `origin.kind` / `content_sha256` da Cláusula Pétrea. Decisão pendente do
+   proprietário sobre como aplicar essa cláusula ao rascunho candidato; o
+   transporte canônico e o núcleo pinado não foram alterados.
+5. **Falha do provedor auditor não gera rascunho**: a variante B proíbe
+   escrever sem relatório real. O rascunho local é preservado, o ledger
+   registra `AUDIT_MISSING`/`wp_write=false`, e a operação para até uma nova
+   auditoria; isso não é um PASS nem um rascunho pendente no WordPress.
+6. Push/merge deste branch: aguarda decisão do proprietário.
 
-- mkt_flow_p0/intake_wordpress.py: execute agora exige review_report de auditoria válido (auditor_provider + gate_eligible=true + sem BLOCKER); sem auditoria => acao=bloqueado (fail-closed), sem escrita no WP.
-- --permitir-pendente não cria mais rascunho no WP nem grava recibo de bypass; retorna bypass_pendente_desativado_fluxo_unico com bloqueios/erros para correção.
-- Antes do stage canônico, o pacote é pré-validado (diagnosticar_pacote): erros estruturais ou blockers bloqueiam sem escrita.
-- Recibo assinado só é montado com auditoria válida (auditoria_sha256 obrigatório) e só é gravado em ações de sucesso/reuso.
-- mkt_flow_p0/intake_mcp.py: auditoria grava status explícito AUDITED_PASSED / AUDITED_FAILED.
-- Testes de regressão atualizados/adicionados em tests/test_intake_wordpress.py e tests/test_intake_mcp.py.
+## Reprocessamento executado (2026-12-27)
 
-## Pendente fora deste repo
-
-- Plugin WP/Conexo Gate: mostrar todas as pendências do recibo (não truncar c1-c8) e não exibir estado verde quando auditoria_sha256 estiver vazio ou houver pendências bloqueadoras.
-- Reprocessar o draft #10027 pelo fluxo único após corrigir pacote/claims/evidências (não publicar a versão atual).
+- Auditoria Groq inicial (mesmo provedor do redator): FAIL com 2 BLOCKER (nota-tarefa no intake; typo real 1 pólo na tabela do Huawei).
+- Correções: typo para 1 polegada em primeira-geracao-local/v5/evergreen-camera-50mp-2026-12-22-v5.md; pending_items zerados em pautas/inbox/evergreen-camera-v5.intake.json (nota já cumprida; human_gate_required mantido).
+- Auditoria independente OpenRouter (nemotron-3.5-super-vl:free, max_tokens=16000): PASS, gate_eligible=true, 0 BLOCKER, 13 WARN, 1 INFO. Relatório: intake-pipeline-out/evergreen-camera-50mp-2026-12-22-v5.audit.json (vision não executado: WARN registrado).
+- Diagnóstico canônico (core temp/opencode/conexo-core-b485, lock b485d910 MATCH): errors=0, blockers 25 -> 24. Restam evidências de processo (claims c1-c11, keyword PASS, corrections/review PASS estruturados, visual_check x5, revisão substantiva localizada, evergreen) que não devem ser fabricadas.
+- Tentativa de execução pelo fluxo único: bloqueado fail-closed gate_key_ausente (CONEXO_EDITORIAL_GATE_KEY + CONEXO_ACTOR_ID ausentes neste ambiente), escreveu=false, nenhuma escrita no WP. Registro: intake-pipeline-out/evergreen-camera-50mp-2026-12-22-v5.execucao.json.
+- Testes focados: 88 passed (test_intake_wordpress/mcp/auditor/contract).
+- Próximo passo: injetar GATE_KEY/ACTOR_ID no executor e repetir; WP #10027 segue rascunho não publicado.
