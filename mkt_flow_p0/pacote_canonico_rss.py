@@ -433,4 +433,8 @@ def diagnosticar_pacote(package: dict, core_root) -> dict:
     errors, blockers = v.evaluate(package, Path(core_root), for_staging=True)
     human_pending = getattr(v, "HUMAN_PENDING", "aceite humano da versão pendente")
     return {"errors": errors, "blockers": blockers,
+            # O transporte canônico tolera apenas o aceite humano pendente em
+            # stage/draft (publish_package filtra este blocker); o pre-check do
+            # intake espelha esse filtro para nao bloquear por desenho.
+            "stage_blockers": [b for b in blockers if b != human_pending],
             "human_pending_only": not errors and all(b == human_pending for b in blockers)}

@@ -249,6 +249,19 @@ def _append_ledger(ledger_path: Path, record: dict) -> None:
         fh.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
+def registrar_evento(ledger_path, record: dict) -> None:
+    """Evento de rastreio do fluxo unico (auditoria, candidato, canonico).
+
+    O ledger e append-only e a fonte unica de verdade do que aconteceu com a
+    pauta: geracao, auditoria e escrita. No incidente 22-23/12/2026 o bypass
+    gravou rascunhos sem nenhum evento de auditoria no ledger, o que tornou
+    impossivel auditar depois o que aconteceu.
+    """
+    registro = dict(record)
+    registro.setdefault("created_at", datetime.now(timezone.utc).isoformat())
+    _append_ledger(Path(ledger_path), registro)
+
+
 def _estimate_cost(price_table, provider, model, prompt_tokens, completion_tokens):
     """Custo só com tabela fornecida (USD por 1M tokens); sem tabela, None."""
     if not price_table:

@@ -137,14 +137,17 @@ def audit_article(job_id: str, provider: str, model: str = "",
     relatorio = audit_draft(
         LLMClient(), provider, markdown, pkg, model=model or None,
         writer_provider=writer_provider or None)
+    status = "AUDITED_PASSED" if relatorio.get("gate_eligible") else "AUDITED_FAILED"
     intake_jobs.atualizar_job(
-        job_id, status="AUDITED",
+        job_id, status=status,
         auditor_json=json.dumps(relatorio, ensure_ascii=False))
-    return {"job_id": job_id, "fingerprint": relatorio.get("fingerprint"),
+    return {"job_id": job_id, "status": status,
+            "fingerprint": relatorio.get("fingerprint"),
             "auditor_provider": relatorio.get("auditor_provider"),
             "auditor_model": relatorio.get("auditor_model"),
             "auditor_equals_writer": relatorio.get("auditor_equals_writer"),
             "counts": relatorio.get("counts"),
+            "gate_eligible": relatorio.get("gate_eligible"),
             "publication_authorized": relatorio.get("publication_authorized")}
 
 

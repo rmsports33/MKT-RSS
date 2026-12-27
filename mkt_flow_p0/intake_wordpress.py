@@ -29,13 +29,22 @@ from mkt_flow_p0.pacote_canonico_rss import diagnosticar_pacote, montar_pacote_c
 from mkt_flow_p0.wp_draft_staging import ALLOWED_SITES, _slug, stage_rss_draft
 
 SCHEMA = "conexo-intake-wordpress/1"
+AUDIT_SCHEMA = "conexo-draft-review/1"
 MEDIA_MIMES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg",
                ".png": "image/png", ".webp": "image/webp"}
 DIREITOS_ENVIAVEIS = frozenset({"own_work", "verified"})
 
 
 class IntakeWordPressError(RuntimeError):
-    """Falha controlada da ligacao intake -> WordPress."""
+    """Falha controlada da ligacao intake -> WordPress.
+
+    post_id e preenchido quando a falha acontece DEPOIS de um post ja ter
+    sido criado no WordPress (ex.: readback divergente), para que o ledger
+    registre o orfao em vez de perder o rastro.
+    """
+    def __init__(self, message: str, *, post_id=None):
+        super().__init__(message)
+        self.post_id = post_id
 
 
 def _auth_headers(wp_user: str, wp_password: str) -> dict:
@@ -96,9 +105,14 @@ def _durabilidade(genre: str) -> str:
 
 def pacote_canonico_intake(*, pkg: dict, markdown: str, html: str,
                            titulo: str, slug: str, core_root: str,
-                           midias: dict | None = None,
-                           review_report: dict | None = None) -> dict:
-    """Pacote editorial-workflow/2 a partir da pauta intake (nada inventado)."""
+                           midias: dict | None = None) -> dict:
+    """Pacote editorial-workflow/2 a partir da pauta intake (nada inventado).
+
+    O relatorio de auditoria pre-Gate NAO entra em reviews[]: ele nao e a
+    revisao separada de 10 criterios que o nucleo exige, e anexa-lo ali
+    virava um PASS generico disfarçado. A auditoria vive no recibo assinado
+    (auditoria_sha256 + audit_status) e no ledger do fluxo.
+    """
     brief = pkg.get("brief") if isinstance(pkg.get("brief"), dict) else {}
     genre = str(pkg.get("genre") or "noticia")
     por_slot = {m.get("slot"): m for m in pkg.get("media") or [] if isinstance(m, dict)}
@@ -129,7 +143,7 @@ def pacote_canonico_intake(*, pkg: dict, markdown: str, html: str,
                     "pacote conexo-intake/1; nenhum aparelho foi testado em mãos; "
                     "fontes atribuídas no corpo; revisão humana pendente no Gate."),
         images=imagens,
-        review_separada=review_report,
+        review_separada=None,
         wordpress={
             "post_id": 0, "title": titulo, "content": html, "slug": slug,
             "featured_media": (midias or {}).get("capa", {}).get("media_id") or 0,
@@ -279,29 +293,155 @@ def _criar_rascunho_pendente(http, base: str, auth: dict, *, titulo: str,
     post_id = dados.get("id") if isinstance(dados, dict) else None
     if type(post_id) is not int or post_id <= 0:
         raise IntakeWordPressError("criacao sem post_id valido")
-    conferido = http.get(f"{endpoint}/{post_id}", params={"context": "edit"},
-                         headers=auth, timeout=timeout, allow_redirects=False)
-    atual = conferido.json() if conferido.status_code == 200 else {}
+    try:
+        conferido = http.get(f"{endpoint}/{post_id}", params={"context": "edit"},
+                             headers=auth, timeout=timeout,
+                             allow_redirects=False)
+        atual = conferido.json() if conferido.status_code == 200 else {}
+    except Exception as exc:
+        raise IntakeWordPressError(
+            f"readback do rascunho indisponivel: {exc}", post_id=post_id) from exc
     if not _rascunho_confere(atual, titulo, html, slug, capa_id):
-        raise IntakeWordPressError("readback do rascunho divergente")
+        raise IntakeWordPressError("readback do rascunho divergente",
+                                   post_id=post_id)
     return {"acao": "rascunho_pendente_criado", "post_id": post_id,
             "status": "draft", "wp_link": atual.get("link"),
             "reutilizado": False, "escreveu": True}
 
 
+_HUMAN_PENDING = "aceite humano da versão pendente"
+
+
+def auditoria_sha256(review_report: dict) -> str:
+    """Hash canonico do relatorio de auditoria.
+
+    Mesmo valor no recibo assinado e no ledger, para ligar os dois rastreios
+    a mesma auditoria (política de fluxo unico, auditoria 24/12/2026).
+    """
+    return hashlib.sha256(json.dumps(
+        review_report, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    ).hexdigest()
+
+
+def _gate_key_valida(gate_key) -> bool:
+    """Mesmo criterio de conexo_receipt._chave: >= 32 bytes em UTF-8."""
+    return isinstance(gate_key, str) and len(gate_key.encode("utf-8")) >= 32
+
+
+def _validar_review_report(review_report,
+                           expected_fingerprint=None) -> tuple[bool, str]:
+    """Auditoria pre-Gate valida, real e ligada a versao exata do rascunho.
+
+    Nao julga o RESULTADO: relatorio reprovado tambem e aceito -- o artigo
+    vira candidato auditado com audit_status=failed e segue para o Gate
+    humano, como manda a politica de desburocratizacao de 22/12/2026
+    ("no maximo duas rodadas de correcao; depois disso vai ao Gate como
+    esta"). O que bloqueia a escrita e a AUSENCIA ou a INVALIDADE do
+    relatorio (schema, provedor, contagens/findings coerentes, fingerprint
+    da versao atual e provedor diferente do redator): o incidente de
+    22-23/12/2026 gravou rascunhos sem auditoria anexada e um dict trivial
+    nao pode servir de passe.
+    """
+    if not isinstance(review_report, dict):
+        return False, "auditoria_ausente"
+    if review_report.get("schema") != AUDIT_SCHEMA:
+        return False, "auditoria_schema_invalido"
+    provedor = review_report.get("auditor_provider")
+    if not isinstance(provedor, str) or not provedor.strip():
+        return False, "auditoria_invalida_sem_provedor"
+    if review_report.get("auditor_equals_writer") is True:
+        return False, "auditoria_mesmo_provedor"
+    writer = review_report.get("writer_provider")
+    if (isinstance(writer, str) and writer.strip()
+            and writer.strip() == provedor.strip()):
+        return False, "auditoria_mesmo_provedor"
+    counts = review_report.get("counts")
+    if not isinstance(counts, dict):
+        return False, "auditoria_counts_invalido"
+    for severidade in ("BLOCKER", "WARN", "INFO"):
+        if severidade in counts:
+            valor = counts[severidade]
+            if type(valor) is not int or valor < 0:
+                return False, "auditoria_counts_invalido"
+    if type(counts.get("BLOCKER")) is not int \
+            or type(counts.get("WARN")) is not int:
+        return False, "auditoria_counts_invalido"
+    findings = review_report.get("findings")
+    if not isinstance(findings, list):
+        return False, "auditoria_findings_invalido"
+    por_severidade = {"BLOCKER": 0, "WARN": 0, "INFO": 0}
+    for achado in findings:
+        if (not isinstance(achado, dict)
+                or achado.get("severity") not in por_severidade):
+            return False, "auditoria_findings_invalido"
+        por_severidade[achado["severity"]] += 1
+    for severidade in ("BLOCKER", "WARN"):
+        if counts.get(severidade) != por_severidade[severidade]:
+            return False, "auditoria_counts_divergentes"
+    if "INFO" in counts and counts["INFO"] != por_severidade["INFO"]:
+        return False, "auditoria_counts_divergentes"
+    if type(review_report.get("gate_eligible")) is not bool:
+        return False, "auditoria_gate_eligible_invalido"
+    fingerprint = review_report.get("fingerprint")
+    if not isinstance(fingerprint, str) \
+            or not re.fullmatch(r"[0-9a-f]{64}", fingerprint):
+        return False, "auditoria_fingerprint_invalido"
+    if expected_fingerprint is not None \
+            and fingerprint != expected_fingerprint:
+        return False, "auditoria_fingerprint_divergente"
+    return True, "ok"
+
+
+def _audit_aprovada(review_report: dict) -> bool:
+    counts = (review_report.get("counts")
+              if isinstance(review_report.get("counts"), dict) else {})
+    try:
+        blockers = int(counts.get("BLOCKER") or 0)
+    except (TypeError, ValueError):
+        blockers = 1
+    return review_report.get("gate_eligible") is True and blockers == 0
+
+
+def _audit_status(review_report: dict) -> str:
+    return "passed" if _audit_aprovada(review_report) else "failed"
+
+
+def _registrar_evento(ledger_path, record: dict):
+    """Rastreio append-only no ledger; nunca derruba uma escrita ja concluida."""
+    if not ledger_path:
+        return None
+    try:
+        from .intake_generation import registrar_evento
+        registrar_evento(ledger_path, record)
+        return None
+    except OSError as exc:
+        return str(exc)
+
+
+def _package_sha256(pkg: dict) -> str:
+    return hashlib.sha256(json.dumps(
+        pkg, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
 def _montar_recibo_assinado(recibo: dict, pkg: dict, review_report,
                             gate_key) -> dict:
-    if not gate_key:
-        raise ReceiptError("chave do Gate ausente no ambiente")
-    auditoria = ""
-    if isinstance(review_report, dict):
-        auditoria = hashlib.sha256(json.dumps(
-            review_report, sort_keys=True, ensure_ascii=False)
-            .encode("utf-8")).hexdigest()
+    if not _gate_key_valida(gate_key):
+        raise ReceiptError("chave do Gate ausente ou curta")
+    ok, motivo = _validar_review_report(
+        review_report, expected_fingerprint=recibo.get("fingerprint"))
+    if not ok:
+        raise ReceiptError(motivo)
     pendencias = list(recibo.get("pendencias_humanas") or [])
-    if not pendencias and isinstance(review_report, dict):
-        pendencias = [str(f.get("rule_id")) for f in review_report.get("findings") or []
-                      if isinstance(f, dict) and f.get("severity") == "BLOCKER"]
+    if not _audit_aprovada(review_report):
+        # O contrato conexo-receipt/1 e fixo (o plugin do Gate o verifica):
+        # audit_status nao entra no corpo assinado. Auditoria reprovada vira
+        # pendencia DECLARADA no recibo, no INICIO da lista para nao sumir
+        # no truncamento do painel; o Gate humano ve o reprovado sem quebrar
+        # a verificacao.
+        pendencias.insert(
+            0,
+            "auditoria pre-Gate reprovada (audit_status=failed); conferir o "
+            "relatorio completo (auditor.json/ledger) antes do Gate humano")
     midias = sorted({int(v["media_id"]) for v in recibo["midias"].values()
                      if isinstance(v, dict) and type(v.get("media_id")) is int})
     return assinar({
@@ -309,7 +449,7 @@ def _montar_recibo_assinado(recibo: dict, pkg: dict, review_report,
         "version_sha256": recibo["fingerprint"],
         "package_sha256": hashlib.sha256(json.dumps(
             pkg, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest(),
-        "auditoria_sha256": auditoria,
+        "auditoria_sha256": auditoria_sha256(review_report),
         "media_ids": midias,
         "pendencias": pendencias,
     }, gate_key)
@@ -337,8 +477,22 @@ def criar_rascunho_intake(*, pkg: dict, markdown: str, media_dir=None,
                          pacote_canonico: bool = True,
                          review_report: dict | None = None,
                          permitir_pendente: bool = False,
-                         gate_key: str | None = None) -> dict:
-    """Dry-run por padrão; escreve só com execute=True. Fail-closed."""
+                         gate_key: str | None = None,
+                         ledger_path=None) -> dict:
+    """Dry-run por padrão; escreve só com execute=True. Fail-closed.
+
+    Fluxo unico com auditoria obrigatoria (incidente 22-23/12/2026):
+    - sem relatorio de auditoria anexado, nada e escrito;
+    - pacote estruturalmente invalido (errors do nucleo) nunca e escrito;
+    - pacote honesto com pendencias de processo/conteudo so vira rascunho
+      privado CANDIDATO auditado (via wp_rest_pendente, recibo assinado com
+      auditoria_sha256 + audit_status, evento no ledger) quando
+      permitir_pendente=True; sem a flag, o bloqueio e reportado com a
+      lista de pendencias;
+    - pacote limpo exceto pelo aceite humano (pendente por desenho no
+      stage) segue pelo transporte canonico assinado.
+    Nenhuma rota publica, agenda ou aprova Gate.
+    """
     resumo = validate_intake(pkg)
     titulo = _titulo(markdown)
     base = (wp_url or "").rstrip("/")
@@ -370,6 +524,28 @@ def criar_rascunho_intake(*, pkg: dict, markdown: str, media_dir=None,
             },
         })
         return recibo
+
+    ok_auditoria, motivo_auditoria = _validar_review_report(
+        review_report, expected_fingerprint=recibo["fingerprint"])
+    if not ok_auditoria:
+        recibo.update({"acao": "bloqueado", "motivo": motivo_auditoria,
+                       "publication_authorized": False})
+        return recibo
+    if not gate_key:
+        # O recibo assinado e parte do fluxo: sem chave do Gate, checar antes
+        # de qualquer side effect (o incidente #10034 gravou rascunho no WP e
+        # so depois falhou a assinatura, deixando post sem recibo).
+        recibo.update({"acao": "bloqueado", "motivo": "gate_key_ausente",
+                       "publication_authorized": False})
+        return recibo
+    if not _gate_key_valida(gate_key):
+        # Chave curta passava daqui e so falhava em conexo_receipt._chave
+        # (>=32 bytes) depois de o post ja existir no WordPress -- mesmo
+        # padrao do #10034. Bloquear antes de qualquer HTTP.
+        recibo.update({"acao": "bloqueado", "motivo": "gate_key_curta",
+                       "publication_authorized": False})
+        return recibo
+    recibo["audit_status"] = _audit_status(review_report)
 
     if base not in ALLOWED_SITES or not wp_user or not wp_password:
         recibo.update({"acao": "bloqueado", "motivo": "credenciais_wp_ausentes"})
@@ -415,39 +591,123 @@ def criar_rascunho_intake(*, pkg: dict, markdown: str, media_dir=None,
             pacote = pacote_canonico_intake(
                 pkg=pkg, markdown=markdown, html=html, titulo=titulo,
                 slug=_slug(titulo, resumo["idempotency_key"]),
-                core_root=core_root, midias=recibo["midias"],
-                review_report=review_report)
+                core_root=core_root, midias=recibo["midias"])
         except ValueError as exc:
             recibo.update({"acao": "bloqueado",
                            "motivo": f"pacote_canonico_invalido: {exc}"})
             return recibo
-    if pacote is not None and permitir_pendente:
+    if pacote is not None:
         diagnostico = diagnosticar_pacote(pacote, core_root)
-        if diagnostico.get("errors"):
+        erros = list(diagnostico.get("errors") or [])
+        bloqueios_canonicos = list(
+            diagnostico["stage_blockers"] if "stage_blockers" in diagnostico
+            else [b for b in (diagnostico.get("blockers") or [])
+                  if b != _HUMAN_PENDING])
+        pendencias = list(diagnostico.get("blockers") or [])
+        if erros:
             recibo.update({
                 "acao": "bloqueado",
-                "motivo": "schema_invalido: "
-                          + "; ".join(diagnostico["errors"])[:800]})
+                "motivo": "schema_invalido: " + "; ".join(erros)[:800],
+                "erros_canonicos": erros,
+                "pendencias_humanas": pendencias,
+                "escreveu": False,
+            })
             return recibo
-        try:
-            pendente = _criar_rascunho_pendente(
-                http, base, auth, titulo=titulo, html=html,
-                slug=_slug(titulo, resumo["idempotency_key"]),
-                capa_id=capa_id, actor_id=actor_id, timeout=timeout)
-        except IntakeWordPressError as exc:
-            recibo.update({"acao": "falha", "motivo": str(exc)})
+        if bloqueios_canonicos:
+            # Pacote honesto com pendencias de processo/conteudo: o nucleo
+            # bloqueia o staging ate o processo humano completar (por
+            # desenho -- nunca fabricar registro). A rota de candidato e o
+            # caminho previsto para isso: rascunho privado, recibo assinado
+            # com auditoria anexada, evento no ledger. Nunca publica.
+            if not permitir_pendente:
+                recibo.update({
+                    "acao": "bloqueado",
+                    "motivo": "gate_editorial_bloqueou",
+                    "pendencias_humanas": pendencias,
+                    "dica": ("rascunho candidato auditado exige "
+                             "--permitir-pendente (nunca publica)"),
+                    "escreveu": False,
+                })
+                return recibo
+            recibo["via"] = "wp_rest_pendente"
+            recibo["candidato"] = True
+            recibo["pendencias_humanas"] = pendencias
+            recibo["canonico_bloqueado"] = True
+            # Recibo assinado ANTES de criar o post: os campos assinados nao
+            # dependem de post_id. Assim qualquer erro de assinatura/contrato
+            # bloqueia sem deixar rascunho orfao no WordPress.
+            try:
+                assinado = _montar_recibo_assinado(recibo, pkg, review_report,
+                                                   gate_key)
+            except ReceiptError as exc:
+                recibo.update({"acao": "bloqueado",
+                               "motivo": f"recibo_invalido: {exc}",
+                               "escreveu": False})
+                return recibo
+            try:
+                pendente = _criar_rascunho_pendente(
+                    http, base, auth, titulo=titulo, html=html,
+                    slug=_slug(titulo, resumo["idempotency_key"]),
+                    capa_id=capa_id, actor_id=actor_id, timeout=timeout)
+            except IntakeWordPressError as exc:
+                recibo.update({"acao": "falha", "motivo": str(exc)})
+                post_falha = getattr(exc, "post_id", None)
+                if post_falha:
+                    recibo.update({"post_id": post_falha, "escreveu": True})
+                erro_ledger = _registrar_evento(ledger_path, {
+                    "idempotency_key": recibo["idempotency_key"],
+                    "package_sha256": _package_sha256(pkg),
+                    "status": "CANDIDATO_FALHA",
+                    "post_id": recibo.get("post_id"),
+                    "via": "wp_rest_pendente",
+                    "motivo": str(exc),
+                    "auditoria_sha256": auditoria_sha256(review_report),
+                    "audit_status": recibo.get("audit_status"),
+                })
+                if erro_ledger:
+                    recibo["ledger_event"] = f"falhou: {erro_ledger}"
+                return recibo
+            recibo.update(pendente)
+            recibo["via"] = "wp_rest_pendente"
+            recibo["candidato"] = True
+            recibo["pendencias_humanas"] = pendencias
+            recibo["canonico_bloqueado"] = True
+            try:
+                recibo["recibo_meta"] = _gravar_recibo_meta(
+                    http, base, auth, recibo["post_id"], assinado, timeout)
+            except IntakeWordPressError as exc:
+                recibo["recibo_meta"] = f"falhou: {exc}"
+                recibo["acao_rascunho"] = pendente["acao"]
+                recibo["acao"] = "falha_recibo"
+            status = ("CANDIDATO_REUTILIZADO" if recibo.get("reutilizado")
+                      else "CANDIDATO_PENDENTE")
+            if recibo.get("recibo_meta") != "gravado":
+                status = "CANDIDATO_RECIBO_FALHOU"
+            erro_ledger = _registrar_evento(ledger_path, {
+                "idempotency_key": recibo["idempotency_key"],
+                "package_sha256": _package_sha256(pkg),
+                "status": status,
+                "post_id": recibo["post_id"],
+                "via": "wp_rest_pendente",
+                "auditoria_sha256": auditoria_sha256(review_report),
+                "audit_status": recibo.get("audit_status"),
+                "recibo_meta": recibo.get("recibo_meta"),
+            })
+            if erro_ledger:
+                recibo["ledger_event"] = f"falhou: {erro_ledger}"
             return recibo
-        recibo.update(pendente)
-        recibo["via"] = "wp_rest_pendente"
-        recibo["pendencias_humanas"] = list(diagnostico.get("blockers") or [])
-        recibo["canonico_bloqueado"] = True
-        try:
-            assinado = _montar_recibo_assinado(recibo, pkg, review_report,
-                                               gate_key)
-            recibo["recibo_meta"] = _gravar_recibo_meta(
-                http, base, auth, recibo["post_id"], assinado, timeout)
-        except (ReceiptError, IntakeWordPressError) as exc:
-            recibo["recibo_meta"] = f"falhou: {exc}"
+        # Sem bloqueios de stage: apenas o aceite humano, pendente por
+        # desenho no stage -- caminho canonico assinado la abaixo.
+
+    # Assinar ANTES do stage: o recibo nao depende de post_id e uma falha de
+    # contrato/chave nunca pode ocorrer com o post ja criado no WordPress.
+    try:
+        assinado = _montar_recibo_assinado(recibo, pkg, review_report,
+                                           gate_key)
+    except ReceiptError as exc:
+        recibo.update({"acao": "bloqueado",
+                       "motivo": f"recibo_invalido: {exc}",
+                       "escreveu": False})
         return recibo
     estagiado = stage_rss_draft(
         title=titulo, content=html, source_url=fonte,
@@ -463,21 +723,72 @@ def criar_rascunho_intake(*, pkg: dict, markdown: str, media_dir=None,
     recibo["wp_link"] = estagiado.get("wp_link")
     recibo["status"] = estagiado.get("status")
     recibo["reutilizado"] = bool(estagiado.get("reutilizado"))
+    recibo["escreveu"] = bool(estagiado.get("escreveu"))
     if estagiado.get("acao") == "publicado_rascunho":
         recibo["acao"] = "rascunho_reutilizado" if recibo["reutilizado"] else "rascunho_criado"
-        recibo["escreveu"] = bool(estagiado.get("escreveu"))
     else:
         recibo["acao"] = estagiado.get("acao", "falha")
         recibo["motivo"] = estagiado.get("motivo")
-    if recibo.get("post_id"):
+    if recibo.get("post_id") and recibo.get("acao") in (
+            "rascunho_criado", "rascunho_reutilizado", "publicado_rascunho"):
         try:
-            assinado = _montar_recibo_assinado(recibo, pkg, review_report,
-                                               gate_key)
             recibo["recibo_meta"] = _gravar_recibo_meta(
                 http, base, auth, recibo["post_id"], assinado, timeout)
-        except (ReceiptError, IntakeWordPressError) as exc:
+        except IntakeWordPressError as exc:
             recibo["recibo_meta"] = f"falhou: {exc}"
+            recibo["acao_rascunho"] = recibo["acao"]
+            recibo["acao"] = "falha_recibo"
+        status = "CANONICO_RASCUNHO"
+        if recibo.get("recibo_meta") != "gravado":
+            status = "CANONICO_RECIBO_FALHOU"
+        erro_ledger = _registrar_evento(ledger_path, {
+            "idempotency_key": recibo["idempotency_key"],
+            "package_sha256": _package_sha256(pkg),
+            "status": status,
+            "post_id": recibo["post_id"],
+            "reutilizado": bool(recibo.get("reutilizado")),
+            "auditoria_sha256": auditoria_sha256(review_report),
+            "audit_status": recibo.get("audit_status"),
+            "recibo_meta": recibo.get("recibo_meta"),
+        })
+        if erro_ledger:
+            recibo["ledger_event"] = f"falhou: {erro_ledger}"
+    elif recibo.get("post_id"):
+        erro_ledger = _registrar_evento(ledger_path, {
+            "idempotency_key": recibo["idempotency_key"],
+            "package_sha256": _package_sha256(pkg),
+            "status": "CANONICO_FALHA",
+            "post_id": recibo["post_id"],
+            "motivo": recibo.get("motivo"),
+            "auditoria_sha256": auditoria_sha256(review_report),
+            "audit_status": recibo.get("audit_status"),
+        })
+        if erro_ledger:
+            recibo["ledger_event"] = f"falhou: {erro_ledger}"
     return recibo
+
+
+def _carregar_ambiente_local() -> None:
+    """Carrega .env (cofre central + raiz do repo) sem sobrescrever o ambiente.
+
+    A CLI lia so os.getenv; com credenciais apenas no .env o preflight/execucao
+    falhava mesmo com o arquivo presente. override=False preserva o ambiente
+    exportado por quem executa.
+    """
+    try:
+        from dotenv import load_dotenv
+    except ImportError:
+        return
+    try:
+        central = Path.home() / ".conexotech.env"
+        if central.is_file():
+            load_dotenv(central, override=False)
+        raiz = Path(__file__).resolve().parents[1]
+        for candidato in (raiz / ".env", raiz / "MKTFLOW" / ".env"):
+            if candidato.is_file():
+                load_dotenv(candidato, override=False)
+    except Exception:
+        pass
 
 
 def main(argv=None) -> int:
@@ -485,6 +796,7 @@ def main(argv=None) -> int:
         sys.stdout.reconfigure(errors="replace")
     except (AttributeError, ValueError):
         pass
+    _carregar_ambiente_local()
     parser = argparse.ArgumentParser(
         description="Cria rascunho privado no WordPress a partir do intake "
                     "(somente leitura por padrao).")
@@ -494,11 +806,16 @@ def main(argv=None) -> int:
     parser.add_argument("--execute", action="store_true",
                         help="escreve de verdade; sem esta flag e dry-run")
     parser.add_argument("--out")
-    parser.add_argument("--review-report",
-                        help="JSON do auditor para entrar em reviews[]")
+    parser.add_argument("--review-report", required=False,
+                        help="JSON do auditor pre-Gate; OBRIGATORIO com "
+                             "--execute (sem auditoria anexada nada escreve)")
+    parser.add_argument("--ledger",
+                        help="ledger.jsonl do fluxo para rastreio append-only "
+                             "(eventos CANDIDATO_*/CANONICO_RASCUNHO)")
     parser.add_argument("--permitir-pendente", action="store_true",
-                        help="cria rascunho privado mesmo com pendências humanas "
-                             "(nunca publica)")
+                        help="habilita a rota de rascunho CANDIDATO auditado "
+                             "quando o gate canonico bloquear por pendencias "
+                             "humanas de processo (nunca publica)")
     parser.add_argument("--timeout", type=int, default=15)
     parser.add_argument("--core-root", default=os.getenv("CONEXO_CORE", ""))
     parser.add_argument("--actor-id", type=int,
@@ -516,8 +833,10 @@ def main(argv=None) -> int:
             core_root=args.core_root, actor_id=args.actor_id,
             execute=args.execute, timeout=args.timeout,
             review_report=review, permitir_pendente=args.permitir_pendente,
-            gate_key=os.getenv("CONEXO_EDITORIAL_GATE_KEY"))
-    except (IntakeError, GenerationError, OSError) as exc:
+            gate_key=os.getenv("CONEXO_EDITORIAL_GATE_KEY"),
+            ledger_path=args.ledger)
+    except (IntakeError, GenerationError, OSError,
+            json.JSONDecodeError) as exc:
         print(json.dumps({"error": str(exc)}, ensure_ascii=False))
         return 1
     payload = json.dumps(recibo, ensure_ascii=False, indent=2)
