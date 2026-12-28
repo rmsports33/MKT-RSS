@@ -284,11 +284,13 @@ necessário.
 
 ### Ainda pendente / limites honestos (não cobre este PR)
 
-1. **Plugin do Gate** (repo `-site-conexotech`): painel não pode mostrar
-   "recibo válido" em verde com `auditoria_sha256` vazio ou pendências
-   bloqueadoras; deve exibir todas as pendências (não truncar em 8, inclusive
-   a primeira pendência de auditoria reprovada) e permitir ler o relatório
-   completo em `auditor.json`/ledger. Fora deste repo.
+1. **Plugin do Gate** (repo `-site-conexotech`): correção de código mesclada
+   em 28/12 via PR #104 (`4942f4e`) — `cxgna_signed_receipt` expõe
+   `auditoria_sha256`/`auditado`/`pronto`, `cxgna_draft_readiness` bloqueia
+   recibo sem auditoria ou com pendências, e o painel lista todas as
+   pendências sem "válido" em verde. **Ainda falta deploy supervisionado** no
+   WordPress e atualização do fixture de drift após conferência do artefato
+   instalado (`docs/DRIFT_PAINEL_RECIBO_HONESTO_20261228.md` naquele repo).
 2. **Bloqueios factuais do #10034** (valores R$ 1,2 bi / R$ 1,276 bi,
    fornecedor e papéis Huawei/iFlytek, capacidade/acesso): o rascunho
    recebeu recibo assinado e auditoria real em 28/12 (`audit_status=failed`),
@@ -341,3 +343,36 @@ necessário.
 - Execução `intake_wordpress --execute --review-report ... --ledger ... --permitir-pendente`: reutilizou o post existente (conteúdo/título/slug/capa idênticos) e gravou o recibo assinado (`acao=rascunho_reutilizado`, `audit_status=failed`, `recibo_meta=gravado`), sem criar post novo nem publicar. Registro: `.../wordpress_20261228.json`; evento `CANDIDATO_REUTILIZADO` no ledger.
 - **Readback autenticado do #10034**: status `draft`, slug `huawei-supercomputador-rio-2026-12-23-v2-99aa3579d938`, HTML idêntico ao draft local, `content_sha256=f30fc6c7...`, `version_sha256=c04cdf5a...`, assinatura `conexo-receipt/1` válida com a chave do `.env`, `auditoria_sha256` igual ao hash do `auditor.json` e 22 pendências (a primeira declara `audit_status=failed`). Nada publicado.
 - Limite honesto: os 3 bloqueios factuais (valores R$ 1,2 bi / R$ 1,276 bi, fornecedor e papéis Huawei/iFlytek, capacidade/acesso) seguem não resolvidos; o recibo agora é íntegro e auditado, mas o artigo **não** está pronto para o Gate nem para publicação.
+
+## Por que incompleto como pacote canônico + texto genérico (investigação 2026-12-28)
+
+### Pacote canônico incompleto (estrutural, não falha da auditoria)
+
+- claims c1-c11: montar_pacote_canonico só marca PASS com claims_conferidas=True; pacote_canonico_intake nunca passa o parâmetro e o handoff grava review_status=UNKNOWN -> validador emite nao conferida por claim, por desenho (nunca PASS automático).
+- keyword_research: conversor não passa o parâmetro -> default PENDING nao executado nesta pauta.
+- process_steps.corrections: sem parâmetro correcoes -> PENDING.
+- process_steps.review + revisao separada da versao: review_separada=None no pacote intake (relatorio de auditoria nao entra em reviews[]) -> PENDING.
+- imagem sem visual_check x5: entradas de imagem do conversor nao tem campo visual_check.
+- manutencao evergreen: nao existe campo maintenance no conversor -> blocker sempre para durability=evergreen.
+- revisao substantiva localizada: substantive_review so e convertida com corpo_publicavel+brief+review; handoff intake nao tem editorial_brief nem editorial_substance_review -> ausente.
+- Diretrizes: montar_pacote_canonico embute hashes reais das diretrizes do nucleo no pacote (passo 1), mas isso e referencia de contrato, nao avaliacao substantiva aplicada ao texto.
+
+### Diretrizes/DNA na geracao: usadas parcialmente, com prova de tempo
+
+- DNA editorial do nucleo entrou no prompt em commit 2026-12-22 13:46 (-03); o job v5 foi criado 2026-12-22 22:46 UTC (19:46 -03) -> DNA provavelmente incluido.
+- Contrato de forma (prosa primeiro, H2 com 2+ paragrafos, max 2 listas/tabelas) so foi commitado 2026-12-22 23:30 (-03), DEPOIS da geracao -> nao se aplicou a v5.
+- Nao ha prova por versao no caminho intake (hash DNA/persona aplicado) como no caminho RSS; recibo de geracao nao traz prompt_sha256.
+
+### Texto generico/em topicos (evidencia nos dois drafts)
+
+- Titulos H2 copiam literalmente brief.structure do intake (Abertura/Megapixels medem/Cadeia da luz...) nos dois arquivos (intake-out e primeira-geracao v5, com ou sem numeracao) -> o modelo tratou estrutura sugerida como sumario.
+- Marcadores [cN] obrigatorios no prompt ficaram no texto (33 a 50 ocorrencias; [sN] idem na v5 local) e a conversao para HTML nao os remove -> cara de relatorio de claims.
+- Entrada e enumeracao de fichas tecnicas (11 claims) e saida de 3517 tokens comprimindo specs -> tom enciclopedico/generico, sem loop de reescrita substantiva (assess_substance exige brief+review, ausentes no intake).
+- Linter ja sinalizava: WARN estilo.h2_sem_prosa em secoes sem prosa; WARN nao bloqueia por politica (desburocratizacao), entao o formato passou.
+
+### Correcao (ordem)
+
+1. Regerar com prompt atual (DNA+contrato de forma ja commitados): proibir titulos literais de brief.structure, citar fontes em prosa (segundo DXOMARK...) em vez de [cN] visivel ou remover marcadores na pos-geracao mantendo o mapa no pacote; preferir modelo mais forte se disponivel.
+2. Fechar o conversor: campos explicitos no intake/pacote para maintenance (dono/ultima revisao/proxima/reason/triggers), keyword_research real, correcoes (registro da rodada de correcao da auditoria), visual_check por imagem (auditoria de visao ou humano), claims_conferidas somente apos conferencia claim a claim com evidencia, e revisao substantiva localizada (brief editorial + assess_substance) antes de montar o pacote.
+3. Teste de contrato: pacote intake completo -> diagnosticar_pacote com errors=[] e blockers apenas aceite humano; teste de geracao: sem marcadores [cN] visiveis e titulos H2 diferentes de brief.structure.
+4. Ate la, manter rota candidato auditada (nunca publica) + aceite humano no Gate sobre snapshot exato.
