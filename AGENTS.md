@@ -1,5 +1,11 @@
 # Memória do Projeto — MKT-RSS / MDA AUTO
 
+## Credencial do Gate — localização verificada em 28/12/2026
+
+- `CONEXO_EDITORIAL_GATE_KEY` está no `.env` da raiz do repositório (64 bytes; arquivo ignorado pelo Git), não em `~/.conexotech.env`, `.env.bak` nem nas variáveis de processo/usuário.
+- As CLIs de intake carregam o `.env` da raiz (e o cofre central, se existir) com `override=False`, sem sobrescrever variável já exportada.
+- Nunca copiar o valor da chave para documentos, código, logs ou respostas de sessão: registrar apenas que ela existe no `.env` e conferir o tamanho em bytes (≥32).
+
 ## Política de economia de execução — decisão do proprietário, 13/11/2026 (precedência alta)
 
 - **GitHub Actions não é executor padrão** de auditorias, testes, provas pontuais, reconciliações ou revisão editorial. A franquia de Actions está pressionada antes de completar o mês: priorizar WordPress MCP, HTTP/Turso existente (somente leitura quando apropriado), navegador em nuvem, execução isolada e documentos no Drive.

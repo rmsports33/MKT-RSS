@@ -66,6 +66,7 @@ def test_fluxo_gerar_lint_auditar_plano(_ambiente, monkeypatch):
                 "auditor_equals_writer": bool(
                     writer_provider and writer_provider == provider),
                 "counts": {"BLOCKER": 0, "WARN": 1, "INFO": 0},
+                "gate_eligible": True,
                 "publication_authorized": False, "findings": []}
 
     monkeypatch.setattr(m, "audit_draft", fake_audit)
@@ -105,7 +106,7 @@ def test_fluxo_gerar_lint_auditar_plano(_ambiente, monkeypatch):
     assert gramatica["aplicadas"] == 1
     assert gramatica["publication_authorized"] is False
 
-    assert m.job_status(job_id)["status"] == "AUDITED"
+    assert m.job_status(job_id)["status"] == "AUDITED_PASSED"
 
 
 def test_nao_existe_ferramenta_de_publicacao():

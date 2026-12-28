@@ -17,7 +17,8 @@ CAMPOS_ATUALIZAVEIS = frozenset({
     "status", "provider", "draft_path", "receipt_json", "linter_json",
     "auditor_json", "erro",
 })
-STATUS = ("VALIDATED", "GENERATED", "LINTED", "AUDITED", "DRAFT_PLANNED", "FAILED")
+STATUS = ("VALIDATED", "GENERATED", "LINTED", "AUDITED", "AUDITED_PASSED",
+          "AUDITED_FAILED", "DRAFT_PLANNED", "FAILED")
 
 
 def _agora() -> str:
