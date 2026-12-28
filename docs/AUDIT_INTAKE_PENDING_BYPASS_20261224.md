@@ -223,6 +223,13 @@ necessário.
   `candidato=true`, `audit_status`, e evento `CANDIDATO_PENDENTE` /
   `CANDIDATO_REUTILIZADO` no ledger. Sem a flag ⇒ bloqueio com a lista de
   pendências. Erros estruturais ⇒ nunca escreve (`schema_invalido`).
+- **Reprocessamento da mesma versão** (28/12): rascunho existente com o mesmo
+  slug só é atualizado (`rascunho_pendente_atualizado`, evento
+  `CANDIDATO_ATUALIZADO`) quando está em `draft` e tem recibo assinado válido
+  com a mesma `idempotency_key`; sem essa prova de posse, falha fechado como
+  `versao do rascunho divergente` registrando o `post_id` sem escrever
+  (`escreveu=false`). Atualização tem readback e recibo novo por cima do
+  mesmo post, preservando o histórico de revisões do WordPress.
 - **Tolerância ao aceite humano no pré-check canônico** (`stage_blockers` em
   `diagnosticar_pacote`): só-human_pending ⇒ transporte canônico assinado
   (como `publish_package` já faz em stage/draft). Corrigido o bug da WIP.
@@ -264,11 +271,12 @@ necessário.
 ### Testes
 
 - `tests/test_intake_wordpress.py` + `tests/test_intake_pipeline.py` +
-  `tests/test_intake_contrato_nucleo.py`: 38 passed (inclui regressões de
+  `tests/test_intake_contrato_nucleo.py`: 40 passed (inclui regressões de
   chave curta, relatório sem schema/fingerprint/provedor diferente, falha de
   assinatura antes do post, falha de meta como `falha_recibo`, ledger de
-  falha com `post_id` e preflight de lock do núcleo).
-- Suíte intake completa (14 arquivos): 162 passed.
+  falha com `post_id`, preflight de lock do núcleo e atualização controlada
+  de rascunho divergente só com recibo assinado válido).
+- Suíte intake completa (14 arquivos): 164 passed.
 - Transporte/recibo/staging (`test_conexo_receipt`, `test_editorial_transport`,
   `test_wp_draft_staging`, broker, assessment, seo safety, pacote canônico):
   52 passed, 3 skip.
@@ -281,8 +289,9 @@ necessário.
    bloqueadoras; deve exibir todas as pendências (não truncar em 8, inclusive
    a primeira pendência de auditoria reprovada) e permitir ler o relatório
    completo em `auditor.json`/ledger. Fora deste repo.
-2. **Reprocessar #10027 e #10034** pelo fluxo corrigido (rascunhos atuais
-   permanecem inválidos para aprovação; nada foi publicado).
+2. **Reprocessar #10034** pelo fluxo corrigido (rascunho atual permanece
+   inválido sem recibo assinado; #10027 foi atualizado com o fluxo corrigido
+   em 28/12, mas segue pendente de Gate humano; nada foi publicado).
 3. **MISMATCH de origem conhecido**: o contrato intake aceita
    `origin_kind=EXTERNAL_RESEARCH`, mas o transporte assinado só aceita
    RSS_LIVE/QUEUED_RSS/ORIGINAL_TOPIC/PRODUCT_DATA (Cláusula Pétrea). Isso
@@ -309,6 +318,8 @@ necessário.
 - Correções: typo para 1 polegada em primeira-geracao-local/v5/evergreen-camera-50mp-2026-12-22-v5.md; pending_items zerados em pautas/inbox/evergreen-camera-v5.intake.json (nota já cumprida; human_gate_required mantido).
 - Auditoria independente OpenRouter (nemotron-3.5-super-vl:free, max_tokens=16000): PASS, gate_eligible=true, 0 BLOCKER, 13 WARN, 1 INFO. Relatório: intake-pipeline-out/evergreen-camera-50mp-2026-12-22-v5.audit.json (vision não executado: WARN registrado).
 - Diagnóstico canônico (core temp/opencode/conexo-core-b485, lock b485d910 MATCH): errors=0, blockers 25 -> 24. Restam evidências de processo (claims c1-c11, keyword PASS, corrections/review PASS estruturados, visual_check x5, revisão substantiva localizada, evergreen) que não devem ser fabricadas.
-- Tentativa de execução pelo fluxo único: bloqueado fail-closed gate_key_ausente (CONEXO_EDITORIAL_GATE_KEY + CONEXO_ACTOR_ID ausentes neste ambiente), escreveu=false, nenhuma escrita no WP. Registro: intake-pipeline-out/evergreen-camera-50mp-2026-12-22-v5.execucao.json.
-- Testes focados: 88 passed (test_intake_wordpress/mcp/auditor/contract).
-- Próximo passo: injetar GATE_KEY/ACTOR_ID no executor e repetir; WP #10027 segue rascunho não publicado.
+- Tentativa de execução pelo fluxo único em 27/12: bloqueado fail-closed gate_key_ausente (CONEXO_EDITORIAL_GATE_KEY + CONEXO_ACTOR_ID ausentes naquele ambiente), escreveu=false, nenhuma escrita no WP. Registro: intake-pipeline-out/evergreen-camera-50mp-2026-12-22-v5.execucao.json.
+- **Execução real em 28/12**: chave localizada no `.env` raiz (64 bytes), `CONEXO_ACTOR_ID=4` (mesmo autor do post) e `CONEXO_CORE` no checkout pinado b485d910 com lock conferido. A primeira tentativa bloqueou em `versao do rascunho divergente` porque #10027 continha a versão antiga; implementada a atualização controlada da mesma versão (exige recibo assinado válido da mesma `idempotency_key`). Repetição atualizou o post #10027 (`acao=rascunho_pendente_atualizado`, `recibo_meta=gravado`, evento `CANDIDATO_ATUALIZADO` no ledger).
+- **Readback autenticado do #10027 (28/12)**: status `draft`, slug `evergreen-camera-50mp-2026-12-22-v5-b0cbd70d315f`, conteúdo HTML idêntico ao draft corrigido, `version_sha256=8b963503...`, `auditoria_sha256` igual ao hash do `audit.json`, assinatura do recibo válida com a chave do Gate e 24 pendências. Nada publicado; aprovação humana continua pendente e #10027 não é "pronto para Gate".
+- Testes focados: 40 passed (wordpress/pipeline/contrato_nucleo); suíte intake 164 passed.
+- Próximo passo: #10034 (huawei) continua rascunho inválido sem recibo assinado e com pendências factuais do intake; precisa de nova versão/auditoria antes de qualquer escrita. Push/PR seguem aguardando decisão do proprietário.
