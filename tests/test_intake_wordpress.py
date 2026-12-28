@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from mkt_flow_p0 import intake_wordpress as mod
-from mkt_flow_p0.conexo_receipt import ReceiptError, verificar
+from mkt_flow_p0.conexo_receipt import ReceiptError, assinar, verificar
 from mkt_flow_p0.format import markdown_para_html
 from mkt_flow_p0.intake_linter import lint_draft
 from mkt_flow_p0.wp_draft_staging import _slug
@@ -96,6 +96,19 @@ class FakeHTTP:
         if url.endswith("/wp/v2/posts"):
             return Resp(201, {"id": 9752})
         if "/wp/v2/posts/" in url:
+            corpo = kwargs.get("json") or {}
+            if "meta" not in corpo:
+                if isinstance(self.post_existente, dict):
+                    self.post_existente["content"] = {
+                        "raw": corpo.get("content", "")}
+                    self.post_existente["title"] = {
+                        "raw": corpo.get("title", "")}
+                    self.post_existente["featured_media"] = corpo.get(
+                        "featured_media", 0)
+                return Resp(200, {"id": 9752})
+            if self.meta_status == 200 and isinstance(self.post_existente, dict):
+                meta = self.post_existente.setdefault("meta", {})
+                meta.update(corpo.get("meta") or {})
             return Resp(self.meta_status, {"id": 9752})
         return Resp(404, {})
 
@@ -543,6 +556,70 @@ def test_falha_meta_recibo_canonico_nao_reporta_sucesso(tmp_path, monkeypatch):
                ledger.read_text(encoding="utf-8").splitlines() if l.strip()]
     assert any(e["status"] == "CANONICO_RECIBO_FALHOU"
                and e["post_id"] == 9752 for e in eventos)
+
+
+def _post_com_recibo_assinado():
+    post = _post_existente()
+    post["content"] = {"raw": "<p>versao antiga do mesmo artigo</p>"}
+    post["meta"] = {"_cxeg_signed_receipt": json.dumps(assinar({
+        "idempotency_key": KEY,
+        "version_sha256": "a" * 64,
+        "package_sha256": "b" * 64,
+        "auditoria_sha256": "",
+        "media_ids": [501],
+        "pendencias": ["antiga"],
+    }, CRED["gate_key"]))}
+    return post
+
+
+def test_candidato_atualiza_rascunho_divergente_com_recibo_valido(
+        tmp_path, monkeypatch):
+    core = _core(tmp_path / "core")
+    post = _post_com_recibo_assinado()
+    http = FakeHTTP(post_existente=post)
+    _links(monkeypatch, http)
+    ledger = tmp_path / "ledger.jsonl"
+    monkeypatch.setattr(mod, "diagnosticar_pacote",
+                        lambda pacote, core_root: _diag(blockers=PEND))
+    r = mod.criar_rascunho_intake(
+        pkg=PKG, markdown=MARKDOWN, media_dir=_media_dir(tmp_path),
+        execute=True, permitir_pendente=True, ledger_path=str(ledger),
+        **{**CRED, "core_root": str(core), "pacote_canonico": True})
+    assert r["acao"] == "rascunho_pendente_atualizado"
+    assert r["post_id"] == 9752 and r["atualizado"] is True
+    assert r["escreveu"] is True and r["recibo_meta"] == "gravado"
+    assert post["content"]["raw"] == HTML
+    gravado = json.loads(post["meta"]["_cxeg_signed_receipt"])
+    assert verificar(gravado, CRED["gate_key"]) is True
+    assert gravado["auditoria_sha256"] == mod.auditoria_sha256(
+        REVIEW_REPORT_PASS)
+    eventos = [json.loads(l) for l in
+               ledger.read_text(encoding="utf-8").splitlines() if l.strip()]
+    atual = [e for e in eventos if e["status"] == "CANDIDATO_ATUALIZADO"]
+    assert len(atual) == 1 and atual[0]["post_id"] == 9752
+
+
+def test_candidato_divergente_sem_recibo_valido_falha_com_post_id(
+        tmp_path, monkeypatch):
+    core = _core(tmp_path / "core")
+    post = _post_existente()
+    post["content"] = {"raw": "<p>conteudo antigo sem recibo</p>"}
+    http = FakeHTTP(post_existente=post)
+    _links(monkeypatch, http)
+    ledger = tmp_path / "ledger.jsonl"
+    monkeypatch.setattr(mod, "diagnosticar_pacote",
+                        lambda pacote, core_root: _diag(blockers=PEND))
+    r = mod.criar_rascunho_intake(
+        pkg=PKG, markdown=MARKDOWN, media_dir=_media_dir(tmp_path),
+        execute=True, permitir_pendente=True, ledger_path=str(ledger),
+        **{**CRED, "core_root": str(core), "pacote_canonico": True})
+    assert r["acao"] == "falha"
+    assert r["motivo"] == "versao do rascunho divergente"
+    assert r["post_id"] == 9752 and r["escreveu"] is False
+    eventos = [json.loads(l) for l in
+               ledger.read_text(encoding="utf-8").splitlines() if l.strip()]
+    falha = [e for e in eventos if e["status"] == "CANDIDATO_FALHA"]
+    assert len(falha) == 1 and falha[0]["post_id"] == 9752
 
 
 def test_readback_divergente_do_candidato_registra_post_id(tmp_path, monkeypatch):

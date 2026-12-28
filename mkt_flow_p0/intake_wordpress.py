@@ -20,7 +20,7 @@ from pathlib import Path
 
 import requests
 
-from mkt_flow_p0.conexo_receipt import ReceiptError, assinar
+from mkt_flow_p0.conexo_receipt import ReceiptError, assinar, verificar
 from mkt_flow_p0.format import markdown_para_html
 from mkt_flow_p0.intake_contract import IntakeError, validate_intake
 from mkt_flow_p0.intake_generation import GenerationError, load_package
@@ -42,9 +42,10 @@ class IntakeWordPressError(RuntimeError):
     sido criado no WordPress (ex.: readback divergente), para que o ledger
     registre o orfao em vez de perder o rastro.
     """
-    def __init__(self, message: str, *, post_id=None):
+    def __init__(self, message: str, *, post_id=None, escreveu=None):
         super().__init__(message)
         self.post_id = post_id
+        self.escreveu = escreveu
 
 
 def _auth_headers(wp_user: str, wp_password: str) -> dict:
@@ -254,12 +255,42 @@ def _rascunho_confere(post, titulo: str, html: str, slug: str,
     return True
 
 
+def _recibo_do_post(post, gate_key, idempotency_key) -> bool:
+    """Confere se o rascunho existente foi criado por este fluxo/versao.
+
+    Um rascunho divergente so pode ser atualizado quando o post tem recibo
+    assinado valido com a MESMA idempotency_key -- prova de posse do mesmo
+    artigo/versao. Sem isso, nunca sobrescrever.
+    """
+    meta = post.get("meta") if isinstance(post, dict) else None
+    bruto = meta.get("_cxeg_signed_receipt") if isinstance(meta, dict) else None
+    if isinstance(bruto, str):
+        try:
+            recibo = json.loads(bruto)
+        except (TypeError, ValueError):
+            return False
+    elif isinstance(bruto, dict):
+        recibo = bruto
+    else:
+        return False
+    if not isinstance(recibo, dict):
+        return False
+    if recibo.get("idempotency_key") != idempotency_key:
+        return False
+    return verificar(recibo, gate_key)
+
+
 def _criar_rascunho_pendente(http, base: str, auth: dict, *, titulo: str,
                              html: str, slug: str, capa_id, actor_id: int,
-                             timeout: int) -> dict:
+                             timeout: int, gate_key=None,
+                             idempotency_key=None) -> dict:
     """Rascunho privado (status draft) quando só há pendências humanas.
 
     Nunca publica/agenda: o Gate continua sendo o único caminho de publicação.
+    Reutiliza o rascunho identico; se o conteudo mudou (reprocessamento da
+    mesma idempotency_key) atualiza o MESMO post somente quando o rascunho
+    atual e draft e tem recibo assinado valido da mesma chave. Caso contrario
+    falha fechado com o post_id para rastreio.
     """
     endpoint = base + "/wp-json/wp/v2/posts"
     consulta = http.get(endpoint, params={"slug": slug, "context": "edit",
@@ -275,11 +306,35 @@ def _criar_rascunho_pendente(http, base: str, auth: dict, *, titulo: str,
         conferido = http.get(f"{endpoint}/{post_id}", params={"context": "edit"},
                              headers=auth, timeout=timeout, allow_redirects=False)
         atual = conferido.json() if conferido.status_code == 200 else {}
-        if not _rascunho_confere(atual, titulo, html, slug, capa_id):
-            raise IntakeWordPressError("versao do rascunho divergente")
-        return {"acao": "rascunho_reutilizado", "post_id": post_id,
-                "status": atual.get("status"), "wp_link": atual.get("link"),
-                "reutilizado": True, "escreveu": False}
+        if _rascunho_confere(atual, titulo, html, slug, capa_id):
+            return {"acao": "rascunho_reutilizado", "post_id": post_id,
+                    "status": atual.get("status"), "wp_link": atual.get("link"),
+                    "reutilizado": True, "escreveu": False}
+        if (atual.get("status") != "draft" or not gate_key
+                or not idempotency_key
+                or not _recibo_do_post(atual, gate_key, idempotency_key)):
+            raise IntakeWordPressError(
+                "versao do rascunho divergente", post_id=post_id,
+                escreveu=False)
+        resposta = http.post(
+            f"{endpoint}/{post_id}",
+            json={"title": titulo, "content": html, "status": "draft",
+                  "featured_media": capa_id or 0},
+            headers={**auth, "Content-Type": "application/json"},
+            timeout=timeout, allow_redirects=False)
+        if resposta.status_code not in (200, 201):
+            raise IntakeWordPressError(
+                f"atualizacao do rascunho falhou: HTTP {resposta.status_code}",
+                post_id=post_id)
+        conferido = http.get(f"{endpoint}/{post_id}", params={"context": "edit"},
+                             headers=auth, timeout=timeout, allow_redirects=False)
+        depois = conferido.json() if conferido.status_code == 200 else {}
+        if not _rascunho_confere(depois, titulo, html, slug, capa_id):
+            raise IntakeWordPressError(
+                "readback do rascunho atualizado divergente", post_id=post_id)
+        return {"acao": "rascunho_pendente_atualizado", "post_id": post_id,
+                "status": "draft", "wp_link": depois.get("link"),
+                "atualizado": True, "reutilizado": False, "escreveu": True}
     corpo = {"title": titulo, "content": html, "status": "draft", "slug": slug,
              "featured_media": capa_id or 0, "author": actor_id,
              "categories": [10], "excerpt": ""}
@@ -648,12 +703,18 @@ def criar_rascunho_intake(*, pkg: dict, markdown: str, media_dir=None,
                 pendente = _criar_rascunho_pendente(
                     http, base, auth, titulo=titulo, html=html,
                     slug=_slug(titulo, resumo["idempotency_key"]),
-                    capa_id=capa_id, actor_id=actor_id, timeout=timeout)
+                    capa_id=capa_id, actor_id=actor_id, timeout=timeout,
+                    gate_key=gate_key,
+                    idempotency_key=resumo["idempotency_key"])
             except IntakeWordPressError as exc:
                 recibo.update({"acao": "falha", "motivo": str(exc)})
                 post_falha = getattr(exc, "post_id", None)
                 if post_falha:
-                    recibo.update({"post_id": post_falha, "escreveu": True})
+                    escreveu = getattr(exc, "escreveu", None)
+                    recibo.update({
+                        "post_id": post_falha,
+                        "escreveu": True if escreveu is None else bool(escreveu),
+                    })
                 erro_ledger = _registrar_evento(ledger_path, {
                     "idempotency_key": recibo["idempotency_key"],
                     "package_sha256": _package_sha256(pkg),
@@ -679,8 +740,12 @@ def criar_rascunho_intake(*, pkg: dict, markdown: str, media_dir=None,
                 recibo["recibo_meta"] = f"falhou: {exc}"
                 recibo["acao_rascunho"] = pendente["acao"]
                 recibo["acao"] = "falha_recibo"
-            status = ("CANDIDATO_REUTILIZADO" if recibo.get("reutilizado")
-                      else "CANDIDATO_PENDENTE")
+            if recibo.get("atualizado"):
+                status = "CANDIDATO_ATUALIZADO"
+            elif recibo.get("reutilizado"):
+                status = "CANDIDATO_REUTILIZADO"
+            else:
+                status = "CANDIDATO_PENDENTE"
             if recibo.get("recibo_meta") != "gravado":
                 status = "CANDIDATO_RECIBO_FALHOU"
             erro_ledger = _registrar_evento(ledger_path, {
@@ -845,7 +910,8 @@ def main(argv=None) -> int:
     print(payload)
     return 0 if recibo["acao"] in ("dry-run", "rascunho_criado",
                                    "rascunho_reutilizado",
-                                   "rascunho_pendente_criado") else 1
+                                   "rascunho_pendente_criado",
+                                   "rascunho_pendente_atualizado") else 1
 
 
 if __name__ == "__main__":
