@@ -289,9 +289,12 @@ necessário.
    bloqueadoras; deve exibir todas as pendências (não truncar em 8, inclusive
    a primeira pendência de auditoria reprovada) e permitir ler o relatório
    completo em `auditor.json`/ledger. Fora deste repo.
-2. **Reprocessar #10034** pelo fluxo corrigido (rascunho atual permanece
-   inválido sem recibo assinado; #10027 foi atualizado com o fluxo corrigido
-   em 28/12, mas segue pendente de Gate humano; nada foi publicado).
+2. **Bloqueios factuais do #10034** (valores R$ 1,2 bi / R$ 1,276 bi,
+   fornecedor e papéis Huawei/iFlytek, capacidade/acesso): o rascunho
+   recebeu recibo assinado e auditoria real em 28/12 (`audit_status=failed`),
+   mas segue pendente de apuração humana e não está pronto para Gate ou
+   publicação. #10027 também segue pendente de Gate humano; nada foi
+   publicado.
 3. **MISMATCH de origem conhecido**: o contrato intake aceita
    `origin_kind=EXTERNAL_RESEARCH`, mas o transporte assinado só aceita
    RSS_LIVE/QUEUED_RSS/ORIGINAL_TOPIC/PRODUCT_DATA (Cláusula Pétrea). Isso
@@ -310,7 +313,7 @@ necessário.
    escrever sem relatório real. O rascunho local é preservado, o ledger
    registra `AUDIT_MISSING`/`wp_write=false`, e a operação para até uma nova
    auditoria; isso não é um PASS nem um rascunho pendente no WordPress.
-6. Push/merge deste branch: aguarda decisão do proprietário.
+6. Push/merge: PR #191 mesclado na `master` (`37bddbf`) em 28/12/2026; os registros posteriores de reprocessamento ficam apenas neste documento local.
 
 ## Reprocessamento executado (2026-12-27)
 
@@ -322,4 +325,19 @@ necessário.
 - **Execução real em 28/12**: chave localizada no `.env` raiz (64 bytes), `CONEXO_ACTOR_ID=4` (mesmo autor do post) e `CONEXO_CORE` no checkout pinado b485d910 com lock conferido. A primeira tentativa bloqueou em `versao do rascunho divergente` porque #10027 continha a versão antiga; implementada a atualização controlada da mesma versão (exige recibo assinado válido da mesma `idempotency_key`). Repetição atualizou o post #10027 (`acao=rascunho_pendente_atualizado`, `recibo_meta=gravado`, evento `CANDIDATO_ATUALIZADO` no ledger).
 - **Readback autenticado do #10027 (28/12)**: status `draft`, slug `evergreen-camera-50mp-2026-12-22-v5-b0cbd70d315f`, conteúdo HTML idêntico ao draft corrigido, `version_sha256=8b963503...`, `auditoria_sha256` igual ao hash do `audit.json`, assinatura do recibo válida com a chave do Gate e 24 pendências. Nada publicado; aprovação humana continua pendente e #10027 não é "pronto para Gate".
 - Testes focados: 40 passed (wordpress/pipeline/contrato_nucleo); suíte intake 164 passed.
-- Próximo passo: #10034 (huawei) continua rascunho inválido sem recibo assinado e com pendências factuais do intake; precisa de nova versão/auditoria antes de qualquer escrita. Push/PR seguem aguardando decisão do proprietário.
+- PR #191 (merge `37bddbf`) aprovado e mesclado na `master` pelo proprietário em 28/12/2026.
+
+## Execução com credenciais completas (2026-12-28)
+
+- Fonte das credenciais localizada pelo proprietário: C:\Users\LIVE2PC\Documents\GitHub\MKT-RSS\.env (GATE_KEY e REVIEW_KEY 64B, ACTOR_ID 1 dígito, Shopee/WP). Valores Gate/Shopee idênticos aos do .env atual (comparação por igualdade, sem exibir valores). WP_USER difere entre clones, mas ambos autenticam o mesmo ID 4 no WordPress (users/me).
+- .env raiz atualizado (gitignored): CONEXO_ACTOR_ID=4 e CONEXO_CORE=...conexo-core-b485 (hashes do lock b485d910 conferem; conexo-os em Documents diverge do lock).
+- Execução fluxo único (permitir_pendente=True, review_report=audit.json OpenRouter PASS): acao=rascunho_reutilizado, post_id=10027, via=wp_rest_pendente, candidato=true, audit_status=passed, recibo_meta=gravado, 24 pendências declaradas, publication_authorized=false.
+- Readback WP pós-execução: status=draft; recibo conexo-receipt/1 com assinatura válida (verificar=True com a chave do .env), auditoria_sha256 com 64 hex, 24 pendências; conteúdo exibe 1 polegada e não exibe o typo pólo. Nada publicado.
+- Registro local: intake-pipeline-out/evergreen-camera-50mp-2026-12-22-v5.execucao.json.
+
+## Reprocessamento do #10034 (2026-12-28)
+
+- Auditoria independente real (`intake_auditor`, OpenRouter `nvidia/nemotron-3.5-super-vl:free`, `writer_provider=groq`, `max_tokens=16000`) sobre o draft exato `intake-pipeline-out/huawei-supercomputador-rio-2026-12-23-v2/huawei-supercomputador-rio-2026-12-23-v2.md`: fingerprint `c04cdf5a...`, `gate_eligible=false`, 3 BLOCKER (os três bloqueios factuais já declarados no pacote), 3 WARN, 2 INFO. Relatório: `intake-pipeline-out/huawei-supercomputador-rio-2026-12-23-v2/auditor.json`; evento `AUDIT_FAILED` registrado no `ledger.jsonl` da pauta.
+- Execução `intake_wordpress --execute --review-report ... --ledger ... --permitir-pendente`: reutilizou o post existente (conteúdo/título/slug/capa idênticos) e gravou o recibo assinado (`acao=rascunho_reutilizado`, `audit_status=failed`, `recibo_meta=gravado`), sem criar post novo nem publicar. Registro: `.../wordpress_20261228.json`; evento `CANDIDATO_REUTILIZADO` no ledger.
+- **Readback autenticado do #10034**: status `draft`, slug `huawei-supercomputador-rio-2026-12-23-v2-99aa3579d938`, HTML idêntico ao draft local, `content_sha256=f30fc6c7...`, `version_sha256=c04cdf5a...`, assinatura `conexo-receipt/1` válida com a chave do `.env`, `auditoria_sha256` igual ao hash do `auditor.json` e 22 pendências (a primeira declara `audit_status=failed`). Nada publicado.
+- Limite honesto: os 3 bloqueios factuais (valores R$ 1,2 bi / R$ 1,276 bi, fornecedor e papéis Huawei/iFlytek, capacidade/acesso) seguem não resolvidos; o recibo agora é íntegro e auditado, mas o artigo **não** está pronto para o Gate nem para publicação.
