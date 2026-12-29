@@ -285,12 +285,13 @@ necessário.
 ### Ainda pendente / limites honestos (não cobre este PR)
 
 1. **Plugin do Gate** (repo `-site-conexotech`): correção de código mesclada
-   em 28/12 via PR #104 (`4942f4e`) — `cxgna_signed_receipt` expõe
+   em 28/12 via PR #104 (`4942f4e`) e **instalada no WordPress via SSH em
+   29/12** (PR #105, `d1851fc`) — `cxgna_signed_receipt` expõe
    `auditoria_sha256`/`auditado`/`pronto`, `cxgna_draft_readiness` bloqueia
    recibo sem auditoria ou com pendências, e o painel lista todas as
-   pendências sem "válido" em verde. **Ainda falta deploy supervisionado** no
-   WordPress e atualização do fixture de drift após conferência do artefato
-   instalado (`docs/DRIFT_PAINEL_RECIBO_HONESTO_20261228.md` naquele repo).
+   pendências sem "válido" em verde. Backup prévio e hashes conferidos por
+   releitura; fixture de drift sincronizado
+   (`docs/DRIFT_PAINEL_RECIBO_HONESTO_20261228.md` naquele repo).
 2. **Bloqueios factuais do #10034** (valores R$ 1,2 bi / R$ 1,276 bi,
    fornecedor e papéis Huawei/iFlytek, capacidade/acesso): o rascunho
    recebeu recibo assinado e auditoria real em 28/12 (`audit_status=failed`),
@@ -376,3 +377,22 @@ necessário.
 2. Fechar o conversor: campos explicitos no intake/pacote para maintenance (dono/ultima revisao/proxima/reason/triggers), keyword_research real, correcoes (registro da rodada de correcao da auditoria), visual_check por imagem (auditoria de visao ou humano), claims_conferidas somente apos conferencia claim a claim com evidencia, e revisao substantiva localizada (brief editorial + assess_substance) antes de montar o pacote.
 3. Teste de contrato: pacote intake completo -> diagnosticar_pacote com errors=[] e blockers apenas aceite humano; teste de geracao: sem marcadores [cN] visiveis e titulos H2 diferentes de brief.structure.
 4. Ate la, manter rota candidato auditada (nunca publica) + aceite humano no Gate sobre snapshot exato.
+
+## Regeneração v6 (2026-12-28, sem escrita no WP)
+
+- Causa do texto generico/em topicos: geracao v5 de 22/12 ocorreu antes do contrato de forma (commit 23:30 -03); titulos H2 copiados de brief.structure e marcadores [cN] visiveis no corpo.
+- Correcao no conversor: intake_wordpress remove marcadores [cN]/[sN] apenas na conversao para HTML (Markdown auditado preserva rastreabilidade; linter mantem contrato). Testes: tests/test_intake_wordpress.py 28 passed.
+- v6 (primeira tentativa, texto limpo por remocao pos-geracao): reprovada por texto.referencias (contrato exige marcadores no MD) + METHOD_HANDS_ON (inferencia OIS apresentada como comportamento observado; frase corrigida no arquivo v6).
+- v6b (regeneracao marcada, prompt atual completo): lint PASS (0 BLOCKER, 2 WARN); auditoria OpenRouter inicial FAIL com DXOMARK_PROTOCOL_MIX (comparacao v6 x v5 sem ressalva) e PRICE_REQUIRED_FOR_BUY_RECO (relacao custo-beneficio sem preco datado); ambas corrigidas com ressalva de protocolo explicita e remocao da alegacao de custo; reauditoria PASS (gate_eligible=true, 0 BLOCKER, 6 WARN, 2 INFO) em primeira-geracao-local/v6b/evergreen-camera-50mp-2026-12-22-v5.audit.json.
+- v6b: 7069 chars, 7 H2 com titulos de argumento (sem numeracao/copia literal), 17 marcadores no MD (removidos no HTML), claims c1-c10 citadas (c11 nao usada nas duas tentativas v6).
+- Nenhuma escrita no WordPress nesta etapa: post #10027 segue com a versao anterior ate autorizacao de substituicao pela v6b (nova auditoria+recibo sobre o texto final).
+
+## v6b gravada no #10027 (2026-12-29, autorizacao do proprietario)
+
+- Execucao candidato auditada: acao=rascunho_pendente_atualizado, post_id=10027, via=wp_rest_pendente, audit_status=passed, recibo_meta=gravado, publication_authorized=false, 24 pendencias declaradas. Registro: primeira-geracao-local/v6b/evergreen-camera-50mp-2026-12-22-v5.execucao.json.
+- Readback WP: status=draft (modified 2026-12-29T07:25:32); assinatura valida; auditoria_sha256 do recibo identico ao hash do relatorio OpenRouter v6b; corpo publicado sem marcadores [cN]/[sN] (limpeza na conversao HTML), sem numeracao de sumario e sem typo polo. Nada publicado; aceite humano no Gate continua pendente e obrigatorio.
+
+## Deploy do painel honesto do Gate (2026-12-29)
+
+- PR #104 (`4942f4e`) + PR #105 (`d1851fc`) no repo `-site-conexotech`: dois arquivos do plugin corrigidos e instalados via SSH com backup em `~/conexo_backups/gate-painel-honesto-20261229/`, `php -l` no servidor e hashes normalizados iguais ao código versionado (`fd6292a2...` e `8c103c29...`).
+- O painel do Gate agora mostra "NÃO PRONTO" e todas as pendências para #10027 e #10034; nenhuma aprovação ou publicação decorre do deploy.
