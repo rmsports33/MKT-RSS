@@ -17,7 +17,8 @@ KEY = "evergreen-camera-50mp-2026-12-22-v5"
 TITULO = "Hisense QD6SF: guia documental da ficha oficial"
 MARKDOWN = ("# " + TITULO + "\n\n"
             + ("Texto documental apoiado nas claims do pacote [c1][s1]. " * 5))
-HTML = markdown_para_html(MARKDOWN)
+import re as _re
+HTML = _re.sub(r"\s*\[(?:c|s)\d+\]", "", markdown_para_html(MARKDOWN))
 FINGERPRINT = lint_draft(MARKDOWN, PKG)["fingerprint"]
 REVIEW_REPORT_PASS = {
     "schema": "conexo-draft-review/1",
@@ -284,6 +285,63 @@ def test_pacote_canonico_intake_valido(tmp_path, monkeypatch):
     assert payload["sources"][0]["url"] == PKG["sources"][0]["url"]
     assert payload["origin"]["kind"] == PKG["origin_kind"]
     assert payload["images"]
+
+
+class _StubMidia:
+    """HTTP minimo para _subir_midia: slug casa mas bytes sao de outra versao."""
+    def __init__(self, arquivo_local: bytes):
+        self.local = arquivo_local
+        self.posts = []
+
+    def get(self, url, **kwargs):
+        if url.endswith("/wp/v2/media"):
+            return Resp(200, [{"id": 10023,
+                               "slug": "intake-chave-diagrama"}])
+        if "/wp/v2/media/10023" in url:
+            return Resp(200, {"id": 10023,
+                              "source_url": "https://exemplo.invalid/x.webp"})
+        if url.endswith("x.webp"):
+            r = Resp(200, {})
+            r.content = b"versao-antiga-defeituosa"
+            return r
+        return Resp(404, {})
+
+    def post(self, url, **kwargs):
+        self.posts.append((url, kwargs))
+        if url.endswith("/wp/v2/media"):
+            return Resp(201, {"id": 10048})
+        return Resp(200, {"id": 10048})
+
+
+def test_midia_mesmo_slug_bytes_diferentes_nao_reaproveita(tmp_path):
+    arquivo = tmp_path / "diagrama.webp"
+    arquivo.write_bytes(b"versao-corrigida-123456")
+    http = _StubMidia(arquivo.read_bytes())
+    item = {"slot": "diagrama", "arquivo": str(arquivo),
+            "mime": "image/webp", "alt": "Alt", "credito": "C"}
+    r = mod._subir_midia(http, "https://conexotech.com.br", {}, item,
+                         "intake-chave-diagrama.webp", 15)
+    assert r["media_id"] == 10048 and r["novo"] is True
+    assert http.posts, "deveria ter enviado a versao corrigida"
+
+
+def test_pacote_intake_carrega_artigos_relacionados_da_evidencia(tmp_path):
+    core = _core(tmp_path / "core")
+    relacionados = [
+        {"url": "https://conexotech.com.br/artigo-a", "title": "Artigo A"},
+        {"url": "https://conexotech.com.br/artigo-b", "title": "Artigo B"},
+        {"url": "https://conexotech.com.br/artigo-c", "title": "Artigo C"},
+    ]
+    pacote = mod.pacote_canonico_intake(
+        pkg=PKG, markdown=MARKDOWN, html=HTML, titulo=TITULO,
+        slug="slug-teste", core_root=str(core), midias={},
+        substantive_review_raw={"criteria": {}},
+        related_articles=relacionados)
+    subst = pacote["payload"].get("substantive_review") or {}
+    urls_subst = [r.get("url") for r in subst.get("related_articles") or []]
+    assert urls_subst == [r["url"] for r in relacionados]
+    dump = json.dumps(pacote, ensure_ascii=False)
+    assert "https://conexotech.com.br/artigo-a" in dump
 
 
 PEND = ["alegação não conferida: c1", "revisão humana separada pendente"]

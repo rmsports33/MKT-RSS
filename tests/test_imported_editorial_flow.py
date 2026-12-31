@@ -42,6 +42,16 @@ class ImportedEditorialFlowTests(unittest.TestCase):
             if os.name == 'posix':
                 self.assertEqual(Path(result['preview_path']).stat().st_mode & 0o777,0o600)
 
+    def test_incompleto_marca_gate_blocked_e_bloqueio_explicito_levanta(self):
+        with tempfile.TemporaryDirectory() as folder:
+            result=processar_artigo_importado(payload(),Path(folder)/'version')
+            self.assertEqual(result['readiness']['status'],'ENRIQUECIMENTO_PENDENTE')
+            self.assertTrue(result['gate_blocked'])
+            self.assertIn('pendencias editoriais',result['gate_block_reason'])
+            with self.assertRaisesRegex(ValueError,'Rascunho incompleto'):
+                processar_artigo_importado(payload(),Path(folder)/'version2',
+                    bloquear_se_incompleto=True)
+
     def test_primary_cli_runs_with_python_S_and_blocks_external_import(self):
         with tempfile.TemporaryDirectory() as folder:
             p=Path(folder);(p/'input.json').write_text(json.dumps(payload()))

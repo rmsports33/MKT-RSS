@@ -25,7 +25,8 @@ from mkt_flow_p0.format import markdown_para_html
 from mkt_flow_p0.intake_contract import IntakeError, validate_intake
 from mkt_flow_p0.intake_generation import GenerationError, load_package
 from mkt_flow_p0.intake_linter import lint_draft
-from mkt_flow_p0.pacote_canonico_rss import diagnosticar_pacote, montar_pacote_canonico
+from mkt_flow_p0.pacote_canonico_rss import (
+    converter_revisao_substantiva, diagnosticar_pacote, montar_pacote_canonico)
 from mkt_flow_p0.wp_draft_staging import ALLOWED_SITES, _slug, stage_rss_draft
 
 SCHEMA = "conexo-intake-wordpress/1"
@@ -106,7 +107,14 @@ def _durabilidade(genre: str) -> str:
 
 def pacote_canonico_intake(*, pkg: dict, markdown: str, html: str,
                            titulo: str, slug: str, core_root: str,
-                           midias: dict | None = None) -> dict:
+                           midias: dict | None = None,
+                           keyword_research: dict | None = None,
+                           correcoes: dict | None = None,
+                           maintenance: dict | None = None,
+                           claims_conferidas: bool = False,
+                           visual_checks: dict | None = None,
+                           substantive_review_raw: dict | None = None,
+                           related_articles: list | None = None) -> dict:
     """Pacote editorial-workflow/2 a partir da pauta intake (nada inventado).
 
     O relatorio de auditoria pre-Gate NAO entra em reviews[]: ele nao e a
@@ -130,6 +138,8 @@ def pacote_canonico_intake(*, pkg: dict, markdown: str, html: str,
                            if direitos == "own_work" else "não informado")),
             "license": m.get("license") or "não informado",
             "rights_status": direitos,
+            **({"visual_check": visual_checks[slot]}
+               if visual_checks and slot in visual_checks else {}),
         })
     pacote = montar_pacote_canonico(
         _handoff_intake(pkg, markdown, html, titulo, slug),
@@ -145,6 +155,16 @@ def pacote_canonico_intake(*, pkg: dict, markdown: str, html: str,
                     "fontes atribuídas no corpo; revisão humana pendente no Gate."),
         images=imagens,
         review_separada=None,
+        keyword_research=keyword_research,
+        correcoes=correcoes,
+        maintenance=maintenance,
+        substantive_review_ready=(
+            converter_revisao_substantiva(substantive_review_raw, html, "guia",
+                                          related=related_articles)
+            if substantive_review_raw else None),
+        corpo_publicavel=html,
+        claims_conferidas=claims_conferidas,
+        related_articles=related_articles,
         wordpress={
             "post_id": 0, "title": titulo, "content": html, "slug": slug,
             "featured_media": (midias or {}).get("capa", {}).get("media_id") or 0,
@@ -210,12 +230,38 @@ def _achar_midia(http, base: str, auth: dict, nome: str, timeout: int):
     return None
 
 
+def _midia_existente_confere(http, base: str, auth: dict, media_id,
+                             dados: bytes, timeout: int) -> bool:
+    """Reuso por slug so vale com bytes iguais: slug igual com arquivo
+    corrigido (ex.: diagrama refeito) nao pode reaproveitar a copia antiga.
+    Sem source_url acessivel, mantem o comportamento anterior (reuso)."""
+    try:
+        resp = http.get(f"{base}/wp-json/wp/v2/media/{media_id}",
+                        headers=auth, timeout=timeout, allow_redirects=False)
+        if resp.status_code != 200:
+            return False
+        fonte = (resp.json() or {}).get("source_url")
+        if not fonte:
+            return True
+        baixou = http.get(fonte, timeout=timeout, allow_redirects=False)
+        if baixou.status_code != 200:
+            return False
+        conteudo = getattr(baixou, "content", None)
+        if conteudo is None:
+            return True
+        return hashlib.sha256(conteudo).hexdigest() == \
+            hashlib.sha256(dados).hexdigest()
+    except Exception:
+        return False
+
+
 def _subir_midia(http, base: str, auth: dict, item: dict, nome: str,
                  timeout: int) -> dict:
-    existente = _achar_midia(http, base, auth, nome, timeout)
-    if existente:
-        return {"media_id": existente, "novo": False}
     dados = Path(item["arquivo"]).read_bytes()
+    existente = _achar_midia(http, base, auth, nome, timeout)
+    if existente and _midia_existente_confere(http, base, auth, existente,
+                                              dados, timeout):
+        return {"media_id": existente, "novo": False}
     resposta = http.post(
         base + "/wp-json/wp/v2/media",
         headers={**auth, "Content-Type": item["mime"],
@@ -533,7 +579,8 @@ def criar_rascunho_intake(*, pkg: dict, markdown: str, media_dir=None,
                          review_report: dict | None = None,
                          permitir_pendente: bool = False,
                          gate_key: str | None = None,
-                         ledger_path=None) -> dict:
+                         ledger_path=None,
+                         evidence: dict | None = None) -> dict:
     """Dry-run por padrão; escreve só com execute=True. Fail-closed.
 
     Fluxo unico com auditoria obrigatoria (incidente 22-23/12/2026):
@@ -639,14 +686,31 @@ def criar_rascunho_intake(*, pkg: dict, markdown: str, media_dir=None,
         return recibo
 
     capa_id = (recibo["midias"].get("capa") or {}).get("media_id")
-    html = markdown_para_html(markdown)
+    # Marcadores [cN]/[sN] sao rastreabilidade interna do pacote (exigidos
+    # pelo linter/auditoria no Markdown); no corpo publicado viram ruido.
+    # A limpeza acontece so na conversao para HTML: o Markdown auditado
+    # preserva os marcadores, o WordPress recebe texto limpo.
+    html = re.sub(r"\s*\[(?:c|s)\d+\]", "", markdown_para_html(markdown))
+    if re.search(r"\[(?:c|s)\d+\]", html):
+        recibo.update({"acao": "bloqueado",
+                       "motivo": "marcador_interno_no_html",
+                       "escreveu": False})
+        return recibo
     pacote = None
     if pacote_canonico:
         try:
+            _ev = evidence if isinstance(evidence, dict) else {}
             pacote = pacote_canonico_intake(
                 pkg=pkg, markdown=markdown, html=html, titulo=titulo,
                 slug=_slug(titulo, resumo["idempotency_key"]),
-                core_root=core_root, midias=recibo["midias"])
+                core_root=core_root, midias=recibo["midias"],
+                keyword_research=_ev.get("keyword_research"),
+                correcoes=_ev.get("correcoes"),
+                maintenance=_ev.get("maintenance"),
+                claims_conferidas=bool(_ev.get("claims_conferidas")),
+                visual_checks=_ev.get("visual_checks"),
+                substantive_review_raw=_ev.get("substantive_review_raw"),
+                related_articles=_ev.get("related_articles"))
         except ValueError as exc:
             recibo.update({"acao": "bloqueado",
                            "motivo": f"pacote_canonico_invalido: {exc}"})
@@ -877,6 +941,10 @@ def main(argv=None) -> int:
     parser.add_argument("--ledger",
                         help="ledger.jsonl do fluxo para rastreio append-only "
                              "(eventos CANDIDATO_*/CANONICO_RASCUNHO)")
+    parser.add_argument("--evidence",
+                        help="JSON de evidencias do pipeline (keyword_research, "
+                             "correcoes, maintenance, claims_conferidas, "
+                             "visual_checks); ausente = defaults PENDING honestos")
     parser.add_argument("--permitir-pendente", action="store_true",
                         help="habilita a rota de rascunho CANDIDATO auditado "
                              "quando o gate canonico bloquear por pendencias "
@@ -891,6 +959,8 @@ def main(argv=None) -> int:
         markdown = Path(args.draft).read_text(encoding="utf-8")
         review = (json.loads(Path(args.review_report).read_text(encoding="utf-8"))
                   if args.review_report else None)
+        evidence = (json.loads(Path(args.evidence).read_text(encoding="utf-8"))
+                    if args.evidence else None)
         recibo = criar_rascunho_intake(
             pkg=pkg, markdown=markdown, media_dir=args.media_dir,
             wp_url=os.getenv("WP_URL", ""), wp_user=os.getenv("WP_USER", ""),
@@ -899,7 +969,7 @@ def main(argv=None) -> int:
             execute=args.execute, timeout=args.timeout,
             review_report=review, permitir_pendente=args.permitir_pendente,
             gate_key=os.getenv("CONEXO_EDITORIAL_GATE_KEY"),
-            ledger_path=args.ledger)
+            ledger_path=args.ledger, evidence=evidence)
     except (IntakeError, GenerationError, OSError,
             json.JSONDecodeError) as exc:
         print(json.dumps({"error": str(exc)}, ensure_ascii=False))

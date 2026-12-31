@@ -346,9 +346,11 @@ def _buscar_ofertas_shopee(termo: str):
     if not _CREDS.tem_shopee() or not str(termo or "").strip():
         return []
     termo_limpo = str(termo).strip()[:200]
+    # sortType e obrigatorio na busca por keyword da API BR: sem ele a
+    # Shopee responde GraphQL error [10000] System Error (HTTP 200).
     query = ("{ productOfferV2(keyword: " +
              json.dumps(termo_limpo, ensure_ascii=False) +
-             ", page: 1, limit: 10) { nodes { itemId shopId productName "
+             ", sortType: 1, page: 1, limit: 10) { nodes { itemId shopId productName "
              "productLink offerLink price priceMin priceMax shopName imageUrl } } }")
     nodes = _post_shopee_graphql(query) or []
     ofertas = []

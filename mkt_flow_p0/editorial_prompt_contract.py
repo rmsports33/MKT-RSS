@@ -14,7 +14,10 @@ REGRAS_PERMANENTES = (
     "sempre com disclosure de comissao visivel; nunca link solto em lista de bullets. "
     "3) Imagens: priorize foto propria ou banco licenciado; para foto de produto, use a "
     "imagem oficial do fabricante com legenda padrao 'Imagem: <Fabricante>/Divulgacao'; "
-    "nunca foto de vendedor/marketplace, de concorrente ou extraida de RSS sem origem conhecida."
+    "nunca foto de vendedor/marketplace, de concorrente ou extraida de RSS sem origem conhecida. "
+    "6) Preco: so escreva valor monetario que esteja literalmente em uma fonte fornecida, "
+    "com loja/variante e data de leitura; fora isso, escreva 'preco nao divulgado nas fontes "
+    "consultadas' — nunca estime faixa, media ou 'a partir de' sem fonte datada."
 )
 
 

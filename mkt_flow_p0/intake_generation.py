@@ -215,7 +215,13 @@ def validate_generated(markdown, pkg: dict) -> dict:
         errors.append("texto sem nenhuma referencia de claim valida [cN]")
     urls = _URL_RE.findall(markdown)
     for url in urls:
-        if url.rstrip(".,;").rstrip("/") not in allowed_urls:
+        limpa = url.rstrip(".,;").rstrip("/")
+        # Links internos publicados do proprio site (artigos relacionados
+        # verificados) sao contexto editorial legitimo, nao fonte externa:
+        # o pacote canonico exige os relacionados no corpo do artigo.
+        interna = limpa.startswith(
+            ("https://conexotech.com.br/", "https://www.conexotech.com.br/"))
+        if limpa not in allowed_urls and not interna:
             errors.append(f"URL fora das fontes do pacote: {url}")
     if _PUBLISH_RE.search(markdown):
         errors.append("marcador de publicacao automatica no texto gerado")

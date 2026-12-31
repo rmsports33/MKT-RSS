@@ -83,6 +83,25 @@ def lint_draft(markdown: str, pkg: dict, *, today: date | None = None,
         findings.append(_finding("texto.referencias", "BLOCKER", "rascunho", err,
                                  "Usar apenas [cN]/[sN] e URLs das fontes do pacote."))
 
+    # 2b. Cobertura: claim nao usada e fonte orfa tambem sao achados (caso
+    # v5/v6 #10027: c11 nao usada e s14 orfa passaram sem sinal). WARN para
+    # nao barrar o candidato auditado; o anexo do auditor carrega as listas.
+    _corpo = re.split(r"^##\s+Fontes e refer", text, flags=re.M | re.I)[0]
+    _citadas_c = set(re.findall(r"\[(c\d+)\]", _corpo))
+    _citadas_s = set(re.findall(r"\[(s\d+)\]", _corpo))
+    for _c in pkg.get("claims") or []:
+        if isinstance(_c, dict) and _c.get("id") and _c.get("id") not in _citadas_c:
+            findings.append(_finding(
+                "cobertura.claim_nao_usada", "WARN", "rascunho",
+                f"claim {_c.get('id')} do pacote nao citada no corpo",
+                "Usar a claim, justificar o recorte ou remover do pacote."))
+    for _s in pkg.get("sources") or []:
+        if isinstance(_s, dict) and _s.get("id") and _s.get("id") not in _citadas_s:
+            findings.append(_finding(
+                "cobertura.fonte_orfa", "WARN", "rascunho",
+                f"fonte {_s.get('id')} sem referencia no corpo",
+                "Citar no corpo ou remover das referencias."))
+
     # 3. Preco datado dentro da validade de 7 dias (decisao 21/12/2026).
     for where, price in _prices(pkg):
         if price.get("status") != "dated":
@@ -204,6 +223,20 @@ def lint_draft(markdown: str, pkg: dict, *, today: date | None = None,
             "estilo.titulo_com_metodo", "WARN", "rascunho",
             titulo_forma.group(1).strip()[:160],
             "Titulo sem palavra de metodo; prometer o que o corpo entrega."))
+    # Titulo H2 copiado literalmente de brief.structure vira sumario, nao
+    # movimento do argumento (v5 #10027). Comparacao normalizada sem numero.
+    def _norm_titulo(t):
+        t = re.sub(r"^\s*\d+\.\s*", "", str(t or "").casefold())
+        return re.sub(r"[^a-zà-ÿ0-9 ]+", " ", t).strip()
+    _estrutura = {( _norm_titulo(i)) for i in
+                  ((pkg.get("brief") or {}).get("structure") or [])}
+    for _h2 in re.findall(r"^##\s+(.+)$", text, flags=re.M):
+        if _norm_titulo(_h2) in _estrutura and _norm_titulo(_h2):
+            findings.append(_finding(
+                "estilo.titulo_literal_estrutura", "WARN", "rascunho",
+                _h2.strip()[:80],
+                "Titulo copia a estrutura sugerida; reescrever como movimento do argumento."))
+            break
     corpo = re.split(r"^##\s+Fontes e refer", text, maxsplit=1,
                      flags=re.M | re.I)[0]
     mencoes = _METODO.findall(corpo)
