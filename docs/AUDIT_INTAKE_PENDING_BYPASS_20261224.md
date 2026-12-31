@@ -513,3 +513,31 @@ metodologia/metodo aparente. Verificação completa:
   auditoria v7 íntegro, sem "método" no corpo, sem marcadores `[cN]`. Nada publicado.
 - Correção estrutural junto: `_subir_midia` agora escolhe entre **todas** as cópias do mesmo
   slug a de bytes iguais (antes pegava a primeira e duplicava a cada regrava).
+
+## v8: abertura chamativa + capa antes/depois (2026-12-31)
+
+- O proprietário relatou: texto ainda com cara de relatório, introdução fraca e
+  "método documental" visível **na imagem da capa** (estava desenhado na faixa azul da arte
+  tipográfica antiga, mídia 10022). Confirmado por leitura direta dos arquivos.
+- **Capa nova:** composição antes/depois montada sobre a foto licenciada já verificada do
+  pacote (`foto_uso_real`, Pexels/Anton Uniqueton): esquerda borrada/apagada, direita nítida
+  com a pessoa segurando o celular; rótulos mínimos "antes/depois", **sem** a palavra método.
+  Geração por IA foi tentada e falhou por falta de créditos, então a capa é derivada local
+  (PIL) da foto verificada. Slot `capa` do intake atualizado para a proveniência real:
+  `rights_status=verified`, crédito "Foto: Anton Uniqueton/Pexels - composição antes/depois
+  ConexoTech", alt novo; verificação do proprietário de 22/12 reutilizada para a fonte.
+- **Texto v8:** reescrita com abertura de cena (comparar dois celulares na loja), resposta
+  curta e promessa do guia; estrutura em 4 movimentos com títulos de leitor comum
+  ("O número que todo mundo olha primeiro", "A foto é uma cadeia...", "Tamanho do pixel
+  importa mais que a contagem", "Quando vale a pena mais megapixels, afinal?"), analogia da
+  receita/corrente, cada termo explicado na primeira vez e conclusão simples. O corretor
+  automático degradou a v8 uma vez (perdeu "Leia também"/Fontes) e foi descartado; a versão
+  final veio do texto bruto com Fontes da v7 restaurado + correções manuais de caveat
+  (c3 formato, c6/c7 protocolos, c7 SKU, c5 geometria, c9 sem causalidade) e remoção da frase
+  sem claim (memória/térmico/shutter lag). Auditoria OpenRouter final: **PASS**
+  (`gate_eligible=true`, 0 BLOCKER, 26 WARN), fingerprint `20b01fd0...`.
+- **Gravação:** candidato atualizado no #10027 com texto v8 + capa nova (mídia 10058, bytes
+  conferidos por download), recibo regravado com **4 pendências** (revisão humana separada,
+  `process_steps.review`, revisão separada da versão, aceite humano). Readback: `draft`,
+  assinatura válida, hash da auditoria v8 íntegro, abertura de loja presente, sem "método" no
+  corpo, sem marcadores `[cN]`. Nada publicado.
