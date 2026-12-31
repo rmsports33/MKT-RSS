@@ -25,7 +25,8 @@ def classify(findings):
 
 
 def correct(client, writer_provider, auditor_provider, markdown, pkg,
-            model=None, allow_same=False):
+            model=None, allow_same=False, image_urls=None,
+            require_vision=False):
     if writer_provider == auditor_provider and not allow_same:
         raise ValueError("auditor precisa ser provedor diferente do "
                          "redator (ou dispensa registrada --allow-same)")
@@ -33,7 +34,9 @@ def correct(client, writer_provider, auditor_provider, markdown, pkg,
     current = markdown
     for cycle in range(1, MAX_CYCLES + 1):
         report = audit_draft(client, auditor_provider, current, pkg,
-                             writer_provider=writer_provider)
+                             writer_provider=writer_provider,
+                             image_urls=image_urls,
+                             require_vision=require_vision)
         factual, style, intake = classify(report["findings"])
         history.append({"cycle": cycle, "factual": len(factual),
                         "style": len(style), "intake": len(intake),
@@ -58,7 +61,9 @@ def correct(client, writer_provider, auditor_provider, markdown, pkg,
         history[-1]["diff_lines"] = len(diff.splitlines())
         current = new
     report = audit_draft(client, auditor_provider, current, pkg,
-                         writer_provider=writer_provider)
+                         writer_provider=writer_provider,
+                         image_urls=image_urls,
+                         require_vision=require_vision)
     factual, style, intake = classify(report["findings"])
     return {"markdown": current, "cycles": MAX_CYCLES, "history": history,
             "report": report, "gate_ready": not factual and not intake,

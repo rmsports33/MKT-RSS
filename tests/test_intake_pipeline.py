@@ -150,7 +150,7 @@ def test_run_anexa_auditoria_e_rastreia_no_ledger(monkeypatch, tmp_path):
                         lambda markdown, pkg: {"counts": {"BLOCKER": 0},
                                                "fingerprint": "f" * 64})
     monkeypatch.setattr(pl, "correct",
-                        lambda client, writer, auditor, markdown, pkg: {
+                        lambda client, writer, auditor, markdown, pkg, **kw: {
                             "markdown": markdown, "cycles": 0,
                             "report": REPORT_PASS, "gate_ready": True,
                             "style_for_gate": [], "gate_blockers": []})

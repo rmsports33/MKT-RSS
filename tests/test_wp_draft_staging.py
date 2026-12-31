@@ -366,3 +366,23 @@ def test_existing_draft_with_different_featured_media_is_not_overwritten():
                                     featured_media_id=99, media_rights_confirmed=True)
     assert result["acao"] == "bloqueado"
     assert "versao_rascunho_divergente" in result["motivo"]
+
+
+def test_destino_validacao_rss_homolog_bloqueia_antes_da_rede(monkeypatch):
+    monkeypatch.setenv("GITHUB_ENVIRONMENT", "rss-homolog")
+    with patch("mkt_flow_p0.wp_draft_staging.requests.get") as mock_get:
+        result = mod.stage_rss_draft(**BASE, core_root="/fake/core", actor_id=4)
+    assert result["acao"] == "bloqueado"
+    assert result["motivo"].startswith("destino_wp_falha_closed")
+    assert result["escreveu"] is False
+    mock_get.assert_not_called()
+
+
+def test_destino_fora_do_site_canonico_bloqueia(monkeypatch):
+    monkeypatch.delenv("GITHUB_ENVIRONMENT", raising=False)
+    base = {**BASE, "wp_url": "https://staging.conexotech.com.br"}
+    with patch("mkt_flow_p0.wp_draft_staging.requests.get") as mock_get:
+        result = mod.stage_rss_draft(**base, core_root="/fake/core", actor_id=4)
+    assert result["acao"] == "bloqueado"
+    assert result["motivo"].startswith("destino_wp_falha_closed")
+    mock_get.assert_not_called()

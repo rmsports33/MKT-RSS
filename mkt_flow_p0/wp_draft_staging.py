@@ -121,6 +121,28 @@ def stage_rss_draft(*, title, content, source_url, wp_url, wp_user, wp_password,
     if not actor_id or type(actor_id) is not int or actor_id <= 0:
         return {"acao": "bloqueado", "motivo": "actor_id_invalido", "escreveu": False}
 
+    # Destino fail-closed (portado da sessao de 31/12, adaptado a assinatura
+    # real de wp_destination.resolve): valida com as credenciais EXPLICITAS
+    # do chamador antes de qualquer chamada de rede. O modo production e
+    # presumido so neste ponto porque esta funcao ja exige credenciais,
+    # core_root e actor explicitos; o ambiente de validacao (rss-homolog)
+    # e qualquer destino fora do site canonico continuam bloqueando.
+    try:
+        import os as _os
+        from mkt_flow_p0.wp_destination import resolve as _resolve_wp_destination
+        _env = dict(_os.environ)
+        _env.update({
+            "WP_URL": target,
+            "WP_USER": wp_user or "",
+            "WP_APP_PASSWORD": wp_password or "",
+            "WP_OPERATION_MODE": _env.get("WP_OPERATION_MODE") or "production",
+        })
+        _resolve_wp_destination("draft", env=_env)
+    except ValueError as exc:
+        return {"acao": "bloqueado",
+                "motivo": f"destino_wp_falha_closed: {str(exc)[:120]}",
+                "escreveu": False}
+
     slug = _slug(title, slug_key or source_url)
     article_id = f"rss_{slug}"
     content_sha256 = hashlib.sha256(content.encode("utf-8")).hexdigest()

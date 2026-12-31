@@ -248,6 +248,8 @@ def montar_pacote_canonico(handoff: dict, *, core_root,
                             corpo_publicavel: str | None = None,
                             wordpress: dict | None = None,
                             correcoes: dict | None = None,
+                             maintenance: dict | None = None,
+                             substantive_review_ready: dict | None = None,
                             claims_conferidas: bool = False,
                             article_id: str | None = None,
                             stage: str | None = None,
@@ -361,6 +363,8 @@ def montar_pacote_canonico(handoff: dict, *, core_root,
         substantive_review = converter_revisao_substantiva(
             meta.get("editorial_substance_review"), conteudo, genre,
             related=related_articles if related_articles is not None else meta.get("related_articles"))
+    if substantive_review_ready:
+        substantive_review = substantive_review_ready
 
     keyword_efetivo = keyword_research or {
         "status": "PENDING",
@@ -409,6 +413,8 @@ def montar_pacote_canonico(handoff: dict, *, core_root,
         "origin": origin,
         "wordpress": wordpress or {},
     }
+    if maintenance:
+        payload["maintenance"] = maintenance
 
     package = {
         "schema_version": SCHEMA,

@@ -7,6 +7,7 @@ import argparse
 import json
 import hashlib
 import os
+import sys
 from pathlib import Path
 
 from mkt_flow_p0.editorial_identity import (
@@ -78,7 +79,8 @@ def _assinatura_import(handoff):
 
 def processar_artigo_importado(payload, output_dir, *, genero="guia", image_manifest=None, image_base=None, offline=True, image_fit_review=None, development_receipt=None,
                                 featured_media_id=None, media_rights_confirmed=False,
-                                verified_related_urls=None, force_development=False):
+                                verified_related_urls=None, force_development=False,
+                                bloquear_se_incompleto=False):
     """Always run editorial triage; online mode develops pending prose automatically.
 
     Offline mode preserves text and reports pending work. No WordPress writes.
@@ -160,6 +162,16 @@ def processar_artigo_importado(payload, output_dir, *, genero="guia", image_mani
     readiness = avaliar_prontidao_editorial(saved, html=body, genero=genero,
         featured_media_id=featured_media_id, direitos_imagem_confirmados=media_rights_confirmed,
         verified_related_urls=verified_related_urls)
+    # Bloqueio de integridade (portado da sessao de 31/12, corrigido): o
+    # rascunho incompleto nao avanca ao Gate. Por padrao o resultado
+    # diagnostico e devolvido com gate_blocked=True (esta funcao nunca
+    # escreve no WordPress); quem vai avancar deve passar
+    # bloquear_se_incompleto=True para virar ValueError fail-closed.
+    if bloquear_se_incompleto and readiness["status"] == "ENRIQUECIMENTO_PENDENTE":
+        raise ValueError(
+            "Rascunho incompleto: nao e possivel avancar ao Gate com pendencias "
+            "editoriais. Corrija os seguintes itens: "
+            + "; ".join(readiness["pendencias"]))
     source_text = "\n".join(fact for source in payload["research"]["sources"] for fact in source["facts"])
     alerts = validar_saida(source_text, saved["markdown"])
     adapter_check = avaliar_snapshot_editorial(saved["metadata"].get("contrato_editorial"))
@@ -218,6 +230,9 @@ def processar_artigo_importado(payload, output_dir, *, genero="guia", image_mani
                 "gate_editorial_pos_ia","adaptador_contrato_editorial","editorial_trace","image_protocol","editorial_substance"]
         ],
         "completion_status":readiness["status"],
+        "gate_blocked":readiness["status"] == "ENRIQUECIMENTO_PENDENTE",
+        "gate_block_reason":("pendencias editoriais: " + "; ".join(readiness["pendencias"])
+            if readiness["status"] == "ENRIQUECIMENTO_PENDENTE" else ""),
         "provider_diagnostic": BUDGET.status(),
         "editorial_development": development_receipt or {"execution":"NOT_RUN", "reason":"prewritten_import_preserves_text",
             "next_action":"adapt_imported_article with an authorized provider, or supply a text-bound substantive review"},
@@ -243,7 +258,8 @@ def resumo_execucao(result):
         "module_manifest","completion_status","article_complete_for_human_review",
         "editorial_voice_application","voice_quality_review","provider_called",
         "network_called","wordpress_written","publication_authorized","human_acceptance",
-        "provider_failure","provider_diagnostic","quality_score")
+        "provider_failure","provider_diagnostic","quality_score",
+        "gate_blocked","gate_block_reason")
     return {k: result[k] for k in keys if k in result}
 
 
@@ -260,8 +276,13 @@ def main():
         parser.error("arquivo excede 1 MiB")
     payload = json.loads(args.import_article.read_text(encoding="utf-8"))
     image = json.loads(args.image_manifest.read_text(encoding='utf-8')) if args.image_manifest else None
-    report = processar_artigo_importado(payload, args.handoff_dir,
-        image_manifest=image,image_base=args.image_manifest.parent if args.image_manifest else None,offline=args.offline,image_fit_review=args.image_fit_review)
+    try:
+        report = processar_artigo_importado(payload, args.handoff_dir,
+            image_manifest=image,image_base=args.image_manifest.parent if args.image_manifest else None,offline=args.offline,image_fit_review=args.image_fit_review,
+            bloquear_se_incompleto=True)
+    except ValueError as exc:
+        print(json.dumps({"error": str(exc)}, ensure_ascii=False), file=sys.stderr)
+        return 2
     print(json.dumps(resumo_execucao(report), ensure_ascii=False, sort_keys=True))
     return 0
 

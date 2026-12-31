@@ -32,9 +32,14 @@ Sem achados: {"findings":[]}. Nao inclua campo de aprovacao."""
 _TEXT_RULES = """Confira o rascunho contra o pacote:
 1. Fidelidade factual: afirmacao sem claim correspondente; numero, unidade ou condicao alterados. Antes de apontar um numero, confira o texto integral da claim citada [cN]: numero literal na claim nao e achado.
 2. Atribuicao: medicao de terceiro sem 'medido por [canal]'; spec oficial misturada com opiniao.
-3. Metodo: trecho que sugere teste em maos ou certeza que a evidencia nao sustenta.
+3. Metodo: trecho que sugere teste em maos ou certeza que a evidencia nao sustenta. Inferencia a partir de especificacao apresentada como comportamento observado e BLOCKER.
 4. Coerencia: conclusao incompativel com nota, preco ou angulo da pauta.
-5. Risco: comparativo ou superlativo sem fonte; recomendacao de compra sem preco valido."""
+5. Risco: comparativo ou superlativo sem fonte; recomendacao de compra sem preco valido; 'custo-beneficio' ou equivalente sem preco datado no pacote e BLOCKER.
+6. Caveat obrigatoria: claim com caveat afirmada no texto sem a ressalva correspondente (protocolo, variante regional/SKU, nota de sistema) e BLOCKER; comparacao entre protocolos/versoes de laboratorio diferentes sem ressalva explicita e BLOCKER.
+7. Cobertura: claim essencial do pacote nao utilizada ou fonte citada nas referencias mas nunca usada no corpo: aponte como WARN com o id.
+8. Causalidade: relacao causal direta (ex.: area maior 'impacta diretamente' ruido) sem claim que a sustente e BLOCKER; como inferencia rotulada ('tende a', 'pode'), no maximo WARN.
+9. Macroestrutura: mesma afirmacao repetida em secoes diferentes sem progressao; titulo de secao que apenas copia item da estrutura sugerida do brief ou rotula ('Introducao','Conclusao') sem movimento argumental: WARN com trecho.
+10. Contexto brasileiro: tema global sem contexto brasileiro sustentado por claim/fonte nem justificativa explicita do recorte global: WARN."""
 
 _VISION_RULES = """Confira cada imagem contra o manifesto de midia:
 1. Identidade: mostra o produto/tema certo ou modelo parecido?
@@ -111,12 +116,16 @@ def _audit_text_full(client, provider, markdown, pkg, model=None, max_tokens=Non
     compact_pkg = {
         "genre": pkg.get("genre"), "topic": pkg.get("topic"),
         "angle": brief.get("angle"),
+        "audience": brief.get("audience"),
+        "structure": brief.get("structure"),
         "honest_limits": brief.get("honest_limits"),
         "claims": [{"id": c.get("id"), "text": c.get("text"),
                     "caveat": c.get("caveat"),
+                    "essential": c.get("essential", True),
                     "source_ids": c.get("source_ids")}
                    for c in pkg.get("claims") or [] if isinstance(c, dict)],
-        "sources": [{"id": s.get("id"), "publisher": s.get("publisher")}
+        "sources": [{"id": s.get("id"), "publisher": s.get("publisher"),
+                     "kind": s.get("kind")}
                     for s in pkg.get("sources") or [] if isinstance(s, dict)],
         "price_evidence": pkg.get("price_evidence"),
         "video_review": pkg.get("video_review"),
@@ -176,10 +185,43 @@ def audit_images(client, provider: str, pkg: dict,
                               max_tokens)[0]
 
 
+def _evidence_annex(markdown: str, pkg: dict, vision_ran: bool,
+                    vision_slots: list) -> dict:
+    """Cobertura deterministica claim/fonte x texto (sem juizo novo).
+
+    Anexo de evidencia do relatorio: listas de usados/nao usados para o
+    conversor e o humano conferirem a cobertura. Nao contem PASS editorial.
+    """
+    import re
+    corpo = re.split(r"^##\s+Fontes e refer", markdown or "",
+                      flags=re.M | re.I)[0]
+    cited_c = set(re.findall(r"\[(c\d+)\]", corpo))
+    cited_s = set(re.findall(r"\[(s\d+)\]", corpo))
+    claim_ids = [c.get("id") for c in pkg.get("claims") or []
+                 if isinstance(c, dict) and c.get("id")]
+    source_ids = [s.get("id") for s in pkg.get("sources") or []
+                  if isinstance(s, dict) and s.get("id")]
+    return {
+        "claims_used": sorted(cited_c & set(claim_ids)),
+        "claims_unused": [c for c in claim_ids if c not in cited_c],
+        "claims_with_caveat_cited": [
+            c.get("id") for c in pkg.get("claims") or []
+            if isinstance(c, dict) and c.get("caveat")
+            and c.get("id") in cited_c],
+        "sources_used_in_body": sorted(cited_s & set(source_ids)),
+        "sources_orphan": [s for s in source_ids if s not in cited_s],
+        "vision_ran": bool(vision_ran),
+        "vision_slots": list(vision_slots or []),
+        "media_slots": [m.get("slot") for m in pkg.get("media") or []
+                        if isinstance(m, dict) and m.get("slot")],
+    }
+
+
 def audit_draft(client, provider: str, markdown: str, pkg: dict, *,
                 image_urls: dict | None = None, model: str | None = None,
                 writer_provider: str | None = None,
-                max_tokens: int | None = None) -> dict:
+                max_tokens: int | None = None,
+                require_vision: bool = False) -> dict:
     """Relatorio consolidado: linter deterministico + auditor IA."""
     report = lint_draft(markdown, pkg)
     findings = list(report["findings"])
@@ -193,9 +235,12 @@ def audit_draft(client, provider: str, markdown: str, pkg: dict, *,
             max_tokens=max_tokens)
         findings += vision_findings
     elif pkg.get("media"):
-        # Visao pulada nao pode parecer visao limpa no relatorio.
+        # Visao pulada nao pode parecer visao limpa no relatorio. No modo
+        # qualidade (require_vision), pacote com midia sem visao executada
+        # nao fecha a auditoria: BLOCKER, nunca PASS por omissao.
         findings.append({
-            "rule_id": "auditor.visao_nao_executada", "severity": "WARN",
+            "rule_id": "auditor.visao_nao_executada",
+            "severity": "BLOCKER" if require_vision else "WARN",
             "where": "manifesto de midia",
             "evidence": "pacote tem midia e nenhuma imagem foi auditada",
             "suggested_fix": "rodar com --image slot=https://... por slot",
@@ -218,6 +263,8 @@ def audit_draft(client, provider: str, markdown: str, pkg: dict, *,
         "publication_authorized": False,
         "human_review_required": True,
         "read_only": True,
+        "evidence_annex": _evidence_annex(markdown, pkg, bool(image_urls),
+                                          sorted(image_urls or {})),
     })
     return report
 
