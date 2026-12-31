@@ -541,3 +541,27 @@ metodologia/metodo aparente. Verificação completa:
   `process_steps.review`, revisão separada da versão, aceite humano). Readback: `draft`,
   assinatura válida, hash da auditoria v8 íntegro, abertura de loja presente, sem "método" no
   corpo, sem marcadores `[cN]`. Nada publicado.
+
+## v9: guia com comparativo de dois destaques + ficha da melhor câmera (2026-12-31)
+
+- Decisão do proprietário: tratar o artigo como **guia**, com comparativo de dois celulares de
+  destaque mostrando as diferenças entre eles e de suas câmeras, e quais especificações a
+  melhor câmera teria.
+- **Par escolhido (mesmo protocolo DXOMARK v6, comparáveis):** Huawei Pura 80 Ultra (c6:
+  principal 50 MP, sensor 1", pixel nativo 1,6 µm, abertura variável f/1,6-4,0, dual-pixel
+  PDAF + OIS, nota 175 do sistema completo) × Xiaomi 15 Ultra (c10: principal 50 MP, sensor
+  1", pixel efetivo 3,2 µm após binning, OIS, telefoto 200 MP influenciando o zoom, nota 159).
+  Campos sem evidência nas fontes ("não informada nas fontes consultadas"): abertura e foco do
+  Xiaomi, telefone do Huawei. Nenhuma especificação inventada.
+- **Seções novas:** tabela lado a lado com cada célula citada, parágrafo de diferenças em
+  linguagem simples e "Então, o que seria a melhor câmera?" com o conjunto repetido nos
+  exemplos bem avaliados (sensor grande, pixel efetivo maior, abertura em torno de f/1,6 nos
+  exemplos, OIS/foco, processamento HDR+/Night Sight com ressalva), sempre com citação e sem
+  recomendação de compra (preço datado à parte).
+- Auditoria OpenRouter sobre a v9: correções de causalidade/afirmações sem claim em 2 rodadas
+  → **PASS** (`gate_eligible=true`, 0 BLOCKER, 28 WARN), fingerprint `3d372845...`. Revisão
+  substantiva assistida refeita sobre a v9 (`assess_substance` PASS).
+- **Gravação:** candidato atualizado no #10027 (texto v9, capa antes/depois 10058 reutilizada),
+  recibo regravado com **4 pendências humanas**. Readback: `draft`, assinatura válida, hash da
+  auditoria v9 íntegro, tabela e seção da melhor câmera presentes, abertura de loja presente,
+  sem "método" no corpo, sem marcadores `[cN]`. Nada publicado.
