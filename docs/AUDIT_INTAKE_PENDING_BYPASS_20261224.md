@@ -476,3 +476,40 @@ Nenhum trabalho foi sobrescrito; os portes abaixo foram adaptados aos defeitos e
   invocação em `test_image_protocol.py` pré-existente por `PYTHONPATH=tests`; isolada, 6 passed).
 - Transporte/recibo/broker/assessment/SEO/Shopee/autoral/review: **128 passed, 1 skipped**.
 - Working tree da sessão #10027 conferido exatamente como relatado (236+/27−) antes dos portes.
+
+## Verificação do proprietário no #10027 + v7 em linguagem simples (2026-12-31)
+
+O proprietário leu o #10027 no painel e apontou: tecnicidade exagerada para o leitor leigo,
+texto como amontoado de resumos por seção, dúvida sobre as diretrizes do motor e a presença de
+metodologia/metodo aparente. Verificação completa:
+
+- **Título/corpo atuais NÃO contêm "método"** (readback WP: título
+  "50 MP garantem fotos boas? Entenda o que realmente importa" na v7; v6c também sem a palavra).
+  A impressão vinha da v5 (blockquote "Método documental") e/ou do painel.
+- **Contradição real encontrada no prompt:** `SYSTEM_PROMPT` mandava "declare" o método
+  documental (linha antiga) e o contrato de forma logo abaixo proibia seção/parágrafo sobre
+  método — as duas ordens coexistiam. Corrigido: corpo sem seção de método; atribuição
+  "medido por" mantida; disclosure de uma linha só quando o gênero exigir.
+- **Corretor reescrevia fora das diretrizes:** o prompt de correção não incluía o
+  `SYSTEM_PROMPT` (DNA + contrato de forma). Corrigido: reescrita usa o mesmo system prompt.
+- **Diretrizes na geração:** o DNA entra no `SYSTEM_PROMPT` da geração (com sha), mas a lente
+  MDA (`writing_instruction`) não é usada no caminho intake — lacuna registrada, não corrigida
+  aqui para não reabrir o contrato de voz sem teste A/B.
+- **Ordem de remoção do método:** nenhuma ordem escrita de remoção geral foi localizada no repo;
+  o `AGENTS.md` ainda manda frase de método **só para reviews** (Contrato Review v1, D1).
+  O linter penaliza palavra de método no **título** (regra mantida, texto do aviso corrigido)
+  e exige declaração de método **apenas** em review/comparativo.
+- **Tecnicidade confirmada na v6c:** 24 parágrafos curtos, um resumo por claim/seção, jargões
+  sem explicação (`µm` ×12, `OIS`, `ISP`, notas DXOMARK sem tradução prática).
+- **v7 (reescrita simples, auditoria PASS):** abertura com resposta direta, explicação de cada
+  termo na primeira vez, cada seção abre com o significado prático, títulos em linguagem de
+  leitor, conclusão simples e nenhuma recomendação de compra/preço. Correções de caveat
+  mantidas (protocolos c6/c7/c10, SKU c7, telefoto c10, formato c3, fantasmas c8).
+  Revisão substantiva assistida refeita sobre a v7 (`assess_substance` PASS, trechos literais).
+- **Gravação:** candidato atualizado no #10027 (`rascunho_pendente_atualizado` →
+  `rascunho_reutilizado` na regrava final), diagrama corrigido reutilizado pelos bytes corretos
+  (mídia 10054), recibo com **4 pendências** (revisão humana separada ×2 registros,
+  `process_steps.review`, aceite humano). Readback: `draft`, assinatura válida, hash da
+  auditoria v7 íntegro, sem "método" no corpo, sem marcadores `[cN]`. Nada publicado.
+- Correção estrutural junto: `_subir_midia` agora escolhe entre **todas** as cópias do mesmo
+  slug a de bytes iguais (antes pegava a primeira e duplicava a cada regrava).

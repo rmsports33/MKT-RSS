@@ -325,6 +325,37 @@ def test_midia_mesmo_slug_bytes_diferentes_nao_reaproveita(tmp_path):
     assert http.posts, "deveria ter enviado a versao corrigida"
 
 
+def test_midia_reaproveita_copia_certa_entre_varias_do_mesmo_slug(tmp_path):
+    class StubDuasCopias:
+        def get(self, url, **kwargs):
+            if url.endswith("/wp/v2/media"):
+                return Resp(200, [
+                    {"id": 10023, "slug": "intake-chave-diagrama"},
+                    {"id": 10048, "slug": "intake-chave-diagrama-1"}])
+            if "/wp/v2/media/10023" in url:
+                return Resp(200, {"id": 10023,
+                                  "source_url": "https://exemplo.invalid/a.webp"})
+            if "/wp/v2/media/10048" in url:
+                return Resp(200, {"id": 10048,
+                                  "source_url": "https://exemplo.invalid/b.webp"})
+            alvo = url.rsplit("/", 1)[-1]
+            r = Resp(200, {})
+            r.content = (b"versao-antiga" if alvo == "a.webp"
+                         else b"versao-corrigida-123456")
+            return r
+
+        def post(self, url, **kwargs):
+            raise AssertionError("nao deveria enviar de novo")
+
+    arquivo = tmp_path / "diagrama.webp"
+    arquivo.write_bytes(b"versao-corrigida-123456")
+    item = {"slot": "diagrama", "arquivo": str(arquivo),
+            "mime": "image/webp", "alt": "Alt", "credito": "C"}
+    r = mod._subir_midia(StubDuasCopias(), "https://conexotech.com.br", {},
+                         item, "intake-chave-diagrama.webp", 15)
+    assert r == {"media_id": 10048, "novo": False}
+
+
 def test_pacote_intake_carrega_artigos_relacionados_da_evidencia(tmp_path):
     core = _core(tmp_path / "core")
     relacionados = [

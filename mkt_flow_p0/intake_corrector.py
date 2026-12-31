@@ -11,7 +11,7 @@ import difflib
 import json
 
 from .intake_auditor import audit_draft
-from .intake_generation import validate_generated
+from .intake_generation import SYSTEM_PROMPT, validate_generated
 
 MAX_CYCLES = 2
 
@@ -46,13 +46,18 @@ def correct(client, writer_provider, auditor_provider, markdown, pkg,
                     "history": history, "report": report,
                     "gate_ready": not intake, "style_for_gate": style,
                     "gate_blockers": intake}
+        # A reescrita usa o MESMO SYSTEM_PROMPT da geracao (DNA + contrato
+        # de forma): corrigir nao pode abandonar as diretrizes que regem o
+        # texto original (prosa primeiro, H2 com movimento, sem metodo no
+        # titulo/corpo, linguagem para o leitor).
         prompt = ("Corrija SOMENTE os problemas factuais listados, sem "
                   "mudar numero, preco, nota ou conclusao sem base nas "
                   "claims. Devolva o Markdown completo corrigido.\n"
                   + json.dumps(factual, ensure_ascii=False)
                   + "\n---\n" + current)
         result = client.chat(writer_provider,
-                             [{"role": "user", "content": prompt}],
+                             [{"role": "system", "content": SYSTEM_PROMPT},
+                              {"role": "user", "content": prompt}],
                              model=model, temperature=0.0, max_tokens=8000)
         new = result.content
         validate_generated(new, pkg)  # fail-closed

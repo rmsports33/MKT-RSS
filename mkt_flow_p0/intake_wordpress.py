@@ -230,6 +230,22 @@ def _achar_midia(http, base: str, auth: dict, nome: str, timeout: int):
     return None
 
 
+def _achar_midias(http, base: str, auth: dict, nome: str, timeout: int) -> list:
+    """Todos os ids com o slug esperado (uploads repetidos criam copias
+    -1, -2...; o reuso certo e o de bytes iguais, nao o primeiro da lista)."""
+    resposta = http.get(base + "/wp-json/wp/v2/media",
+                        params={"search": Path(nome).stem, "per_page": 100},
+                        headers=auth, timeout=timeout, allow_redirects=False)
+    if resposta.status_code != 200:
+        raise IntakeWordPressError("consulta de midia indisponivel no WordPress")
+    stem = Path(nome).stem
+    return [item.get("id") for item in resposta.json() or []
+            if isinstance(item, dict)
+            and isinstance(item.get("slug"), str)
+            and (item["slug"] == stem or item["slug"].startswith(stem + "-"))
+            and type(item.get("id")) is int]
+
+
 def _midia_existente_confere(http, base: str, auth: dict, media_id,
                              dados: bytes, timeout: int) -> bool:
     """Reuso por slug so vale com bytes iguais: slug igual com arquivo
@@ -258,10 +274,10 @@ def _midia_existente_confere(http, base: str, auth: dict, media_id,
 def _subir_midia(http, base: str, auth: dict, item: dict, nome: str,
                  timeout: int) -> dict:
     dados = Path(item["arquivo"]).read_bytes()
-    existente = _achar_midia(http, base, auth, nome, timeout)
-    if existente and _midia_existente_confere(http, base, auth, existente,
-                                              dados, timeout):
-        return {"media_id": existente, "novo": False}
+    for existente in _achar_midias(http, base, auth, nome, timeout):
+        if _midia_existente_confere(http, base, auth, existente,
+                                    dados, timeout):
+            return {"media_id": existente, "novo": False}
     resposta = http.post(
         base + "/wp-json/wp/v2/media",
         headers={**auth, "Content-Type": item["mime"],

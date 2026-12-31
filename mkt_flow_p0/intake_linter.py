@@ -222,7 +222,7 @@ def lint_draft(markdown: str, pkg: dict, *, today: date | None = None,
         findings.append(_finding(
             "estilo.titulo_com_metodo", "WARN", "rascunho",
             titulo_forma.group(1).strip()[:160],
-            "Titulo sem palavra de metodo; prometer o que o corpo entrega."))
+            "Remover a palavra de método do título; o título promete só o que o corpo entrega."))
     # Titulo H2 copiado literalmente de brief.structure vira sumario, nao
     # movimento do argumento (v5 #10027). Comparacao normalizada sem numero.
     def _norm_titulo(t):
