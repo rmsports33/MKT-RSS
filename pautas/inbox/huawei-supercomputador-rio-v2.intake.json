@@ -1,0 +1,156 @@
+{
+  "schema": "conexo-intake/1",
+  "idempotency_key": "huawei-supercomputador-rio-2026-12-23-v2",
+  "origin_kind": "EXTERNAL_RESEARCH",
+  "genre": "noticia",
+  "submitted_by": {
+    "agent": "opencode",
+    "model": "SubQ Savant 1.4 Free",
+    "submitted_at": "2026-12-23T09:00:00-03:00"
+  },
+  "topic": "Supercomputador de IA no Rio: acordo MCTI-Prefeitura, Huawei e soberania tecnológica",
+  "brief": {
+    "angle": "A assinatura do acordo entre MCTI e Prefeitura do Rio é um fato institucional, mas a leitura de 'soberania em IA' depende de separar o que está contratado, o que é estimativa e o que ainda não foi detalhado: fornecedor, divisão de papéis entre Huawei e iFlytek, capacidade da máquina e regras de acesso.",
+    "audience": "Leitor brasileiro interessado em tecnologia, política de IA e gasto público, sem conhecimento técnico prévio.",
+    "structure": [
+      "Abertura: o que foi assinado em 17 de dezembro e o que ainda não existe",
+      "O que o acordo prevê de concreto: data center, operação e gestão via RNP",
+      "Energia: os 4 MW, a disponibilidade de 99,9% e o custeio municipal de dez anos",
+      "Quanto custa: as duas versões do número (R$ 1,2 bilhão e R$ 1,276 bilhão)",
+      "Huawei e iFlytek: parceria anunciada e o gargalo de chips de IA",
+      "Dois supercomputadores e uma estratégia de diversificação",
+      "O que ainda não se sabe e o que acompanhar antes de chamar o projeto de sucesso"
+    ],
+    "keywords": [
+      "supercomputador no Rio",
+      "Huawei",
+      "soberania digital",
+      "inteligência artificial em português",
+      "MCTI",
+      "RNP",
+      "PBIA"
+    ],
+    "honest_limits": [
+      "A capacidade computacional do supercomputador do Rio não foi divulgada nas fontes consultadas.",
+      "Os valores de R$ 1,2 bilhão (dezembro de 2026) e R$ 1,276 bilhão (agosto de 2026) divergem na forma e não foram conciliados por documento financeiro público.",
+      "A divisão de papéis entre Huawei e iFlytek e o contrato de fornecimento do hardware não estão detalhados nos documentos consultados.",
+      "Não há informação pública sobre regras de acesso, preço para empresas ou propriedade intelectual dos modelos a serem desenvolvidos.",
+      "O equipamento ainda não está instalado: o acordo prevê a implementação em 2027."
+    ]
+  },
+  "claims": [
+    {
+      "id": "c1",
+      "text": "Em 17 de dezembro de 2026, o MCTI e a Prefeitura do Rio de Janeiro assinaram um Acordo de Cooperação Técnica (ACT) que prevê a implementação de um supercomputador na cidade em 2027, com investimento federal de R$ 1,2 bilhão, desenvolvido em cooperação com a China e associado à transferência de tecnologia e ao desenvolvimento de um modelo fundacional de inteligência artificial em língua portuguesa.",
+      "source_ids": ["s1"],
+      "evidence_type": "official_spec"
+    },
+    {
+      "id": "c2",
+      "text": "Pelo ACT, cabe ao MCTI viabilizar o espaço e a infraestrutura de data center, a instalação dos equipamentos e a operação e manutenção do supercomputador, além da gestão dos recursos computacionais e do suporte às atividades de pesquisa, desenvolvimento e inovação por meio da RNP.",
+      "source_ids": ["s2"],
+      "evidence_type": "official_spec"
+    },
+    {
+      "id": "c3",
+      "text": "A Prefeitura do Rio de Janeiro deve assegurar as condições para fornecimento contínuo de energia elétrica, com potência disponível de até 4 MW e índice mínimo de disponibilidade de 99,9%, e assumir o custeio da energia efetivamente consumida pelo supercomputador e pelos sistemas associados pelo prazo de dez anos, prorrogável mediante acordo entre as partes.",
+      "source_ids": ["s2"],
+      "evidence_type": "official_spec"
+    },
+    {
+      "id": "c4",
+      "text": "A RNP participa do acordo como interveniente, colaborando tecnicamente com o planejamento, a implantação e a operação da infraestrutura, o apoio à definição de requisitos técnicos e procedimentos operacionais, a integração com redes e sistemas e a formação e qualificação de profissionais para computação de alto desempenho.",
+      "source_ids": ["s2"],
+      "evidence_type": "official_spec"
+    },
+    {
+      "id": "c5",
+      "text": "Em agosto de 2026, o governo federal anunciou que a rota do Rio de Janeiro seria executada pela RNP em parceria com as chinesas Huawei e iFlytek, com investimento estimado em R$ 1,276 bilhão ao longo de cinco anos, início das operações previsto para julho de 2027, capacitação de 3 mil brasileiros em cinco anos, desenvolvimento de uma pilha de software soberana e de um modelo de linguagem nacional em português.",
+      "source_ids": ["s3"],
+      "evidence_type": "official_spec"
+    },
+    {
+      "id": "c6",
+      "text": "A mesma estratégia anunciada em agosto inclui a aquisição, por edital competitivo, de outro supercomputador de inteligência artificial com investimento estimado em cerca de R$ 1 bilhão e capacidade de aproximadamente 7.200 petaflops, a ser instalado no Parque Tecnológico Augusto Severo (PAX), da UFRN, no Rio Grande do Norte, executado pelo LNCC com recursos do FNDCT e com operação prevista para o fim de 2027.",
+      "source_ids": ["s3"],
+      "evidence_type": "official_spec"
+    },
+    {
+      "id": "c7",
+      "text": "O Plano Brasileiro de Inteligência Artificial (PBIA) prevê R$ 23 bilhões em investimentos entre 2024 e 2028.",
+      "source_ids": ["s3"],
+      "evidence_type": "official_spec"
+    },
+    {
+      "id": "c8",
+      "text": "A Reuters informou em 18 de dezembro de 2026 que a Huawei pretende elevar suas entregas de chips de IA em 2027 para mais de 2 milhões de unidades, cerca do dobro de 2026, mas que a escassez de memória de alta largura de banda ameaça essa meta, segundo três pessoas familiarizadas com o assunto.",
+      "source_ids": ["s4"],
+      "evidence_type": "independent_review",
+      "caveat": "Meta relatada por fontes anônimas; não é projeção oficial confirmada pela Huawei."
+    },
+    {
+      "id": "c9",
+      "text": "O valor da cooperação do Rio aparece como R$ 1,2 bilhão no anúncio de dezembro de 2026 (investimento federal) e como estimativa de R$ 1,276 bilhão ao longo de cinco anos no anúncio de agosto de 2026; os dois números não são idênticos e não devem ser tratados como equivalentes sem a conciliação dos instrumentos financeiros.",
+      "source_ids": ["s1", "s3"],
+      "evidence_type": "editorial_synthesis",
+      "caveat": "Pode haver arredondamento, mudança de escopo ou atualização entre os anúncios; as fontes não explicam a diferença."
+    },
+    {
+      "id": "c10",
+      "text": "O anúncio de dezembro de 2026 descreve o supercomputador como desenvolvido em cooperação com a China, enquanto o de agosto de 2026 nomeia Huawei e iFlytek como parceiras da rota do Rio; os documentos públicos consultados não detalham a divisão de papéis entre as empresas nem qual delas fornece o hardware.",
+      "source_ids": ["s1", "s3"],
+      "evidence_type": "editorial_synthesis",
+      "caveat": "Participação societária e contrato de fornecimento não são públicos nas fontes consultadas."
+    }
+  ],
+  "sources": [
+    {
+      "id": "s1",
+      "publisher": "Ministério da Ciência, Tecnologia e Inovação (MCTI)",
+      "title": "MCTI e Prefeitura do Rio de Janeiro firmam acordo para viabilizar instalação de supercomputador na cidade",
+      "url": "https://www.gov.br/mcti/pt-br/acompanhe-o-mcti/noticias/2026/12/mcti-e-prefeitura-do-rio-de-janeiro-firmam-acordo-para-viabilizar-instalacao-de-supercomputador-na-cidade",
+      "accessed_at": "2026-12-22"
+    },
+    {
+      "id": "s2",
+      "publisher": "Rede Nacional de Ensino e Pesquisa (RNP)",
+      "title": "RNP participa da assinatura do acordo para implantação de supercomputador no Rio de Janeiro",
+      "url": "https://www.rnp.br/2026/12/17/rnp-participa-da-assinatura-do-acordo-para-implantacao-de-supercomputador-no-rio-de-janeiro",
+      "accessed_at": "2026-12-22"
+    },
+    {
+      "id": "s3",
+      "publisher": "Presidência da República (Planalto)",
+      "title": "Brasil avança em infraestrutura própria para inteligência artificial com supercomputação e nuvem brasileira",
+      "url": "https://www.gov.br/planalto/pt-br/acompanhe-o-planalto/noticias/2026/08/brasil-avanca-em-infraestrutura-propria-para-inteligencia-artificial-com-supercomputacao-e-nuvem-brasileira",
+      "accessed_at": "2026-12-22"
+    },
+    {
+      "id": "s4",
+      "publisher": "Reuters",
+      "title": "Huawei targets over 2 million AI chips in 2027 but memory shortage threatens goal, sources say",
+      "url": "https://www.reuters.com/world/china/huawei-targets-over-2-million-ai-chips-2027-memory-shortage-threatens-goal-2026-12-18",
+      "accessed_at": "2026-12-22"
+    }
+  ],
+  "media": [
+    {
+      "slot": "capa",
+      "kind": "own_art",
+      "rights_status": "own_work",
+      "author": "ConexoTech",
+      "license": "arte própria",
+      "credit_line": "Arte: ConexoTech",
+      "alt_text": "Arte tipográfica escura com o título 'Supercomputador no Rio' e o subtítulo 'Huawei, energia e a aposta na soberania de IA'"
+    }
+  ],
+  "gate_requirements": {
+    "human_gate_required": true,
+    "publish_directly": false,
+    "pending_items": [
+      "Conciliar os valores de R$ 1,2 bilhão e R$ 1,276 bilhão com o instrumento financeiro antes de publicar",
+      "Confirmar com o MCTI/RNP o fornecedor do hardware e a divisão de papéis entre Huawei e iFlytek",
+      "Solicitar capacidade computacional, cronograma físico e regras de acesso ao supercomputador"
+    ]
+  }
+}

@@ -396,3 +396,83 @@ necessário.
 
 - PR #104 (`4942f4e`) + PR #105 (`d1851fc`) no repo `-site-conexotech`: dois arquivos do plugin corrigidos e instalados via SSH com backup em `~/conexo_backups/gate-painel-honesto-20261229/`, `php -l` no servidor e hashes normalizados iguais ao código versionado (`fd6292a2...` e `8c103c29...`).
 - O painel do Gate agora mostra "NÃO PRONTO" e todas as pendências para #10027 e #10034; nenhuma aprovação ou publicação decorre do deploy.
+
+## Consolidação das sessões + v6c do #10027 (2026-12-31)
+
+Relatórios colados pelo proprietário (6 sessões: #10027/auditor expandido, bloqueios/diagnósticos
+em clone `%TEMP%\opencode\mkt-rss-base`, microSD #10020, 4 reviews, Huawei v2 somente leitura e
+comparativos/Gate no clone `Documents\GitHub\MKT-RSS`) foram conferidos por leitura dos 3 clones.
+Nenhum trabalho foi sobrescrito; os portes abaixo foram adaptados aos defeitos encontrados.
+
+### Código portado/corrigido nesta sessão unificada
+
+- **Sessão #10027 (working tree, agora commitado):** auditor ampliado (caveat obrigatória,
+  causalidade rotulada, cobertura, contexto BR, macroestrutura), `evidence_annex` determinístico,
+  `require_vision`, evidências executadas no pipeline (keyword via autocomplete, correções,
+  manutenção evergreen, claims conferidas só com auditoria aprovada, visual_checks de URLs
+  declaradas) via `--evidence`, limpeza de `[cN]/[sN]` só no HTML com guarda anti-vazamento.
+- **Sessão bloqueios/diagnósticos (clone B):** `editorial_import` ganha `gate_blocked`/
+  `gate_block_reason` no resultado e `bloquear_se_incompleto=True` (CLI) levanta `ValueError`
+  fail-closed — o código original lia `readiness`/`handoff_path` antes de existirem (NameError) e
+  foi corrigido, não copiado literal. `wp_draft_staging` valida o destino via `wp_destination`
+  com as credenciais explícitas do chamador antes de qualquer rede (ambiente `rss-homolog` e
+  destino fora do site canônico bloqueiam); a chamada original usava assinatura inexistente
+  (`wp_url=`) com `TypeError` não capturado. As 6 deleções de `.gitkeep`/`__init__.py` e os
+  untracked do clone B **não** foram portados.
+- **Sessões microSD/reviews/comparativos (clone C):** regra de preço literal/datado no prompt
+  (`d12d57f`, ausente nesta base); `sortType: 1` obrigatório na busca Shopee por keyword;
+  `motor.py` + `comparativo_package.py` + `test_motor_cli.py` portados (dependiam só de
+  `review_flow`/`pacote_canonico_rss` já presentes). O ajuste cosmético em `review_contract.py`
+  **não** foi portado: nesta base `_tabela_ficha` já difere da base daquela branch (sem
+  `_rotulo_fonte`), e aplicar seria inventar mudança. Os 4 arquivos `sed*` permanecem não
+  rastreados no clone C (origem não verificada, nenhum sobrescrito). `editorial_core.lock.json`
+  do clone C **não** substitui o pinado `b485d910` desta base.
+- **Novos defeitos corrigidos no caminho:** reuso de mídia por slug agora confere os bytes
+  (slug igual com arquivo corrigido não reaproveita a cópia defeituosa — caso do diagrama do
+  #10027, mídia 10023 substituída pela corrigida); links internos publicados
+  (`conexotech.com.br`) são permitidos pelo `validate_generated` (artigos relacionados
+  verificados são contexto editorial legítimo exigido no corpo pelo núcleo).
+
+### #10027 v6c (artigos relacionados no corpo + reauditoria)
+
+- Inseridos 3 artigos **publicados e verificados via REST** (9152 megapixels/câmera, 9960 celular
+  como webcam, 9242 iPhone 18 Pro no Brasil) em seção "Leia também"; o núcleo exigia os links
+  no corpo (`artigo relacionado não corresponde ao corpo` sem eles).
+- Auditoria OpenRouter sobre a nova versão: correções de caveat/causalidade/recomendação sem
+  preço (c3, c5, c6, c7, c8, c10) + corretor do fluxo (2 ciclos) + ressalva do telefoto de
+  200 MP do Xiaomi 15 Ultra → **PASS** (`gate_eligible=true`, 0 BLOCKER, 26 WARN), fingerprint
+  `3b0676a2...`, em `primeira-geracao-local/v6c/` (artefato local, não versionado).
+- Execução candidata auditada: `rascunho_pendente_atualizado`, post 10027, `audit_status=passed`,
+  diagrama corrigido enviado como mídia nova (10052), recibo regravado com **4 pendências**
+  (revisão humana separada, `process_steps.review`, revisão separada da versão, aceite humano).
+  Readback: `draft`, assinatura válida, `auditoria_sha256` igual ao relatório v6c, "Leia também"
+  no corpo, sem marcadores `[cN]/[sN]`. Nada publicado.
+
+### Demais temas reanalisados
+
+- **#10020 (microSD Switch 2):** readback REST em 31/12 — `draft`, capa oficial 10036, preço
+  R$ 1.388 e link Shopee/disclosure intactos do restage v7. A meta intake
+  `_cxeg_signed_receipt` está vazia porque a proveniência é a do pacote canônico (não o recibo
+  intake). Falta apenas a conferência visual no painel (agora com o plugin honesto instalado) e
+  o aceite humano.
+- **4 reviews documentais (clone C):** tentativa Shopee datada (31/12) com `sortType: 1` —
+  resultados são acessórios (capas/películas) ou variantes ambíguas; **nenhuma oferta
+  inequívoca** dos aparelhos, portanto nenhum preço foi inserido (preço errado é pior que
+  placeholder). Pendência manual mantida, agora com evidência da tentativa.
+- **#114 (inbox):** `evergreen v2/v3/v4` são versões superadas por v5/v6c (manter arquivos,
+  tratar como histórico); `exemplo-*` é template (manter como exemplo); `galaxy-tab-s10-fe` e
+  `hisense-qd6sf` correspondem aos reviews já gerados na sessão de reviews; `huawei-*` é a pauta
+  ativa do #10034 (não arquivar).
+- **#68 (`teclado do iPhone`):** termo existe no `live_queue_demand` como consulta evergreen;
+  pauta efetiva na fila/Turso **não verificada** nesta sessão — não inventar estado.
+- **#121 (Binance):** issue segue aberta; exige rota stage-only do Gate no plugin e handoff em
+  `conexo-os`/servidor. A rota canônica de estágio já existe no transporte, mas a execução
+  desta versão específica (hash `d2ccb99e...`, mídia 9892) **não foi executada** — requer leitura
+  do contrato real no plugin e uma única tentativa por idempotency key, com ordem própria.
+
+### Testes desta consolidação
+
+- Intake + pacote + import + staging + motor + prompt: **276 passed, 2 skipped** (1 falha de
+  invocação em `test_image_protocol.py` pré-existente por `PYTHONPATH=tests`; isolada, 6 passed).
+- Transporte/recibo/broker/assessment/SEO/Shopee/autoral/review: **128 passed, 1 skipped**.
+- Working tree da sessão #10027 conferido exatamente como relatado (236+/27−) antes dos portes.
